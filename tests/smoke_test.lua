@@ -160,6 +160,7 @@ local nextPin = 0
 PlayerConfigurations = { [0] = {
 	GetLeaderTypeName = Returns("PETER"), GetCivilizationTypeName = Returns("RUSSIA"),
 	GetMapPins = function() return pins end,
+	GetMapPinID = function(_, id) return pins[id] end,
 	DeleteMapPin = function(_, id) pins[id] = nil end,
 	GetMapPin = function(_, x, y)
 		for _, pin in pairs(pins) do if pin:GetHexX() == x and pin:GetHexY() == y then return pin end end
@@ -171,6 +172,14 @@ PlayerConfigurations = { [0] = {
 RiverManager = { GetRiverForFloodplain = Returns(3), GetFloodplainPlots = Returns({ 1, 2 }) }
 GlobalParameters = { CITY_MIN_RANGE = 1 }
 Network = { BroadcastPlayerInfo = function() broadcasts = broadcasts + 1 end }
+local announced = {} -- What a listening mod believes about the tacks.
+LuaEvents = {
+	DMT_MapPinAdded = function(pin) announced[pin:GetID()] = pin:GetIconName() end,
+	DMT_MapPinRemoved = function(pin)
+		assert(pins[pin:GetID()], "a tack was announced as removed after it was gone")
+		announced[pin:GetID()] = nil
+	end,
+}
 Cities = { GetPlotPurchaseCity = function() end, GetCityInPlot = function() return city end }
 UI = { PlaySound = function() end }
 Input = { GetActionId = function(name) return name == "DISO_Diagnose" and 8 or 7 end }
@@ -283,6 +292,10 @@ clicks[Mouse.eLClick]()
 assert(log[#log] and table.concat(log, "\n"):find("2 cities, 2 skipped sites", 1, true), "city tacks were not planned")
 assert(table.concat(log, "\n"):find("LOC_DISO_PLANNED_CITY LAVRA", 1, true), "planned city got no districts")
 assert(pins[101] and pins[102] and pins[103], "city tacks were removed")
+for id, pin in pairs(pins) do
+	assert(pin.name:sub(1, 4) ~= "DO: " or announced[id] == pin.icon, "other mods were not told about a tack")
+end
+for id in pairs(announced) do assert(pins[id], "other mods still see a removed tack") end
 assert(table.concat(log, "\n"):find("SKIPPED LOC_DISO_PLANNED_CITY at (1,7): LOC_DISO_SKIPPED_TOO_CLOSE LOC_DISO_PLANNED_CITY", 1, true), "the skipped tack was not explained")
 assert(table.concat(log, "\n"):find("SKIPPED LOC_DISO_PLANNED_CITY at (4,5): LOC_DISO_SKIPPED_TERRAIN", 1, true), "the skipped tack was not explained")
 assert(tooltip:find("LOC_DISO_SKIPPED_TOO_CLOSE", 1, true), "the tooltip hides the skipped tack")
