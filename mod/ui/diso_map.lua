@@ -27,6 +27,7 @@ local function ReadTile(plot, resources)
 		wonder        = plot:GetWonderType() >= 0 and plot:IsWonderComplete(),
 		naturalWonder = plot:IsNaturalWonder(),
 		river         = plot:IsRiver(),
+		water         = plot:IsWater(),
 		anyResource   = hasResource,
 		seaResource   = hasResource and plot:IsWater(),
 		resourceClass = hasResource and resource.ResourceClassType or nil,
@@ -49,16 +50,23 @@ function DISO_Map.CreateView(player)
 		return self.tiles[index]
 	end
 
-	-- Returns revealed neighbor tiles and the number of unrevealed ones.
-	function view:GetNeighborTiles(plot)
-		local tiles, hidden = {}, 0
+	function view:GetRevealedNeighbors(plot)
+		local revealed, hidden = {}, 0
 		for _, neighbor in ipairs(GetNeighborPlots(plot)) do
 			if self:IsRevealed(neighbor) then
-				table.insert(tiles, self:GetTile(neighbor))
+				table.insert(revealed, neighbor)
 			else
 				hidden = hidden + 1
 			end
 		end
+		return revealed, hidden
+	end
+
+	-- Returns revealed neighbor tiles and the number of unrevealed ones.
+	function view:GetNeighborTiles(plot)
+		local plots, hidden = self:GetRevealedNeighbors(plot)
+		local tiles = {}
+		for i, neighbor in ipairs(plots) do tiles[i] = self:GetTile(neighbor) end
 		return tiles, hidden
 	end
 
