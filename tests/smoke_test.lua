@@ -23,8 +23,8 @@ end
 
 GameInfo = {
 	Yields = Table("YieldType", { { YieldType = "YIELD_SCIENCE" }, { YieldType = "YIELD_FAITH" } }),
-	Terrains = Table("TerrainType", { { TerrainType = "GRASS" }, { TerrainType = "MOUNTAIN" } }),
-	Features = Table("FeatureType", { { FeatureType = "JUNGLE" } }),
+	Terrains = Table("TerrainType", { { TerrainType = "GRASS" }, { TerrainType = "MOUNTAIN" }, { TerrainType = "TERRAIN_COAST" } }),
+	Features = Table("FeatureType", { { FeatureType = "JUNGLE", Removable = true } }),
 	Improvements = Table("ImprovementType", { { ImprovementType = "MINE" } }),
 	Resources = Table("ResourceType", { { ResourceType = "IRON", ResourceClassType = "RESOURCECLASS_STRATEGIC" } }),
 	Technologies = Table("TechnologyType", { { TechnologyType = "TECH_A" } }),
@@ -32,21 +32,21 @@ GameInfo = {
 	Beliefs = Table("BeliefType", { { BeliefType = "SACRED_PATH" } }),
 	Buildings = Table("BuildingType", { { BuildingType = "STAVE" } }),
 	Districts = Table("DistrictType", {
-		{ DistrictType = "CITY_CENTER", RequiresPlacement = false },
-		{ DistrictType = "CAMPUS", RequiresPlacement = true },
-		{ DistrictType = "HOLY_SITE", RequiresPlacement = true },
-		{ DistrictType = "LAVRA", RequiresPlacement = true, TraitType = "T_LAVRA" },
+		{ DistrictType = "DISTRICT_CITY_CENTER", RequiresPlacement = false },
+		{ DistrictType = "CAMPUS", Name = "District", Coast = false, RequiresPlacement = true },
+		{ DistrictType = "HOLY_SITE", Name = "District", Coast = false, RequiresPlacement = true },
+		{ DistrictType = "LAVRA", Name = "District", Coast = false, RequiresPlacement = true, TraitType = "T_LAVRA" },
 	}),
-	DistrictReplaces = Table(nil, { { CivUniqueDistrictType = "LAVRA", ReplacesDistrictType = "HOLY_SITE" } }),
+	DistrictReplaces = Table(nil, { { CivUniqueDistrictType = "LAVRA", Name = "District", Coast = false, ReplacesDistrictType = "HOLY_SITE" } }),
 	Adjacency_YieldChanges = Table("ID", {
 		Change("Mountain", "YIELD_SCIENCE", 1, 1, { AdjacentTerrain = "MOUNTAIN" }),
 		Change("Locked", "YIELD_SCIENCE", 5, 1, { AdjacentTerrain = "MOUNTAIN", PrereqTech = "TECH_A" }),
 		Change("Excluded", "YIELD_SCIENCE", 7, 1, { AdjacentTerrain = "MOUNTAIN" }),
 	}),
 	District_Adjacencies = Table(nil, {
-		{ DistrictType = "CAMPUS", YieldChangeId = "Mountain" },
-		{ DistrictType = "CAMPUS", YieldChangeId = "Locked" },
-		{ DistrictType = "CAMPUS", YieldChangeId = "Excluded" },
+		{ DistrictType = "CAMPUS", Name = "District", Coast = false, YieldChangeId = "Mountain" },
+		{ DistrictType = "CAMPUS", Name = "District", Coast = false, YieldChangeId = "Locked" },
+		{ DistrictType = "CAMPUS", Name = "District", Coast = false, YieldChangeId = "Excluded" },
 	}),
 	ExcludedAdjacencies = Table(nil, { { TraitType = "T_LAVRA", YieldChangeId = "Excluded" } }),
 	DynamicModifiers = Table("ModifierType", {
@@ -67,6 +67,8 @@ GameInfo = {
 	TraitModifiers = Table(nil, {}),
 	BeliefModifiers = Table(nil, { { BeliefType = "SACRED_PATH", ModifierID = "PATH" } }),
 	BuildingModifiers = Table(nil, { { BuildingType = "STAVE", ModifierId = "STAVE" } }),
+	District_ValidTerrains = Table(nil, {}),
+	District_RequiredFeatures = Table(nil, {}),
 	LeaderTraits = Table(nil, {}),
 	CivilizationTraits = Table(nil, { { CivilizationType = "RUSSIA", TraitType = "T_LAVRA" } }),
 }
@@ -79,6 +81,7 @@ local function Plot(x, y)
 		GetX = x, GetY = y, GetIndex = y * SIZE + x, GetTerrainType = (x + 1) % 2, GetFeatureType = y % 2 - 1,
 		GetImprovementType = -1, GetDistrictType = -1, GetWonderType = -1, GetResourceType = x % 3 - 2 < 0 and -1 or 0,
 		IsWonderComplete = false, IsNaturalWonder = false, IsRiver = false, IsWater = false, CanHaveDistrict = true,
+		GetOwner = -1, IsImpassable = false, IsMountain = (x + 1) % 2 == 1,
 		GetAdjacencyYield = 1,
 	}
 	return setmetatable({}, { __index = function(_, name)
@@ -89,11 +92,12 @@ end
 for y = 0, SIZE - 1 do for x = 0, SIZE - 1 do plots[y * SIZE + x] = Plot(x, y) end end
 Map = {
 	GetPlot = function(x, y) return x >= 0 and y >= 0 and x < SIZE and y < SIZE and plots[y * SIZE + x] or nil end,
+	GetPlotByIndex = function(index) return plots[index] end,
 	GetAdjacentPlot = function(x, y, d) return Map.GetPlot(x + OFFSETS[d][1], y + OFFSETS[d][2]) end,
 }
 
 local function Returns(value) return function() return value end end
-local city = { GetX = Returns(4), GetY = Returns(4), GetID = Returns(1), GetName = Returns("City"),
+local city = { GetX = Returns(4), GetY = Returns(4), GetID = Returns(1), GetOwner = Returns(0), GetName = Returns("City"),
 	GetBuildings = Returns({ HasBuilding = Returns(true) }) }
 local player = {
 	GetID = Returns(0), GetTechs = Returns({ HasTech = Returns(false) }), GetCulture = Returns({ HasCivic = Returns(false) }),
@@ -101,11 +105,45 @@ local player = {
 	GetCities = Returns({ GetCount = Returns(1), Members = function() return ipairs({ city }) end }),
 }
 Players = { [0] = player }
-PlayerConfigurations = { [0] = { GetLeaderTypeName = Returns("PETER"), GetCivilizationTypeName = Returns("RUSSIA") } }
+local pins, broadcasts = {}, 0
+local function Pin(id, x, y)
+	local pin = { name = "" }
+	function pin:GetID() return id end
+	function pin:GetHexX() return x end
+	function pin:GetHexY() return y end
+	function pin:GetName() return self.name end
+	function pin:SetName(name) self.name = name end
+	function pin:SetIconName(icon) self.icon = icon end
+	function pin:SetVisibility(visibility) self.visibility = visibility end
+	return pin
+end
+local nextPin = 0
+PlayerConfigurations = { [0] = {
+	GetLeaderTypeName = Returns("PETER"), GetCivilizationTypeName = Returns("RUSSIA"),
+	GetMapPins = function() return pins end,
+	DeleteMapPin = function(_, id) pins[id] = nil end,
+	GetMapPin = function(_, x, y)
+		for _, pin in pairs(pins) do if pin:GetHexX() == x and pin:GetHexY() == y then return pin end end
+		nextPin = nextPin + 1
+		pins[nextPin] = Pin(nextPin, x, y)
+		return pins[nextPin]
+	end,
+} }
+Network = { BroadcastPlayerInfo = function() broadcasts = broadcasts + 1 end }
+Cities = { GetPlotPurchaseCity = Returns(nil) }
+UI = { PlaySound = function() end }
+Input = { GetActionId = Returns(7) }
+Mouse = { eLClick = 1, eRClick = 2, eMouseEnter = 3 }
+local clicks, tooltip = {}, ""
+local button = { SetHide = function() end, ChangeParent = function() end,
+	RegisterCallback = function(_, event, callback) clicks[event] = callback end,
+	SetToolTipString = function(_, text) tooltip = text end }
+Controls = { PlanButton = button }
+ContextPtr = { LookUpControl = Returns({ CalculateSize = function() end, ReprocessAnchoring = function() end }), SetShutdown = function() end }
 PlayersVisibility = { [0] = { IsRevealed = function(_, x) return x < 7 end } }
 DirectionTypes = { NUM_DIRECTION_TYPES = 6 }
 GameConfiguration = { GetRuleSet = Returns("RULESET_STANDARD") }
-Game = { GetLocalPlayer = Returns(0), GetCurrentGameTurn = Returns(1) }
+Game = { GetNationalParks = Returns({ IsNationalPark = Returns(false) }), GetLocalPlayer = Returns(0), GetCurrentGameTurn = Returns(1) }
 Locale = { Lookup = function(text) return text end }
 
 local handlers = {}
@@ -115,7 +153,37 @@ local log, realPrint = {}, print
 print = function(...) table.insert(log, table.concat({ ... }, "\t")) end
 include("diso_main")
 handlers.LoadGameViewStateDone()
-handlers.LocalPlayerTurnBegin()
+
+local function Describe()
+	local list, own = {}, 0
+	for _, pin in pairs(pins) do
+		if pin.name:sub(1, 4) == "DO: " then
+			table.insert(list, pin.icon .. "@" .. pin:GetHexX() .. "," .. pin:GetHexY() .. pin.name)
+		else
+			own = own + 1
+		end
+	end
+	table.sort(list)
+	return table.concat(list, " "), #list, own
+end
+
+handlers.InputActionTriggered(99)
+assert(next(pins) == nil, "unrelated hotkey placed tacks")
+clicks[Mouse.eLClick]()
+local first, count = Describe()
+assert(count == 2, first)
+handlers.InputActionTriggered(7)
+assert(Describe() == first, "replanning an unchanged map moved tacks")
+
+-- A tack the player renamed is theirs: keep it and plan around it.
+local _, mine = next(pins)
+mine.name = "My spot"
+clicks[Mouse.eLClick]()
+local _, replanned, own = Describe()
+assert(replanned == 2 and own == 1 and mine.name == "My spot", "player tack was not preserved")
+clicks[Mouse.eRClick]()
+local _, remaining, kept = Describe()
+assert(remaining == 0 and kept == 1, "clearing removed the wrong tacks")
 print = realPrint
 
 local output = table.concat(log, "\n")

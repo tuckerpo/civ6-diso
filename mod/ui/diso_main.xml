@@ -1,3 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Context>
+  <Button ID="PlanButton" Anchor="L,C" Size="40,40" Texture="LaunchBar_Hook_ButtonMinimap" Style="ButtonNormalText" ToolTip="LOC_DISO_PLAN_TOOLTIP" Hidden="1">
+    <Image Icon="ICON_DISTRICT_CAMPUS" Size="22,22" IconSize="22" Anchor="C,C"/>
+  </Button>
 </Context>
