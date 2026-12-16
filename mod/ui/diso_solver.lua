@@ -3,6 +3,7 @@
 -- problem.neighbors[index] list of adjacent tile indices
 -- problem.weights         optional { [yield] = factor } to favor some yields
 -- problem.slots            { { rules, district, candidates } or { rules, district, fixed }, ... }
+-- slot.weights             optional, replaces problem.weights for this slot
 -- slot.conflicts           optional list of slots that cannot be used together with this one
 -- slot.groups              optional { [index] = key }: only one slot may use each key (dams on a river)
 -- slot.wanted              place it on a harmless tile even when it earns nothing
@@ -32,20 +33,21 @@ local function CreateBoard(problem)
 	for index, tile in pairs(problem.tiles) do tiles[index] = tile end
 
 	local adjacent = {} -- Reused: scoring is the hot path.
-	local function Score(index, weights)
+	local function Score(index, weighted)
 		local slot = board.occupants[index]
 		if not slot or #slot.rules == 0 then return 0, 0 end
 
+		local weights = weighted and (slot.weights or problem.weights) or nil
 		local around = neighbors[index]
 		for i = 1, 6 do adjacent[i] = around[i] and tiles[around[i]] end
 		return DISO_Adjacency.Score(slot.rules, tiles[index], adjacent, weights)
 	end
 
 	local function AreaValue(index)
-		local total, unrounded = Score(index, problem.weights)
+		local total, unrounded = Score(index, true)
 		for _, neighbor in ipairs(neighbors[index]) do
 			if board.occupants[neighbor] then
-				local neighborTotal, neighborUnrounded = Score(neighbor, problem.weights)
+				local neighborTotal, neighborUnrounded = Score(neighbor, true)
 				total, unrounded = total + neighborTotal, unrounded + neighborUnrounded
 			end
 		end
@@ -212,10 +214,10 @@ local function Prune(board, slots)
 	end
 end
 
-local function Total(board, slots, weights)
+local function Total(board, slots)
 	local total = 0
 	for _, slot in ipairs(slots) do
-		if slot.position then total = total + (board.Score(slot.position, weights)) end
+		if slot.position then total = total + (board.Score(slot.position, true)) end
 	end
 	return total
 end
@@ -245,7 +247,7 @@ function DISO_Solver.Solve(problem)
 		end
 		Prune(board, movable)
 
-		local total = Total(board, problem.slots, problem.weights)
+		local total = Total(board, problem.slots)
 		if not bestTotal or total > bestTotal then
 			bestTotal, best = total, {}
 			for _, slot in ipairs(movable) do best[slot] = slot.position end

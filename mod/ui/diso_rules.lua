@@ -87,6 +87,11 @@ local function LoadTableRules()
 	return byDistrict
 end
 
+-- Abilities and beliefs that also grant a district's adjacency as another yield.
+local COPY_EFFECTS = {
+	EFFECT_ADJUST_DISTRICT_YIELD_BASED_ON_ADJACENCY_BONUS = "copy",
+}
+
 -- Arguments of every modifier whose effect is a key of the given map: { [id] = { effect, ... } }
 local function LoadModifiers(effectNames)
 	local effects, modifiers = {}, {}
@@ -136,6 +141,35 @@ local function LoadGrants(rows, ownerColumn, modifierColumn, modifierRules)
 	return grants
 end
 
+-- { [id] = { from, to, districts } }, where districts is the set of types the copy applies to.
+local function LoadCopies()
+	local copies, requirements, districtTypes = {}, {}, {}
+
+	for row in GameInfo.RequirementArguments() do
+		if row.Name == "DistrictType" then districtTypes[row.RequirementId] = row.Value end
+	end
+	for row in GameInfo.RequirementSetRequirements() do
+		local districtType = districtTypes[row.RequirementId]
+		if districtType then
+			requirements[row.RequirementSetId] = requirements[row.RequirementSetId] or {}
+			requirements[row.RequirementSetId][districtType] = true
+		end
+	end
+
+	local modifiers = LoadModifiers(COPY_EFFECTS)
+	for row in GameInfo.Modifiers() do
+		local values = modifiers[row.ModifierId]
+		if values then
+			copies[row.ModifierId] = {
+				from = GameInfo.Yields[values.YieldTypeToMirror].Index,
+				to = GameInfo.Yields[values.YieldTypeToGrant].Index,
+				districts = requirements[row.SubjectRequirementSetId] or {},
+			}
+		end
+	end
+	return copies
+end
+
 local function LoadSingleCityModifiers()
 	local ownerOnly, singleCity = {}, {}
 	for row in GameInfo.DynamicModifiers() do
@@ -148,16 +182,19 @@ local function LoadSingleCityModifiers()
 end
 
 local m_tableRules, m_traitGrants, m_traitLimits, m_beliefGrants, m_buildingGrants, m_singleCity
+local m_traitCopies, m_beliefCopies
 local m_replaces, m_exclusions, m_excludedDistricts = {}, {}, {}
 
 function DISO_Rules.Initialize()
-	local modifierRules = LoadModifierRules()
+	local modifierRules, copies = LoadModifierRules(), LoadCopies()
 
 	m_tableRules = LoadTableRules()
 	m_traitGrants = LoadGrants(GameInfo.TraitModifiers, "TraitType", "ModifierId", modifierRules)
 	m_traitLimits = LoadGrants(GameInfo.TraitModifiers, "TraitType", "ModifierId", LoadModifiers(LIMIT_EFFECTS))
 	m_beliefGrants = LoadGrants(GameInfo.BeliefModifiers, "BeliefType", "ModifierID", modifierRules)
 	m_buildingGrants = LoadGrants(GameInfo.BuildingModifiers, "BuildingType", "ModifierId", modifierRules)
+	m_traitCopies = LoadGrants(GameInfo.TraitModifiers, "TraitType", "ModifierId", copies)
+	m_beliefCopies = LoadGrants(GameInfo.BeliefModifiers, "BeliefType", "ModifierID", copies)
 	m_singleCity = LoadSingleCityModifiers()
 
 	for row in GameInfo.DistrictReplaces() do
@@ -230,6 +267,40 @@ local function CollectGrants(player, city, traits)
 	return granted
 end
 
+local function GetMajorityBeliefs(city)
+	if city.planned then return {} end
+
+	local majority = city:GetReligion():GetMajorityReligion()
+	if majority < 0 then return {} end
+	for _, religion in ipairs(Game.GetReligion():GetReligions()) do
+		if religion.Religion == majority then return religion.Beliefs end
+	end
+	return {}
+end
+
+-- Yield copies in effect for the city. Golden Age dedications are left out on purpose:
+-- they end with the era, while a district stays.
+local function CollectCopies(city, traits)
+	local copies = {}
+	local function Add(list)
+		for _, copy in ipairs(list or {}) do table.insert(copies, copy) end
+	end
+
+	for trait in pairs(traits) do Add(m_traitCopies[trait]) end
+	for _, belief in pairs(GetMajorityBeliefs(city)) do Add(m_beliefCopies[GameInfo.Beliefs[belief].BeliefType]) end
+	return copies
+end
+
+local function FilterCopies(copies, info)
+	local matching = {}
+	for _, copy in ipairs(copies) do
+		if copy.districts[info.DistrictType] or copy.districts[m_replaces[info.DistrictType] or info.DistrictType] then
+			table.insert(matching, copy)
+		end
+	end
+	return matching
+end
+
 -- Returns { awayFromCity, features, extraFeatures } for a district, from the player's abilities.
 local function GetLimits(info, traits)
 	local limits = { extraFeatures = {} }
@@ -266,10 +337,11 @@ local function SelectRelevant(available)
 	return relevant
 end
 
--- Districts worth planning for this player, built or not: { { info, rules, limits }, ... }
+-- Districts worth planning for this player, built or not: { { info, rules, limits, copies }, ... }
+-- copies: { { from, to }, ... }, yields that the district's adjacency is also granted as
 function DISO_Rules.GetDistricts(player, city)
 	local traits = GetTraits(player:GetID())
-	local granted = CollectGrants(player, city, traits)
+	local granted, copies = CollectGrants(player, city, traits), CollectCopies(city, traits)
 	local excluded, unavailable, districts = {}, {}, {}
 
 	for trait in pairs(traits) do
@@ -295,7 +367,10 @@ function DISO_Rules.GetDistricts(player, city)
 					table.insert(rules, rule)
 				end
 			end
-			table.insert(districts, { info = info, rules = rules, limits = GetLimits(info, traits) })
+			table.insert(districts, {
+				info = info, rules = rules,
+				limits = GetLimits(info, traits), copies = FilterCopies(copies, info),
+			})
 		end
 	end
 	return SelectRelevant(districts)

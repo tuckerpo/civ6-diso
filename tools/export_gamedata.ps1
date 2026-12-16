@@ -80,7 +80,8 @@ $writer.Write("return {`n")
 'Buildings', 'Districts', 'Districts_XP2', 'DistrictReplaces', 'Adjacency_YieldChanges', 'District_Adjacencies',
 'ExcludedAdjacencies', 'ExcludedDistricts', 'MutuallyExclusiveDistricts', 'DynamicModifiers', 'Modifiers',
 'ModifierArguments', 'TraitModifiers', 'BeliefModifiers', 'BuildingModifiers', 'LeaderTraits', 'CivilizationTraits',
-'CivilizationLeaders', 'Civilizations', 'District_ValidTerrains', 'District_RequiredFeatures' |
+'CivilizationLeaders', 'Civilizations', 'District_ValidTerrains', 'District_RequiredFeatures',
+'RequirementSetRequirements', 'RequirementArguments' |
     ForEach-Object { [GameDatabase]::Write($_, $writer) }
 $writer.Write("}`n")
 $writer.Close()
