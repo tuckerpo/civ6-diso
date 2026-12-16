@@ -42,7 +42,7 @@ Your own tacks are never moved or removed, and their tiles are left free. To kee
 
 Place a **City Center** map tack where you want to settle, then run the optimizer. That spot is planned as if the city already existed.
 
-Tacks where a city cannot be founded, such as on water or too close to another city, are skipped. The button's tooltip tells you when that happens.
+Tacks where a city cannot be founded, such as on water or too close to another city, are skipped. The button's tooltip tells you which and why. When two tacks are too close together, only one of them is planned.
 
 ## Priorities
 
