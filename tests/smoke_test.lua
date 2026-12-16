@@ -184,7 +184,9 @@ local function FakeButton()
 	return control
 end
 local panel = { hidden = true, SetHide = function(self, hide) self.hidden = hide end, IsHidden = function(self) return self.hidden end }
-local button = { SetHide = function() end, ChangeParent = function() end,
+local toolbar, layouts, lifecycle = { ReprocessAnchoring = function() end }, 0, {}
+function toolbar:CalculateSize() layouts = layouts + 1 end
+local button = { SetHide = function() end, ChangeParent = function(self, parent) self.parent = parent end,
 	RegisterCallback = function(_, event, callback) clicks[event] = callback end,
 	SetToolTipString = function(_, text) tooltip = text end }
 Controls = { PlanButton = button, PriorityPanel = panel, PriorityStack = { CalculateSize = function() end },
@@ -192,7 +194,8 @@ Controls = { PlanButton = button, PriorityPanel = panel, PriorityStack = { Calcu
 ContextPtr = { BuildInstanceForControl = function(_, _, row)
 		row.Button, row.Yield, row.Level = FakeButton(), FakeButton(), FakeButton()
 		table.insert(rows, row)
-	end, LookUpControl = Returns({ CalculateSize = function() end, ReprocessAnchoring = function() end }), SetShutdown = function() end }
+	end, LookUpControl = Returns(toolbar),
+	SetInitHandler = function(_, f) lifecycle.init = f end, SetShutdown = function(_, f) lifecycle.shutdown = f end }
 PlayersVisibility = { [0] = { IsRevealed = function(_, x) return x < 7 end } }
 DirectionTypes = { NUM_DIRECTION_TYPES = 6, DIRECTION_NORTHEAST = 0, DIRECTION_EAST = 1, DIRECTION_SOUTHEAST = 2,
 	DIRECTION_SOUTHWEST = 3, DIRECTION_WEST = 4, DIRECTION_NORTHWEST = 5 }
@@ -205,12 +208,19 @@ Game = { GetReligion = Returns({ GetReligions = Returns({ { Religion = 2, Belief
 Locale = { Lookup = function(text) return text end }
 
 local handlers = {}
-Events = setmetatable({}, { __index = function(_, name) return { Add = function(f) handlers[name] = f end } end })
+Events = setmetatable({}, { __index = function(_, name) return { Add = function(f) handlers[name] = f end, Remove = function() end } end })
 
 local log, realPrint = {}, print
 print = function(...) table.insert(log, table.concat({ ... }, "\t")) end
 include("diso_main")
+lifecycle.init(false)
+assert(not button.parent, "the button was attached before the game view loaded")
 handlers.LoadGameViewStateDone()
+assert(button.parent == toolbar and layouts == 1, "the button was not attached")
+lifecycle.shutdown()
+assert(button.parent == ContextPtr and layouts == 2, "unloading left the button in the toolbar")
+lifecycle.init(true)
+assert(button.parent == toolbar and layouts == 3, "reloading did not attach the button again")
 
 local function Describe()
 	local list, own = {}, 0
