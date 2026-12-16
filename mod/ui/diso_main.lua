@@ -10,7 +10,7 @@ include("diso_validator")
 include("diso_settings")
 include("diso_panel")
 
-local VERSION = "0.5.2"
+local VERSION = "0.5.3"
 local PLAN_ACTION = Input.GetActionId("DISO_PlanDistricts")
 
 local function SetStatus(key, ...)
