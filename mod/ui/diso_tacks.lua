@@ -34,12 +34,17 @@ function DISO_Tacks.GetCitySites(playerID)
 	return sites
 end
 
+-- The Detailed Map Tacks mod shows yields on tacks and learns of changes through the DMT_ events.
+-- Without that mod nobody listens to them.
 local function DeleteOurs(config)
 	local ids = {}
 	for _, pin in pairs(config:GetMapPins() or {}) do
 		if IsOurs(pin) then table.insert(ids, pin:GetID()) end
 	end
-	for _, id in ipairs(ids) do config:DeleteMapPin(id) end
+	for _, id in ipairs(ids) do
+		LuaEvents.DMT_MapPinRemoved(config:GetMapPinID(id))
+		config:DeleteMapPin(id)
+	end
 	return #ids
 end
 
@@ -66,6 +71,7 @@ function DISO_Tacks.Replace(playerID, plan)
 		pin:SetName(PREFIX .. Describe(entry))
 		pin:SetIconName("ICON_" .. entry.info.DistrictType)
 		pin:SetVisibility(playerID)
+		LuaEvents.DMT_MapPinAdded(pin)
 	end
 	if deleted > 0 or #plan > 0 then Network.BroadcastPlayerInfo() end
 end
