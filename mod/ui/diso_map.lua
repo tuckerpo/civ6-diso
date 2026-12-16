@@ -41,6 +41,7 @@ local function ReadTile(plot, playerID, resources)
 	local resourceType = plot:GetResourceType()
 	local resource = resourceType >= 0 and GameInfo.Resources[resourceType] or nil
 	local hasResource = resource ~= nil and resources:IsResourceVisible(resource.Hash)
+	local countsAsResource = hasResource and resource.ResourceClassType ~= "RESOURCECLASS_ARTIFACT" -- Antiquity sites and shipwrecks do not.
 	local district = plot:GetDistrictType()
 
 	return {
@@ -58,8 +59,8 @@ local function ReadTile(plot, playerID, resources)
 		lake          = plot:IsLake(),
 		mountain      = plot:IsMountain(),
 		appeal        = plot:GetAppeal(),
-		anyResource   = hasResource,
-		seaResource   = hasResource and plot:IsWater() and resource.ResourceClassType ~= "RESOURCECLASS_ARTIFACT", -- Shipwrecks do not count.
+		anyResource   = countsAsResource,
+		seaResource   = countsAsResource and plot:IsWater(),
 		resourceClass = hasResource and resource.ResourceClassType or nil,
 	}
 end
