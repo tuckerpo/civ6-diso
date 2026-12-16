@@ -35,6 +35,7 @@ function DISO_Panel.Initialize(yields, onChange, onClear)
 	for yield in GameInfo.Yields() do
 		if yields[yield.Index] then AddRow(yield) end
 	end
+	Controls.CloseButton:RegisterCallback(Mouse.eLClick, DISO_Panel.Toggle)
 	Controls.ResetButton:RegisterCallback(Mouse.eLClick, function()
 		DISO_Settings.Reset()
 		Refresh()

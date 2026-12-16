@@ -2,19 +2,18 @@
 <Context>
   <Button ID="PlanButton" Anchor="L,C" Size="40,40" Texture="LaunchBar_Hook_ButtonMinimap" Style="ButtonNormalText" ToolTip="LOC_DISO_PLAN_TOOLTIP" Hidden="1">
     <Image Icon="ICON_DISTRICT_CAMPUS" Size="22,22" IconSize="22" Anchor="C,C"/>
-    <Container ID="PriorityPanel" Anchor="L,T" Offset="-9,-35" Size="auto,auto" Hidden="1">
-      <Grid Anchor="L,B" Size="280,auto" MinSize="121,119" AutoSizePadding="0,18" Texture="Tracker_OptionsBacking" SliceCorner="55,61" SliceSize="1,1" SliceTextureSize="121,119" ConsumeAllMouse="1">
-        <Label Anchor="C,T" String="{LOC_DISO_PRIORITIES:upper}" Offset="-5,12" Style="FontFlair16" Color0="106,93,69,255" Color1="0,0,0,150" Color2="146,133,109,255" FontStyle="Glow" SmallCaps="20" SmallCapsLeading="0" SmallCapsType="EveryWord" KerningAdjustment="0"/>
-        <Stack Anchor="C,B" StackGrowth="Bottom" StackPadding="5" Offset="-6,0">
-          <Container Size="240,30"/>
-          <Stack ID="PriorityStack" Anchor="C,T" StackGrowth="Bottom" StackPadding="1"/>
-          <GridButton ID="ResetButton" Anchor="C,T" Size="240,24" String="LOC_DISO_RESET" Style="ButtonControl"/>
-          <GridButton ID="ClearButton" Anchor="C,T" Size="240,24" String="LOC_DISO_CLEAR" Style="ButtonControl"/>
-          <Container Size="240,25"/>
-        </Stack>
-        <Image Texture="Controls_ButtonExtendSmall" TextureOffset="0,60" Size="20,20" Anchor="L,B" Offset="20,10"/>
-      </Grid>
-    </Container>
+    <Grid ID="PriorityPanel" Anchor="L,T" AnchorSide="I,O" Offset="-9,0" Hidden="1" Size="280,auto" MinSize="121,119" AutoSizePadding="0,18" Texture="Tracker_OptionsBacking" SliceCorner="55,61" SliceSize="1,1" SliceTextureSize="121,119" ConsumeAllMouse="1">
+      <Label Anchor="C,T" String="{LOC_DISO_PRIORITIES:upper}" Offset="-5,12" Style="FontFlair16" Color0="106,93,69,255" Color1="0,0,0,150" Color2="146,133,109,255" FontStyle="Glow" SmallCaps="20" SmallCapsLeading="0" SmallCapsType="EveryWord" KerningAdjustment="0"/>
+      <Button ID="CloseButton" Anchor="R,T" Offset="14,8" Style="CloseButtonSmall"/>
+      <Stack Anchor="C,B" StackGrowth="Bottom" StackPadding="5" Offset="-6,0">
+        <Container Size="240,30"/>
+        <Stack ID="PriorityStack" Anchor="C,T" StackGrowth="Bottom" StackPadding="1"/>
+        <GridButton ID="ResetButton" Anchor="C,T" Size="240,24" String="LOC_DISO_RESET" Style="ButtonControl"/>
+        <GridButton ID="ClearButton" Anchor="C,T" Size="240,24" String="LOC_DISO_CLEAR" Style="ButtonControl"/>
+        <Container Size="240,25"/>
+      </Stack>
+      <Image Texture="Controls_ButtonExtendSmall" TextureOffset="0,60" Size="20,20" Anchor="L,B" Offset="20,10"/>
+    </Grid>
   </Button>
 
   <Instance Name="PriorityRow">

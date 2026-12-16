@@ -179,7 +179,7 @@ local button = { SetHide = function() end, ChangeParent = function() end,
 	RegisterCallback = function(_, event, callback) clicks[event] = callback end,
 	SetToolTipString = function(_, text) tooltip = text end }
 Controls = { PlanButton = button, PriorityPanel = panel, PriorityStack = { CalculateSize = function() end },
-	ResetButton = FakeButton(), ClearButton = FakeButton() }
+	CloseButton = FakeButton(), ResetButton = FakeButton(), ClearButton = FakeButton() }
 ContextPtr = { BuildInstanceForControl = function(_, _, row)
 		row.Button, row.Yield, row.Level = FakeButton(), FakeButton(), FakeButton()
 		table.insert(rows, row)
@@ -242,6 +242,11 @@ assert(rows[1].Level.text == "LOC_DISO_PRIORITY_IGNORE" and not Describe():find(
 Controls.ResetButton.clicks[Mouse.eLClick]()
 assert(rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL" and Describe():find("ICON_CAMPUS", 1, true), "reset failed")
 Controls.ClearButton.clicks[Mouse.eLClick]()
+Controls.CloseButton.clicks[Mouse.eLClick]()
+assert(panel.hidden, "close button left the panel open")
+clicks[Mouse.eRClick]()
+clicks[Mouse.eRClick]()
+assert(panel.hidden, "a second right-click left the panel open")
 local _, remaining, kept = Describe()
 assert(remaining == 0 and kept == 1, "clearing removed the wrong tacks")
 
