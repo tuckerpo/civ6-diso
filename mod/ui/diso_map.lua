@@ -12,6 +12,28 @@ local function GetNeighborPlots(plot)
 	return neighbors
 end
 
+-- Clockwise, so directions three apart are opposite.
+local RING = {
+	DirectionTypes.DIRECTION_NORTHEAST, DirectionTypes.DIRECTION_EAST, DirectionTypes.DIRECTION_SOUTHEAST,
+	DirectionTypes.DIRECTION_SOUTHWEST, DirectionTypes.DIRECTION_WEST, DirectionTypes.DIRECTION_NORTHWEST,
+}
+
+-- Rivers are stored on one of the two plots they separate.
+local function CountRiverEdges(plot)
+	local function Neighbor(direction) return Map.GetAdjacentPlot(plot:GetX(), plot:GetY(), direction) end
+	local west, northwest = Neighbor(DirectionTypes.DIRECTION_WEST), Neighbor(DirectionTypes.DIRECTION_NORTHWEST)
+	local northeast = Neighbor(DirectionTypes.DIRECTION_NORTHEAST)
+
+	local count = 0
+	if plot:IsWOfRiver() then count = count + 1 end
+	if plot:IsNWOfRiver() then count = count + 1 end
+	if plot:IsNEOfRiver() then count = count + 1 end
+	if west and west:IsWOfRiver() then count = count + 1 end
+	if northwest and northwest:IsNWOfRiver() then count = count + 1 end
+	if northeast and northeast:IsNEOfRiver() then count = count + 1 end
+	return count
+end
+
 local function ReadTile(plot, resources)
 	local resourceType = plot:GetResourceType()
 	local resource = resourceType >= 0 and GameInfo.Resources[resourceType] or nil
@@ -27,6 +49,7 @@ local function ReadTile(plot, resources)
 		wonder        = plot:GetWonderType() >= 0 and plot:IsWonderComplete(),
 		naturalWonder = plot:IsNaturalWonder(),
 		river         = plot:IsRiver(),
+		riverEdges    = plot:IsRiver() and CountRiverEdges(plot) or 0,
 		water         = plot:IsWater(),
 		lake          = plot:IsLake(),
 		mountain      = plot:IsMountain(),
@@ -71,6 +94,29 @@ function DISO_Map.CreateView(player)
 		local tiles = {}
 		for i, neighbor in ipairs(plots) do tiles[i] = self:GetTile(neighbor) end
 		return tiles, hidden
+	end
+
+	-- The six surrounding tiles in clockwise order, or nil if any is unknown.
+	function view:GetRing(plot)
+		local ring = {}
+		for i, direction in ipairs(RING) do
+			local neighbor = Map.GetAdjacentPlot(plot:GetX(), plot:GetY(), direction)
+			if not neighbor or not self:IsRevealed(neighbor) then return nil end
+			ring[i] = self:GetTile(neighbor)
+		end
+		return ring
+	end
+
+	-- The river whose floodplain this is, and whether a one-per-river district already stands on it.
+	function view:GetFloodplainRiver(plot, districtIndex)
+		local river = RiverManager.GetRiverForFloodplain(plot:GetX(), plot:GetY())
+		if river < 0 then return nil, false end
+
+		for _, index in ipairs(RiverManager.GetFloodplainPlots(river)) do
+			local other = Map.GetPlotByIndex(index)
+			if self:IsRevealed(other) and other:GetDistrictType() == districtIndex then return river, true end
+		end
+		return river, false
 	end
 
 	function view:GetCityPlots(city)
