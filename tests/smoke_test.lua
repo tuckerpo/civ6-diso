@@ -171,13 +171,14 @@ PlayerConfigurations = { [0] = {
 } }
 RiverManager = { GetRiverForFloodplain = Returns(3), GetFloodplainPlots = Returns({ 1, 2 }) }
 GlobalParameters = { CITY_MIN_RANGE = 1 }
+Automation = { GetTime = os.clock }
 Network = { BroadcastPlayerInfo = function() broadcasts = broadcasts + 1 end }
 local announced = {} -- What a listening mod believes about the tacks.
 LuaEvents = {
-	DMT_MapPinAdded = function(pin) announced[pin:GetID()] = pin:GetIconName() end,
-	DMT_MapPinRemoved = function(pin)
-		assert(pins[pin:GetID()], "a tack was announced as removed after it was gone")
-		announced[pin:GetID()] = nil
+	DMT_UpdatePinYields = function(_, subjects)
+		for _, subject in ipairs(subjects) do
+			announced[subject.X .. "," .. subject.Y] = subject.Type == "DISTRICT" and "ICON_" .. subject.Key or nil
+		end
 	end,
 }
 Cities = { GetPlotPurchaseCity = function() end, GetCityInPlot = function() return city end }
@@ -292,10 +293,12 @@ clicks[Mouse.eLClick]()
 assert(log[#log] and table.concat(log, "\n"):find("2 cities, 2 skipped sites", 1, true), "city tacks were not planned")
 assert(table.concat(log, "\n"):find("LOC_DISO_PLANNED_CITY LAVRA", 1, true), "planned city got no districts")
 assert(pins[101] and pins[102] and pins[103], "city tacks were removed")
-for id, pin in pairs(pins) do
-	assert(pin.name:sub(1, 4) ~= "DO: " or announced[id] == pin.icon, "other mods were not told about a tack")
+local expected = {}
+for _, pin in pairs(pins) do expected[pin:GetHexX() .. "," .. pin:GetHexY()] = pin.icon end
+for spot, icon in pairs(expected) do
+	assert(announced[spot] == (icon:find("^ICON_DISTRICT_") and icon or nil), "other mods were not told about a tack")
 end
-for id in pairs(announced) do assert(pins[id], "other mods still see a removed tack") end
+for spot in pairs(announced) do assert(expected[spot], "other mods still see a removed tack") end
 assert(table.concat(log, "\n"):find("SKIPPED LOC_DISO_PLANNED_CITY at (1,7): LOC_DISO_SKIPPED_TOO_CLOSE LOC_DISO_PLANNED_CITY", 1, true), "the skipped tack was not explained")
 assert(table.concat(log, "\n"):find("SKIPPED LOC_DISO_PLANNED_CITY at (4,5): LOC_DISO_SKIPPED_TERRAIN", 1, true), "the skipped tack was not explained")
 assert(tooltip:find("LOC_DISO_SKIPPED_TOO_CLOSE", 1, true), "the tooltip hides the skipped tack")
@@ -365,4 +368,22 @@ assert(DiagnoseDistrict(true, false):find(" 0 near inactive tiles", 1, true), "a
 assert(not DiagnoseDistrict(false, false):find(" 0 near inactive tiles", 1, true), "an unfinished district was missed")
 local pillaged = DiagnoseDistrict(true, true)
 assert(not pillaged:find(" 0 near inactive tiles", 1, true) and pillaged:find("complete true, pillaged true", 1, true), "a pillaged district was missed")
+local function PlaceTacks(...)
+	local plan = {}
+	for _, index in ipairs({ ... }) do
+		table.insert(plan, { info = { DistrictType = "DISTRICT_TEST", Name = "Test" }, position = index, bonus = 1, support = 0 })
+	end
+	DISO_Tacks.Replace(0, plan)
+end
+local calls, listener = 0, LuaEvents.DMT_UpdatePinYields
+LuaEvents.DMT_UpdatePinYields = function(...)
+	calls = calls + 1
+	listener(...)
+end
+PlaceTacks(0, 1, 2)
+assert(calls == 1 and announced["0,0"] == "ICON_DISTRICT_TEST" and announced["2,0"], "new tacks were not announced in one go")
+PlaceTacks(1, 3)
+assert(calls == 2 and announced["1,0"] and announced["3,0"] and not announced["0,0"] and not announced["2,0"], "old tacks were not forgotten")
+DISO_Tacks.Clear(0)
+assert(calls == 3 and not announced["1,0"] and not announced["3,0"], "cleared tacks were not forgotten")
 print("OK: smoke test passed")
