@@ -10,7 +10,7 @@ include("diso_validator")
 include("diso_settings")
 include("diso_panel")
 
-local VERSION = "0.6.4"
+local VERSION = "0.6.5"
 local PLAN_ACTION = Input.GetActionId("DISO_PlanDistricts")
 local DIAGNOSE_ACTION = Input.GetActionId("DISO_Diagnose")
 
@@ -72,13 +72,19 @@ local function OnInputActionTriggered(actionID)
 	end
 end
 
-local function AttachButton()
+-- Moves the button into the minimap toolbar, or back out of it.
+local function MoveButton(attach)
 	local toolbar = ContextPtr:LookUpControl("/InGame/MinimapPanel/OptionsStack")
+	Controls.PlanButton:ChangeParent(attach and toolbar or ContextPtr)
 	if toolbar then
-		Controls.PlanButton:ChangeParent(toolbar)
 		toolbar:CalculateSize()
 		toolbar:ReprocessAnchoring()
-	else
+	end
+	return toolbar ~= nil
+end
+
+local function AttachButton()
+	if not MoveButton(true) then
 		print("Minimap toolbar not found; only the hotkey is available")
 	end
 	Controls.PlanButton:SetHide(false)
@@ -90,10 +96,15 @@ local function OnLoadGameViewStateDone()
 		tostring(GameConfiguration.GetRuleSet()), tostring(PLAN_ACTION)))
 end
 
+-- The game reloads a mod whose files change while it runs, without loading the game view again.
+local function OnInit(isReload)
+	if isReload then OnLoadGameViewStateDone() end
+end
+
 local function OnShutdown()
 	Events.LoadGameViewStateDone.Remove(OnLoadGameViewStateDone)
 	Events.InputActionTriggered.Remove(OnInputActionTriggered)
-	Controls.PlanButton:ChangeParent(ContextPtr)
+	MoveButton(false)
 end
 
 DISO_Rules.Initialize()
@@ -104,4 +115,5 @@ Controls.PlanButton:RegisterCallback(Mouse.eRClick, DISO_Panel.Toggle)
 Controls.PlanButton:RegisterCallback(Mouse.eMouseEnter, function() UI.PlaySound("Main_Menu_Mouse_Over") end)
 Events.LoadGameViewStateDone.Add(OnLoadGameViewStateDone)
 Events.InputActionTriggered.Add(OnInputActionTriggered)
+ContextPtr:SetInitHandler(OnInit)
 ContextPtr:SetShutdown(OnShutdown)
