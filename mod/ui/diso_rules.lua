@@ -134,7 +134,7 @@ local function LoadSingleCityModifiers()
 end
 
 local m_tableRules, m_traitGrants, m_beliefGrants, m_buildingGrants, m_singleCity
-local m_replaces, m_exclusions = {}, {}
+local m_replaces, m_exclusions, m_excludedDistricts = {}, {}, {}
 
 function DISO_Rules.Initialize()
 	local modifierRules = LoadModifierRules()
@@ -150,6 +150,9 @@ function DISO_Rules.Initialize()
 	end
 	for row in GameInfo.ExcludedAdjacencies() do
 		Append(m_exclusions, row.TraitType, row.YieldChangeId)
+	end
+	for row in GameInfo.ExcludedDistricts() do
+		Append(m_excludedDistricts, row.TraitType, row.DistrictType)
 	end
 end
 
@@ -201,22 +204,39 @@ local function CollectGrants(player, city, traits)
 	return granted
 end
 
--- Placeable districts with adjacency rules for this player: { { info, rules }, ... }
+-- Districts that earn adjacency themselves, boost a neighbor by type, or are unique to the player.
+local function SelectRelevant(available)
+	local boosters, relevant = {}, {}
+	for _, district in ipairs(available) do
+		for _, rule in ipairs(district.rules) do
+			if rule.source == "district" then boosters[rule.target] = true end
+		end
+	end
+	for _, district in ipairs(available) do
+		local info = district.info
+		local supports = info.OnePerCity and (boosters[info.Index] or info.TraitType)
+		if #district.rules > 0 or supports then table.insert(relevant, district) end
+	end
+	return relevant
+end
+
+-- Districts worth planning for this player, built or not: { { info, rules }, ... }
 function DISO_Rules.GetDistricts(player, city)
 	local traits = GetTraits(player:GetID())
 	local granted = CollectGrants(player, city, traits)
-	local excluded, replaced, districts = {}, {}, {}
+	local excluded, unavailable, districts = {}, {}, {}
 
 	for trait in pairs(traits) do
 		for _, id in ipairs(m_exclusions[trait] or {}) do excluded[id] = true end
+		for _, districtType in ipairs(m_excludedDistricts[trait] or {}) do unavailable[districtType] = true end
 	end
 	for unique, base in pairs(m_replaces) do
-		if traits[GameInfo.Districts[unique].TraitType] then replaced[base] = true end
+		if traits[GameInfo.Districts[unique].TraitType] then unavailable[base] = true end
 	end
 
 	for info in GameInfo.Districts() do
 		local available = info.RequiresPlacement and not info.InternalOnly
-			and not replaced[info.DistrictType]
+			and not unavailable[info.DistrictType]
 			and (not info.TraitType or traits[info.TraitType])
 
 		if available then
@@ -229,8 +249,8 @@ function DISO_Rules.GetDistricts(player, city)
 					table.insert(rules, rule)
 				end
 			end
-			if #rules > 0 then table.insert(districts, { info = info, rules = rules }) end
+			table.insert(districts, { info = info, rules = rules })
 		end
 	end
-	return districts
+	return SelectRelevant(districts)
 end
