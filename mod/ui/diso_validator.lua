@@ -147,6 +147,45 @@ local function CheckCity(player, city, view)
 		stats.compared, stats.nonzero, stats.mismatched, stats.placeable, stats.hidden, stats.inactive, stats.unexplained))
 end
 
+local function TouchesArtifact(neighbors)
+	for _, neighbor in ipairs(neighbors) do
+		if neighbor.resourceClass == "RESOURCECLASS_ARTIFACT" then return true end
+	end
+	return false
+end
+
+-- Asks the engine about districts this player cannot build, skipping tiles with known differences.
+local function CheckOtherUniques(player, view)
+	for _, district in ipairs(DISO_Rules.GetOtherUniques(player)) do
+		local compared, nonzero, mismatched, artifacts, examples = 0, 0, 0, 0, {}
+		for _, city in player:GetCities():Members() do
+			for _, plot in ipairs(view:GetCityPlots(city)) do
+				local neighbors, hidden = view:GetNeighborTiles(plot)
+				if hidden == 0 and CountInactive((view:GetRevealedNeighbors(plot))) == 0 then
+					local yields = DISO_Adjacency.Calculate(district.rules, view:GetTile(plot), neighbors)
+					if TouchesArtifact(neighbors) then artifacts = artifacts + 1 end
+					for yield in GameInfo.Yields() do
+						local ours = yields[yield.Index] or 0
+						local engine = plot:GetAdjacencyYield(player:GetID(), city:GetID(), district.info.Index, yield.Index)
+						compared = compared + 1
+						if engine ~= 0 then nonzero = nonzero + 1 end
+						if ours ~= engine then
+							mismatched = mismatched + 1
+							if #examples < 3 then
+								table.insert(examples, string.format("    %s ours %s, engine %s at %s", yield.YieldType,
+									tostring(ours), tostring(engine), DescribeSurroundings(view, plot)))
+							end
+						end
+					end
+				end
+			end
+		end
+		print(string.format("UNIQUE %s: %d compared, %d nonzero, %d mismatched, %d tiles near artifacts",
+			district.info.DistrictType, compared, nonzero, mismatched, artifacts))
+		for _, example in ipairs(examples) do print(example) end
+	end
+end
+
 function DISO_Validator.Run(player, view)
 	print("DISTRICT owners: we are player " .. player:GetID())
 	for _, city in player:GetCities():Members() do
@@ -154,6 +193,8 @@ function DISO_Validator.Run(player, view)
 		CheckCity(player, city, view)
 		CheckPlacement(player, city, view)
 	end
+
+	CheckOtherUniques(player, view)
 
 	local seen = {}
 	for id in pairs(m_rulesSeen) do table.insert(seen, id) end
