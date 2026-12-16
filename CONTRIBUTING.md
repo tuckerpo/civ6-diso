@@ -5,7 +5,7 @@ Thanks for helping out! This guide covers how the mod is built, tested and chang
 ## Ground rules
 
 - **The game's data is the authority.** Read rules from `GameInfo`, never hardcode them, and never guess at an API. If official scripts do not use a function, guard the call or leave it out.
-- **Unmodded game only.** Use the base game and official DLC as references, not other mods.
+- **Unmodded game only.** Use the base game and official DLC as references for rules and APIs. Read another mod only to stay compatible with it.
 - **Suggest, never act.** The mod places map tacks and nothing else.
 - **No spoilers.** Ignore unrevealed tiles and resources.
 - **No dependencies** or external services.
@@ -19,6 +19,7 @@ You need Windows, Civilization VI with Gathering Storm, and a Lua interpreter on
 | `tools\check.ps1` | Check XML, file lists and Lua syntax, then run the tests |
 | `tools\deploy.ps1` | Run the checks, then mirror `mod` into the game's Mods folder |
 | `tools\audit.ps1` | Check every playable leader against the game's own rules database |
+| `tools\export_gamedata.ps1` | Export that database for the audit, which runs it for you |
 
 Run them from PowerShell, for example:
 
@@ -34,19 +35,25 @@ Everything the game loads is in `mod`. The Lua modules in `mod/ui` each have one
 
 | Module | Job |
 | --- | --- |
-| `diso_main` | Button, hotkey and overall flow |
+| `diso_main` | Button, hotkeys and overall flow |
 | `diso_map` | Reads the map as the player knows it |
 | `diso_rules` | Builds adjacency rules and build limits for a player |
 | `diso_placement` | Decides where a district could be built |
 | `diso_adjacency` | Calculates adjacency (pure) |
 | `diso_solver` | Searches for the best layout (pure) |
-| `diso_cities` | Collects founded and planned cities |
+| `diso_cities` | Collects founded and planned cities, and explains skipped City Center tacks |
 | `diso_planner` | Turns all of that into a solver problem and a plan |
-| `diso_tacks` | Creates, finds and removes map tacks |
+| `diso_tacks` | Creates, finds and removes map tacks, and tells Detailed Map Tacks about them |
 | `diso_settings`, `diso_panel` | Stores and edits yield priorities |
 | `diso_validator` | Compares our numbers with the game's |
 
 The pure modules must not touch the game's API, which keeps them testable outside it.
+
+## Working with other mods
+
+**Detailed Map Tacks** keeps its own list of tacks and has to be told about changes. `diso_tacks` sends it one `LuaEvents.DMT_UpdatePinYields` call per run. Do not send one event per tack: it redraws every tack after each call, which took about 5 seconds for 60 tacks. Without that mod, nobody listens to the event.
+
+The button lives in the minimap panel's `OptionsStack`. If another mod removes that control, only the hotkeys work.
 
 ## How rules work
 
@@ -62,7 +69,7 @@ A new leader using a known effect needs no code. For a new effect, add it to the
 
 Trying every layout is not feasible, so the solver uses local search. It places each district greedily, then keeps moving and swapping districts while the weighted total improves. It repeats this from several starting orders and keeps the best result. Shuffling is deterministic, so the same map always gives the same plan.
 
-`tests/solver_test.lua` compares it with brute force on small maps and with a much longer search on a full-size city. It also prints the time for a 12-city empire. The game freezes while the solver runs, so watch that number.
+`tests/solver_test.lua` compares it with brute force on small maps and with a much longer search on a full-size city. It also prints the time for a 12-city empire. The game freezes while the solver runs, so watch that number. In the game, the `PLAN` log entry includes the time taken: about 0.4 seconds for 18 cities.
 
 ## Tests
 
@@ -83,19 +90,20 @@ Press **Ctrl+L** to plan and also compare our numbers with the game's. The resul
 
 | Line | Meaning |
 | --- | --- |
-| `PLAN` | The suggested layout |
-| `DISTRICT` | Whether each district on the map is finished or pillaged |
+| `PLAN` | The suggested layout, and how long it took |
+| `SKIPPED` | A City Center tack where no city can be founded, and why |
+| `DISTRICT` | Who owns each district near our cities, and whether it is finished or pillaged |
 | `CHECK` | How many adjacency values were compared, how many differ, and how many of those are unexplained |
 | `MISMATCH` | A value that differs, with the rules and neighbors involved |
-| `PLACEMENT` | Where we and the game agree that a district fits |
+| `PLACEMENT` | On how many tiles we and the game agree that a district fits, with up to three examples of each kind of difference |
 | `UNIQUE` | The same comparison for other civilizations' unique districts, using only their basic rules |
 | `RULES` | The adjacency rules seen so far |
 
 Some differences are expected:
 
 - **Near unexplored tiles:** the game counts them, we do not.
-- **Near inactive districts** (unfinished or pillaged): the game appears not to count them. We do, because the plan assumes they will be completed or repaired.
-- **`only ours` placements:** the game rejects districts you cannot build yet, and tiles you do not own.
+- **Near inactive tiles** (unfinished districts, or anything pillaged): the game does not count them. We do, because the plan assumes they will be completed or repaired.
+- **`only ours` placements:** the game rejects districts you cannot build yet or the city already has, tiles you do not own, and resources you cannot clear yet.
 - **`only engine` Aqueducts:** the function we compare with does not seem to check for a river, mountain or fresh water. We do.
 
 Anything else is worth investigating, especially a `MISMATCH` with `placeable true`.
@@ -105,6 +113,7 @@ Anything else is worth investigating, especially a `MISMATCH` with `placeable tr
 - Branch from the default branch and keep commits small, with one idea in each.
 - Write short, readable Lua. Comment only what the code cannot say itself.
 - List new files under `<Files>` in `DistrictOptimizer.modinfo`, and new Lua modules under `ImportFiles` too. `check.ps1` catches missing `<Files>` entries.
+- Keep `README.md` and the Workshop page in `docs/workshop.txt` in step, and free of technical terms. Both are for players.
 - Put player-facing text in `mod/text/en_US/diso_text.xml`.
 - Update `VERSION` in `diso_main.lua` when the change affects players.
 - In the pull request, say what you tested in the game, and with which civilization.
