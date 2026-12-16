@@ -75,7 +75,7 @@ local function CheckCity(player, city, view)
 					stats.mismatched = stats.mismatched + 1
 					if placeable then stats.placeable = stats.placeable + 1 end
 					if hidden > 0 then stats.hidden = stats.hidden + 1 end
-					if stats.mismatched <= MAX_LOGGED_PER_CITY then
+					if hidden == 0 and stats.mismatched - stats.hidden <= MAX_LOGGED_PER_CITY then
 						LogMismatch({
 							district = district.info, yield = yield, plot = plot, tile = tile,
 							ours = ours, engine = engine, placeable = placeable,
