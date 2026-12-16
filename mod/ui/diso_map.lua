@@ -119,11 +119,17 @@ function DISO_Map.CreateView(player)
 		return river, false
 	end
 
-	function view:GetCityPlots(city)
-		local center = Map.GetPlot(city:GetX(), city:GetY())
+	-- Shows a city center on the plot, as if a city had been founded there.
+	function view:FoundCity(plot, districtIndex)
+		local tile = self:GetTile(plot)
+		tile.district, tile.anyDistrict, tile.feature, tile.improvement = districtIndex, true, -1, -1
+	end
+
+	-- Revealed plots within the range, nearest first, without the center itself.
+	function view:GetPlotsInRange(center, range)
 		local seen, plots, frontier = { [center:GetIndex()] = true }, {}, { center }
 
-		for _ = 1, WORKABLE_RANGE do
+		for _ = 1, range do
 			local ring = {}
 			for _, plot in ipairs(frontier) do
 				for _, neighbor in ipairs(GetNeighborPlots(plot)) do
@@ -137,6 +143,10 @@ function DISO_Map.CreateView(player)
 			frontier = ring
 		end
 		return plots
+	end
+
+	function view:GetCityPlots(city)
+		return self:GetPlotsInRange(Map.GetPlot(city:GetX(), city:GetY()), WORKABLE_RANGE)
 	end
 
 	return view

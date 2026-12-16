@@ -3,6 +3,7 @@
 DISO_Tacks = {}
 
 local PREFIX = "DO: "
+local CITY_ICON = "ICON_DISTRICT_CITY_CENTER"
 
 local function IsOurs(pin)
 	local name = pin:GetName()
@@ -17,6 +18,20 @@ function DISO_Tacks.GetReservedPlots(playerID)
 		if plot then reserved[plot:GetIndex()] = true end
 	end
 	return reserved
+end
+
+-- Spots the player marked with a City Center tack: { { plot, name }, ... }
+function DISO_Tacks.GetCitySites(playerID)
+	local sites = {}
+	for _, pin in pairs(PlayerConfigurations[playerID]:GetMapPins() or {}) do
+		local plot = not IsOurs(pin) and pin:GetIconName() == CITY_ICON and Map.GetPlot(pin:GetHexX(), pin:GetHexY())
+		if plot then
+			local name = pin:GetName()
+			table.insert(sites, { plot = plot, name = name and name ~= "" and name or "LOC_DISO_PLANNED_CITY" })
+		end
+	end
+	table.sort(sites, function(a, b) return a.plot:GetIndex() < b.plot:GetIndex() end)
+	return sites
 end
 
 local function DeleteOurs(config)
