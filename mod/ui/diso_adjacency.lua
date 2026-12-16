@@ -7,6 +7,7 @@ local function CountMatches(rule, tile, neighbors)
 	local source, target = rule.source, rule.target
 	if source == "self" then return 1 end
 	if source == "river" then return tile.river and 1 or 0 end
+	if source == "appeal" then return tile.appeal >= target and 1 or 0 end
 
 	local count = 0
 	for i = 1, #neighbors do

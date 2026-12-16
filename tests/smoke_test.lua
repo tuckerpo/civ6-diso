@@ -92,7 +92,7 @@ local function Plot(x, y)
 	local constants = {
 		GetX = x, GetY = y, GetIndex = y * SIZE + x, GetTerrainType = (x + 1) % 2, GetFeatureType = y % 2 - 1,
 		GetImprovementType = -1, GetDistrictType = -1, GetWonderType = -1, GetResourceType = x % 3 - 2 < 0 and -1 or 0,
-		IsWonderComplete = false, IsNaturalWonder = false, IsRiver = false, IsWater = false, IsLake = false, CanHaveDistrict = true,
+		IsWonderComplete = false, IsNaturalWonder = false, IsRiver = false, IsWater = false, IsLake = false, GetAppeal = 0, CanHaveDistrict = true,
 		GetOwner = -1, IsImpassable = false, IsMountain = (x + 1) % 2 == 1,
 		GetAdjacencyYield = 1,
 	}

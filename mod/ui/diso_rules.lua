@@ -24,6 +24,14 @@ local EFFECT_SOURCES = {
 	EFFECT_FEATURE_ADJACENCY     = "typed",
 	EFFECT_TERRAIN_ADJACENCY     = "typed",
 	EFFECT_IMPROVEMENT_ADJACENCY = "typed",
+	EFFECT_ADJUST_DISTRICT_YIELD_BASED_ON_APPEAL = "appeal",
+}
+
+-- Abilities that change where a player may build.
+local LIMIT_EFFECTS = {
+	EFFECT_ADJUST_PLAYER_SPECIALTY_DISTRICT_CANNOT_BE_BUILT_ADJACENT_TO_CITY = "awayFromCity",
+	EFFECT_ADJUST_PLAYER_FEAUTE_REQUIRED_FOR_SPECIALTY_DISTRICTS = "requiredFeature",
+	EFFECT_ADJUST_VALID_FEATURES_DISTRICTS = "extraFeature",
 }
 
 local function Append(map, key, value)
@@ -79,29 +87,35 @@ local function LoadTableRules()
 	return byDistrict
 end
 
-local function LoadModifierRules()
-	local effects, arguments, rules = {}, {}, {}
+-- Arguments of every modifier whose effect is a key of the given map: { [id] = { effect, ... } }
+local function LoadModifiers(effectNames)
+	local effects, modifiers = {}, {}
 
 	for row in GameInfo.DynamicModifiers() do
-		effects[row.ModifierType] = EFFECT_SOURCES[row.EffectType]
+		effects[row.ModifierType] = effectNames[row.EffectType]
 	end
 	for row in GameInfo.Modifiers() do
-		if effects[row.ModifierType] then arguments[row.ModifierId] = { effect = effects[row.ModifierType] } end
+		if effects[row.ModifierType] then modifiers[row.ModifierId] = { effect = effects[row.ModifierType] } end
 	end
 	for row in GameInfo.ModifierArguments() do
-		if arguments[row.ModifierId] then arguments[row.ModifierId][row.Name] = row.Value end
+		if modifiers[row.ModifierId] then modifiers[row.ModifierId][row.Name] = row.Value end
 	end
+	return modifiers
+end
 
-	for id, values in pairs(arguments) do
+local function LoadModifierRules()
+	local rules = {}
+	for id, values in pairs(LoadModifiers(EFFECT_SOURCES)) do
 		local source, target = values.effect, true
 		if source == "typed" then source, target = FindTypedSource(values, "argument") end
+		if source == "appeal" then target = tonumber(values.RequiredAppeal) end
 
 		if source and values.DistrictType and values.YieldType then
 			rules[id] = {
 				id = id,
 				district = values.DistrictType,
 				yield = GameInfo.Yields[values.YieldType].Index,
-				amount = tonumber(values.Amount),
+				amount = tonumber(values.Amount or values.YieldChange),
 				tilesRequired = tonumber(values.TilesRequired or 1),
 				source = source,
 				target = target,
@@ -133,7 +147,7 @@ local function LoadSingleCityModifiers()
 	return singleCity
 end
 
-local m_tableRules, m_traitGrants, m_beliefGrants, m_buildingGrants, m_singleCity
+local m_tableRules, m_traitGrants, m_traitLimits, m_beliefGrants, m_buildingGrants, m_singleCity
 local m_replaces, m_exclusions, m_excludedDistricts = {}, {}, {}
 
 function DISO_Rules.Initialize()
@@ -141,6 +155,7 @@ function DISO_Rules.Initialize()
 
 	m_tableRules = LoadTableRules()
 	m_traitGrants = LoadGrants(GameInfo.TraitModifiers, "TraitType", "ModifierId", modifierRules)
+	m_traitLimits = LoadGrants(GameInfo.TraitModifiers, "TraitType", "ModifierId", LoadModifiers(LIMIT_EFFECTS))
 	m_beliefGrants = LoadGrants(GameInfo.BeliefModifiers, "BeliefType", "ModifierID", modifierRules)
 	m_buildingGrants = LoadGrants(GameInfo.BuildingModifiers, "BuildingType", "ModifierId", modifierRules)
 	m_singleCity = LoadSingleCityModifiers()
@@ -204,6 +219,27 @@ local function CollectGrants(player, city, traits)
 	return granted
 end
 
+-- Returns { awayFromCity, features, extraFeatures } for a district, from the player's abilities.
+local function GetLimits(info, traits)
+	local limits = { extraFeatures = {} }
+	local specialty = info.RequiresPopulation
+
+	for trait in pairs(traits) do
+		for _, limit in ipairs(m_traitLimits[trait] or {}) do
+			local feature = limit.FeatureType and GameInfo.Features[limit.FeatureType]
+			if limit.effect == "awayFromCity" then
+				limits.awayFromCity = limits.awayFromCity or specialty
+			elseif limit.effect == "requiredFeature" and specialty and not info.Coast and feature then
+				limits.features = limits.features or {}
+				limits.features[feature.Index] = true
+			elseif limit.effect == "extraFeature" and limit.DistrictType == info.DistrictType and feature then
+				limits.extraFeatures[feature.Index] = true
+			end
+		end
+	end
+	return limits
+end
+
 -- Districts that earn adjacency themselves, boost a neighbor by type, or are unique to the player.
 local function SelectRelevant(available)
 	local boosters, relevant = {}, {}
@@ -214,13 +250,13 @@ local function SelectRelevant(available)
 	end
 	for _, district in ipairs(available) do
 		local info = district.info
-		local supports = info.OnePerCity and (boosters[info.Index] or info.TraitType)
-		if #district.rules > 0 or supports then table.insert(relevant, district) end
+		local supports = info.OnePerCity and boosters[info.Index]
+		if #district.rules > 0 or supports or info.TraitType then table.insert(relevant, district) end
 	end
 	return relevant
 end
 
--- Districts worth planning for this player, built or not: { { info, rules }, ... }
+-- Districts worth planning for this player, built or not: { { info, rules, limits }, ... }
 function DISO_Rules.GetDistricts(player, city)
 	local traits = GetTraits(player:GetID())
 	local granted = CollectGrants(player, city, traits)
@@ -249,7 +285,7 @@ function DISO_Rules.GetDistricts(player, city)
 					table.insert(rules, rule)
 				end
 			end
-			table.insert(districts, { info = info, rules = rules })
+			table.insert(districts, { info = info, rules = rules, limits = GetLimits(info, traits) })
 		end
 	end
 	return SelectRelevant(districts)

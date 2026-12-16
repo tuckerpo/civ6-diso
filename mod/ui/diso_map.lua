@@ -30,6 +30,7 @@ local function ReadTile(plot, resources)
 		water         = plot:IsWater(),
 		lake          = plot:IsLake(),
 		mountain      = plot:IsMountain(),
+		appeal        = plot:GetAppeal(),
 		anyResource   = hasResource,
 		seaResource   = hasResource and plot:IsWater(),
 		resourceClass = hasResource and resource.ResourceClassType or nil,

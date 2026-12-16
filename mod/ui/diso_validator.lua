@@ -35,7 +35,7 @@ local function CheckPlacement(player, city, view)
 		local agreed, onlyOurs, onlyEngine = 0, 0, {}
 		for _, plot in ipairs(view:GetCityPlots(city)) do
 			local tile = view:GetTile(plot)
-			local ours = DISO_Placement.CanPlace(district.info, plot, tile, (view:GetNeighborTiles(plot)), city)
+			local ours = DISO_Placement.CanPlace(district, plot, tile, (view:GetNeighborTiles(plot)), city)
 			local engine = plot:CanHaveDistrict(district.info.Index, player:GetID(), city:GetID())
 			if ours == engine then
 				agreed = agreed + 1
@@ -64,8 +64,14 @@ local function CheckCity(player, city, view)
 			local yields, contributions = DISO_Adjacency.Calculate(district.rules, tile, neighbors)
 			for _, contribution in ipairs(contributions) do m_rulesSeen[contribution.rule.id] = true end
 
+			local appeal = {} -- Not adjacency to the engine.
+			for _, contribution in ipairs(contributions) do
+				local rule = contribution.rule
+				if rule.source == "appeal" then appeal[rule.yield] = (appeal[rule.yield] or 0) + contribution.bonus end
+			end
+
 			for yield in GameInfo.Yields() do
-				local ours = yields[yield.Index] or 0
+				local ours = (yields[yield.Index] or 0) - (appeal[yield.Index] or 0)
 				local engine = plot:GetAdjacencyYield(playerID, cityID, district.info.Index, yield.Index)
 
 				stats.compared = stats.compared + 1

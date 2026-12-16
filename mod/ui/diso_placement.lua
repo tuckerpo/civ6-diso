@@ -31,7 +31,7 @@ function DISO_Placement.Initialize()
 end
 
 -- Own or unclaimed land that is not a park, wonder, mountain, district or visible key resource.
-function DISO_Placement.IsTileAvailable(plot, tile, city)
+local function IsTileAvailable(district, plot, tile, city)
 	local owner = plot:GetOwner()
 	if owner ~= -1 then
 		local owningCity = Cities.GetPlotPurchaseCity(plot)
@@ -39,17 +39,19 @@ function DISO_Placement.IsTileAvailable(plot, tile, city)
 	end
 
 	return not tile.anyDistrict
-		and (tile.feature < 0 or m_openFeatures[tile.feature] == true)
+		and (tile.feature < 0 or m_openFeatures[tile.feature] == true or district.limits.extraFeatures[tile.feature] == true)
 		and (not tile.resourceClass or tile.resourceClass == "RESOURCECLASS_BONUS")
 		and not tile.mountain
 		and not plot:IsImpassable()
 		and not Game.GetNationalParks():IsNationalPark(plot:GetIndex())
 end
 
-function DISO_Placement.SuitsDistrict(info, tile, neighbors)
+local function SuitsDistrict(district, tile, neighbors)
+	local info, limits = district.info, district.limits
 	local terrains, features = m_validTerrains[info.DistrictType], m_requiredFeatures[info.DistrictType]
 	if terrains and not terrains[tile.terrain] then return false end
 	if features and not features[tile.feature] then return false end
+	if limits.features and not limits.features[tile.feature] then return false end
 	if info.Coast ~= tile.water or (info.Coast and tile.terrain ~= m_coast) then return false end
 
 	local touchesLand, touchesCity, hasSource = false, false, tile.river
@@ -59,10 +61,11 @@ function DISO_Placement.SuitsDistrict(info, tile, neighbors)
 		hasSource = hasSource or neighbor.lake or neighbor.mountain or m_springs[neighbor.feature]
 	end
 	return (touchesLand or not info.AdjacentToLand)
-		and not (touchesCity and info.NoAdjacentCity)
+		and not (touchesCity and (info.NoAdjacentCity or limits.awayFromCity))
 		and (not info.Aqueduct or (touchesCity and hasSource))
 end
 
-function DISO_Placement.CanPlace(info, plot, tile, neighbors, city)
-	return DISO_Placement.IsTileAvailable(plot, tile, city) and DISO_Placement.SuitsDistrict(info, tile, neighbors)
+-- district: an entry of DISO_Rules.GetDistricts
+function DISO_Placement.CanPlace(district, plot, tile, neighbors, city)
+	return IsTileAvailable(district, plot, tile, city) and SuitsDistrict(district, tile, neighbors)
 end
