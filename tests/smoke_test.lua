@@ -36,7 +36,7 @@ GameInfo = {
 	Resources = Table("ResourceType", { { ResourceType = "IRON", ResourceClassType = "RESOURCECLASS_STRATEGIC" } }),
 	Technologies = Table("TechnologyType", { { TechnologyType = "TECH_A" } }),
 	Civics = Table("CivicType", { { CivicType = "CIVIC_A" } }),
-	Beliefs = Table("BeliefType", { { BeliefType = "SACRED_PATH" } }),
+	Beliefs = Table("BeliefType", { { BeliefType = "SACRED_PATH" }, { BeliefType = "WORK_ETHIC" } }),
 	Buildings = Table("BuildingType", { { BuildingType = "STAVE" } }),
 	Districts = Table("DistrictType", {
 		{ DistrictType = "DISTRICT_CITY_CENTER", RequiresPlacement = false },
@@ -80,19 +80,24 @@ GameInfo = {
 		{ ModifierType = "M_ALL", CollectionType = "COLLECTION_ALL_CITIES", EffectType = "EFFECT_FEATURE_ADJACENCY" },
 		{ ModifierType = "M_ONE", CollectionType = "COLLECTION_OWNER", EffectType = "EFFECT_TERRAIN_ADJACENCY" },
 		{ ModifierType = "M_OTHER", CollectionType = "COLLECTION_OWNER", EffectType = "EFFECT_UNRELATED" },
+		{ ModifierType = "M_COPY", CollectionType = "COLLECTION_ALL_DISTRICTS", EffectType = "EFFECT_ADJUST_DISTRICT_YIELD_BASED_ON_ADJACENCY_BONUS" },
 	}),
 	Modifiers = Table("ModifierId", {
 		{ ModifierId = "PATH", ModifierType = "M_ALL" }, { ModifierId = "STAVE", ModifierType = "M_ONE" },
 		{ ModifierId = "OTHER", ModifierType = "M_OTHER" },
+		{ ModifierId = "ETHIC", ModifierType = "M_COPY", SubjectRequirementSetId = "IS_HOLY" },
 	}),
 	ModifierArguments = Table(nil, {
+		{ ModifierId = "ETHIC", Name = "YieldTypeToMirror", Value = "YIELD_FAITH" }, { ModifierId = "ETHIC", Name = "YieldTypeToGrant", Value = "YIELD_SCIENCE" },
 		{ ModifierId = "PATH", Name = "DistrictType", Value = "HOLY_SITE" }, { ModifierId = "PATH", Name = "FeatureType", Value = "JUNGLE" },
 		{ ModifierId = "PATH", Name = "YieldType", Value = "YIELD_FAITH" }, { ModifierId = "PATH", Name = "Amount", Value = "1" },
 		{ ModifierId = "STAVE", Name = "DistrictType", Value = "HOLY_SITE" }, { ModifierId = "STAVE", Name = "TerrainType", Value = "MOUNTAIN" },
 		{ ModifierId = "STAVE", Name = "YieldType", Value = "YIELD_FAITH" }, { ModifierId = "STAVE", Name = "Amount", Value = "3" },
 	}),
+	RequirementArguments = Table(nil, { { RequirementId = "R_HOLY", Name = "DistrictType", Value = "HOLY_SITE" } }),
+	RequirementSetRequirements = Table(nil, { { RequirementSetId = "IS_HOLY", RequirementId = "R_HOLY" } }),
 	TraitModifiers = Table(nil, {}),
-	BeliefModifiers = Table(nil, { { BeliefType = "SACRED_PATH", ModifierID = "PATH" } }),
+	BeliefModifiers = Table(nil, { { BeliefType = "SACRED_PATH", ModifierID = "PATH" }, { BeliefType = "WORK_ETHIC", ModifierID = "ETHIC" } }),
 	BuildingModifiers = Table(nil, { { BuildingType = "STAVE", ModifierId = "STAVE" } }),
 	District_ValidTerrains = Table(nil, {}),
 	District_RequiredFeatures = Table(nil, {}),
@@ -126,7 +131,7 @@ Map = {
 }
 
 local function Returns(value) return function() return value end end
-local city = { GetX = Returns(4), GetY = Returns(4), GetID = Returns(1), GetOwner = Returns(0), GetName = Returns("City"),
+local city = { GetX = Returns(4), GetY = Returns(4), GetID = Returns(1), GetOwner = Returns(0), GetName = Returns("City"), GetReligion = Returns({ GetMajorityReligion = Returns(2) }),
 	GetBuildings = Returns({ HasBuilding = Returns(true) }) }
 local player = {
 	GetID = Returns(0), GetTechs = Returns({ HasTech = Returns(false) }), GetCulture = Returns({ HasCivic = Returns(false) }),
@@ -193,7 +198,7 @@ GameConfiguration = { GetRuleSet = Returns("RULESET_STANDARD"), GetValue = funct
 		if stored[key] ~= nil then return stored[key] end -- Like the engine, returns nothing rather than nil.
 	end,
 	SetValue = function(key, value) stored[key] = value end }
-Game = { GetNationalParks = Returns({ IsNationalPark = Returns(false) }), GetLocalPlayer = Returns(0), GetCurrentGameTurn = Returns(1) }
+Game = { GetReligion = Returns({ GetReligions = Returns({ { Religion = 2, Beliefs = { 1 } } }) }), GetNationalParks = Returns({ IsNationalPark = Returns(false) }), GetLocalPlayer = Returns(0), GetCurrentGameTurn = Returns(1) }
 Locale = { Lookup = function(text) return text end }
 
 local handlers = {}
@@ -275,6 +280,10 @@ end
 local actual = table.concat(names, " ")
 assert(actual == "CAMPUS:Canal+Carnival+Copacabana+Dam+Mountain+Plaza LAVRA:PATH+STAVE CARNIVAL: COPACABANA: PLAZA: DAM: CANAL:", actual)
 assert(output:find("CHECK turn 1 City: 7 districts", 1, true), output)
+
+for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
+	assert(#district.copies == (district.info.DistrictType == "LAVRA" and 1 or 0), "wrong yield copies for " .. district.info.DistrictType)
+end
 
 local wonder = setmetatable({ GetDistrictType = Returns(GameInfo.Districts.DISTRICT_WONDER.Index) }, { __index = plots[0] })
 local wonderTile = DISO_Map.CreateView(player):GetTile(wonder)

@@ -24,13 +24,15 @@ end
 local function Returns(value) return function() return value end end
 local function Index(name, key) return GameInfo[name][key].Index end
 
-local city = { GetID = Returns(1), GetOwner = Returns(0) }
+local majority = -1
+local city = { GetID = Returns(1), GetOwner = Returns(0), GetReligion = Returns({ GetMajorityReligion = function() return majority end }) }
 local player = {
 	GetID = Returns(0), GetTechs = Returns({ HasTech = Returns(false) }), GetCulture = Returns({ HasCivic = Returns(false) }),
 	GetReligion = Returns({ GetPantheon = Returns(-1) }), GetCities = Returns({ Members = function() return ipairs({}) end }),
 }
 local plot = { GetX = Returns(0), GetY = Returns(0), GetOwner = Returns(-1), GetIndex = Returns(0), IsImpassable = Returns(false) }
-Game = { GetNationalParks = Returns({ IsNationalPark = Returns(false) }) }
+local religions = { { Religion = 3, Beliefs = { Index("Beliefs", "BELIEF_WORK_ETHIC") } }, { Religion = 4, Beliefs = {} } }
+Game = { GetReligion = Returns({ GetReligions = Returns(religions) }), GetNationalParks = Returns({ IsNationalPark = Returns(false) }) }
 PlayerConfigurations = {}
 
 local warnings = {}
@@ -149,6 +151,27 @@ Expect(Places("LEADER_MVEMBA", "DISTRICT_MBANZA", FOREST, Surround()), true, "Mb
 Expect(Load("LEADER_MVEMBA", leaders.LEADER_MVEMBA).DISTRICT_HOLY_SITE, nil, "Mvemba's holy site")
 Expect(Earns("LEADER_JOHN_CURTIN", "DISTRICT_CAMPUS", Tile("TERRAIN_GRASS", nil, { appeal = 4 }), Surround()), 3, "Australian campus, breathtaking")
 Expect(Earns("LEADER_JOHN_CURTIN", "DISTRICT_CAMPUS", Tile("TERRAIN_GRASS", nil, { appeal = 2 }), Surround()), 1, "Australian campus, charming")
+
+local function Copies(leader, name)
+	local names = {}
+	for _, copy in ipairs(Load(leader, leaders[leader])[name].copies) do
+		table.insert(names, GameInfo.Yields[copy.from].YieldType:sub(7) .. ">" .. GameInfo.Yields[copy.to].YieldType:sub(7))
+	end
+	table.sort(names)
+	return table.concat(names, " ")
+end
+Expect(Copies("LEADER_THEODORA", "DISTRICT_HOLY_SITE"), "FAITH>CULTURE", "Theodora's holy site")
+Expect(Copies("LEADER_THEODORA", "DISTRICT_CAMPUS"), "", "Theodora's campus")
+Expect(Copies("LEADER_JAYAVARMAN", "DISTRICT_HOLY_SITE"), "FAITH>FOOD", "Khmer holy site")
+Expect(Copies("LEADER_PEDRO", "DISTRICT_HOLY_SITE"), "", "holy site without Work Ethic")
+majority = 3
+Expect(Copies("LEADER_PEDRO", "DISTRICT_HOLY_SITE"), "FAITH>PRODUCTION", "holy site with Work Ethic")
+Expect(Copies("LEADER_PEDRO", "DISTRICT_CAMPUS"), "", "campus with Work Ethic")
+Expect(Copies("LEADER_PETER_GREAT", "DISTRICT_LAVRA"), "FAITH>PRODUCTION", "Lavra with Work Ethic")
+Expect(Copies("LEADER_THEODORA", "DISTRICT_HOLY_SITE"), "FAITH>CULTURE FAITH>PRODUCTION", "Theodora with Work Ethic")
+majority = 4
+Expect(Copies("LEADER_PEDRO", "DISTRICT_HOLY_SITE"), "", "holy site under another religion")
+majority = -1
 
 local PEDRO, DAM, CANAL = "LEADER_PEDRO", "DISTRICT_DAM", "DISTRICT_CANAL"
 local function Floodplain(edges, river, dammed)
