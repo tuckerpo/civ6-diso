@@ -8,9 +8,10 @@ local function Rule(amount, tilesRequired, source, target)
 end
 local CAMPUS = { Rule(1, 1, "terrain", MOUNTAIN), Rule(1, 2, "feature", JUNGLE), Rule(1, 2, "anyDistrict", true) }
 local HUB    = { Rule(2, 1, "river", true), Rule(2, 1, "district", 4), Rule(1, 2, "anyDistrict", true) }
-local THEATER = { Rule(1, 2, "anyDistrict", true), Rule(2, 1, "wonder", true) }
+local THEATER = { Rule(1, 2, "anyDistrict", true), Rule(2, 1, "wonder", true), Rule(2, 1, "district", 5), Rule(2, 1, "district", 6) }
 local HARBOR = { Rule(2, 1, "district", 0), Rule(1, 2, "anyDistrict", true) }
-local DISTRICTS = { { 1, CAMPUS }, { 2, HUB }, { 3, THEATER }, { 4, HARBOR } }
+local DISTRICTS = { { 1, CAMPUS }, { 2, HUB }, { 3, THEATER }, { 4, HARBOR }, { 5, {} }, { 6, {} } }
+local CARNIVAL, COPACABANA = 5, 6
 
 -- Axial hex map of the given radius around each center.
 local function RandomProblem(centers, radius, districtCount, size)
@@ -35,7 +36,7 @@ local function RandomProblem(centers, radius, districtCount, size)
 	end
 	for _, center in ipairs(centers) do
 		for d = 1, districtCount do
-			local slot = { district = DISTRICTS[d][1], rules = DISTRICTS[d][2], candidates = {} }
+			local slot = { city = center, district = DISTRICTS[d][1], rules = DISTRICTS[d][2], candidates = {} }
 			for dr = -radius, radius do
 				for dq = math.max(-radius, -dr - radius), math.min(radius, -dr + radius) do
 					local index = Index(center[1] + dq, center[2] + dr)
@@ -44,6 +45,14 @@ local function RandomProblem(centers, radius, districtCount, size)
 				end
 			end
 			table.insert(problem.slots, slot)
+		end
+	end
+	for _, a in ipairs(problem.slots) do
+		a.conflicts = {}
+		for _, b in ipairs(problem.slots) do
+			if a.city == b.city and math.min(a.district, b.district) == CARNIVAL and math.max(a.district, b.district) == COPACABANA then
+				table.insert(a.conflicts, b)
+			end
 		end
 	end
 	return problem
@@ -71,8 +80,9 @@ local function BruteForce(problem)
 		local slot = problem.slots[i]
 		if not slot then best = math.max(best, Evaluate(problem, positions)) return end
 		Visit(i + 1)
+		local rival = slot.conflicts[1]
 		for _, index in ipairs(slot.candidates) do
-			if not used[index] then
+			if not used[index] and not (rival and positions[rival]) then
 				used[index], positions[slot] = true, index
 				Visit(i + 1)
 				used[index], positions[slot] = nil, nil
@@ -92,6 +102,7 @@ local function Run(name, trials, centers, radius, count, size)
 		local positions, used = {}, {}
 		for _, slot in ipairs(problem.slots) do
 			if slot.position then
+				assert(not (slot.conflicts[1] and slot.conflicts[1].position), "exclusive districts used together")
 				assert(not used[slot.position], "two districts on one tile")
 				used[slot.position], positions[slot] = true, slot.position
 			end
@@ -110,9 +121,24 @@ Run("one city, 3 districts", 60, { { 3, 3 } }, 2, 3, 7)
 Run("one city, 4 districts", 25, { { 2, 2 } }, 1, 4, 5)
 Run("two overlapping cities", 25, { { 2, 2 }, { 4, 2 } }, 1, 2, 7)
 
+Run("one city, all 6 districts", 6, { { 2, 2 } }, 1, 6, 5)
+
+-- Full-size cities are too big for brute force: compare with a far longer search instead.
+local matched, worst = 0, 0
+for _ = 1, 12 do
+	local problem = RandomProblem({ { 4, 4 } }, 3, 6, 9)
+	local quick = DISO_Solver.Solve(problem)
+	problem.restarts = 120
+	local long = DISO_Solver.Solve(problem)
+	if quick == long then matched = matched + 1 end
+	worst = math.max(worst, long - quick)
+end
+print(string.format("full-size city: matches 120 restarts in %d/12, worst gap %s", matched, worst))
+assert(matched >= 11 and worst <= 1, "solver quality regressed")
+
 local centers = {}
 for i = 0, 11 do table.insert(centers, { 4 + (i % 4) * 5, 4 + math.floor(i / 4) * 5 }) end
 local start = os.clock()
-DISO_Solver.Solve(RandomProblem(centers, 3, 4, 24))
-print(string.format("12 cities, 48 districts: %.2fs", os.clock() - start))
+DISO_Solver.Solve(RandomProblem(centers, 3, 6, 24))
+print(string.format("12 cities, 72 districts: %.2fs", os.clock() - start))
 print("OK: solver tests passed")

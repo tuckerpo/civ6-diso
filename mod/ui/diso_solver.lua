@@ -2,10 +2,13 @@
 -- problem.tiles[index]     tile facts (see diso_adjacency)
 -- problem.neighbors[index] list of adjacent tile indices
 -- problem.slots            { { rules, district, candidates } or { rules, district, fixed }, ... }
--- Sets slot.position (nil when the district adds nothing) and slot.bonus; returns the total.
+-- slot.conflicts           optional list of slots that cannot be used together with this one
+-- Sets slot.position (nil when the district adds nothing), slot.bonus (its own adjacency)
+-- and slot.support (adjacency it gives to neighbors); returns the total.
 DISO_Solver = {}
 
-local RESTARTS = 4
+local MIN_RESTARTS, MAX_RESTARTS = 4, 24
+local RESTART_BUDGET = 240 -- Slots times restarts, so small empires search harder.
 local MAX_SWEEPS = 12
 local EPSILON = 1e-6
 local ROUNDING_WEIGHT = 0.01 -- Breaks ties in favor of nearly completed half bonuses.
@@ -66,8 +69,17 @@ local function CreateBoard(problem)
 	return board
 end
 
+local function IsBlocked(slot)
+	for _, rival in ipairs(slot.conflicts or {}) do
+		if rival.position then return true end
+	end
+	return false
+end
+
 -- Puts an unplaced slot on its best free tile; returns the value gained.
 local function PlaceBest(board, slot)
+	if IsBlocked(slot) then return 0 end
+
 	local best, bestGain = nil, EPSILON
 	for _, index in ipairs(slot.candidates) do
 		if not board.occupants[index] then
@@ -93,7 +105,7 @@ end
 -- Takes another slot's tile and lets that slot find a new home.
 local function Displace(board, slot, index)
 	local other, old = board.occupants[index], slot.position
-	if not other or other == slot or other.fixed then return false end
+	if not other or other == slot or other.fixed or IsBlocked(slot) then return false end
 
 	local loss = old and board.Lift(slot) or 0
 	loss = loss + board.Lift(other)
@@ -108,9 +120,30 @@ local function Displace(board, slot, index)
 	return false
 end
 
+-- Removes the slots that exclude this one if using it instead is better.
+local function Supplant(board, slot)
+	if slot.position or not IsBlocked(slot) then return false end
+
+	local removed, loss = {}, 0
+	for _, rival in ipairs(slot.conflicts) do
+		if rival.position then
+			table.insert(removed, { slot = rival, index = rival.position })
+			loss = loss + board.Lift(rival)
+		end
+	end
+	if PlaceBest(board, slot) > loss + EPSILON then return true end
+
+	if slot.position then board.Lift(slot) end
+	for _, entry in ipairs(removed) do board.Place(entry.slot, entry.index) end
+	return false
+end
+
 local function Sweep(board, order)
 	local improved = false
-	for _, slot in ipairs(order) do improved = Relocate(board, slot) or improved end
+	for _, slot in ipairs(order) do
+		improved = Relocate(board, slot) or improved
+		improved = Supplant(board, slot) or improved
+	end
 	if improved then return true end
 
 	for _, slot in ipairs(order) do
@@ -119,10 +152,17 @@ local function Sweep(board, order)
 	return improved
 end
 
-local function RotatedOrder(slots, restart)
-	local order, count = {}, #slots
-	local offset = math.floor(count * restart / RESTARTS)
-	for i = 1, count do order[i] = slots[(i - 1 + offset) % count + 1] end
+-- Deterministic shuffle, so the same map always gives the same plan.
+local function ShuffledOrder(slots, seed)
+	local order, state = {}, seed
+	for i, slot in ipairs(slots) do order[i] = slot end
+	if seed == 0 then return order end
+
+	for i = #order, 2, -1 do
+		state = (state * 1103 + 12345) % 65536
+		local j = state % i + 1
+		order[i], order[j] = order[j], order[i]
+	end
 	return order
 end
 
@@ -160,9 +200,11 @@ function DISO_Solver.Solve(problem)
 		return board
 	end
 
-	for restart = 0, RESTARTS - 1 do
+	local restarts = problem.restarts
+		or math.max(MIN_RESTARTS, math.min(MAX_RESTARTS, math.floor(RESTART_BUDGET / math.max(#movable, 1))))
+	for restart = 0, restarts - 1 do
 		local board = StartBoard()
-		local order = RotatedOrder(movable, restart)
+		local order = ShuffledOrder(movable, restart)
 		for _ = 1, MAX_SWEEPS do
 			if not Sweep(board, order) then break end
 		end
@@ -181,6 +223,14 @@ function DISO_Solver.Solve(problem)
 	end
 	for _, slot in ipairs(problem.slots) do
 		slot.bonus = slot.position and (board.Score(slot.position)) or 0
+	end
+	for _, slot in ipairs(movable) do
+		local index, worth = slot.position, 0
+		if index then
+			_, worth = board.Lift(slot)
+			board.Place(slot, index)
+		end
+		slot.support = worth - slot.bonus
 	end
 	return bestTotal
 end
