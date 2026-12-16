@@ -19,10 +19,24 @@ local function DescribeTile(tile)
 	}, "/")
 end
 
+-- The engine ignores such districts until they are finished or repaired; the plan assumes they will be.
+local function IsInactive(plot)
+	local district = plot:GetDistrictType() >= 0 and CityManager.GetDistrictAt(plot)
+	return district and (not district:IsComplete() or district:IsPillaged()) or false
+end
+
+local function CountInactive(plots)
+	local count = 0
+	for _, plot in ipairs(plots) do
+		if IsInactive(plot) then count = count + 1 end
+	end
+	return count
+end
+
 local function LogMismatch(case)
-	print(string.format("MISMATCH %s %s at (%d,%d): ours %s, engine %s, placeable %s, hidden neighbors %d, river %s",
+	print(string.format("MISMATCH %s %s at (%d,%d): ours %s, engine %s, placeable %s, hidden neighbors %d, inactive neighbors %d, river %s",
 		case.district.DistrictType, case.yield.YieldType, case.plot:GetX(), case.plot:GetY(),
-		tostring(case.ours), tostring(case.engine), tostring(case.placeable), case.hidden, tostring(case.tile.river)))
+		tostring(case.ours), tostring(case.engine), tostring(case.placeable), case.hidden, case.inactive, tostring(case.tile.river)))
 	for _, contribution in ipairs(case.contributions) do
 		print(string.format("    rule %s = %s", contribution.rule.id, tostring(contribution.bonus)))
 	end
@@ -51,13 +65,14 @@ end
 
 local function CheckCity(player, city, view)
 	local playerID, cityID = player:GetID(), city:GetID()
-	local stats = { compared = 0, nonzero = 0, mismatched = 0, placeable = 0, hidden = 0 }
+	local stats = { compared = 0, nonzero = 0, mismatched = 0, placeable = 0, hidden = 0, inactive = 0, unexplained = 0 }
 	local districts = DISO_Rules.GetDistricts(player, city)
 	local plots = view:GetCityPlots(city)
 
 	for _, plot in ipairs(plots) do
 		local tile = view:GetTile(plot)
 		local neighbors, hidden = view:GetNeighborTiles(plot)
+		local inactive = CountInactive((view:GetRevealedNeighbors(plot)))
 
 		for _, district in ipairs(districts) do
 			local yields, contributions = DISO_Adjacency.Calculate(district.rules, tile, neighbors)
@@ -79,12 +94,18 @@ local function CheckCity(player, city, view)
 					local placeable = plot:CanHaveDistrict(district.info.Index, playerID, cityID)
 					stats.mismatched = stats.mismatched + 1
 					if placeable then stats.placeable = stats.placeable + 1 end
-					if hidden > 0 then stats.hidden = stats.hidden + 1 end
-					if hidden == 0 and stats.mismatched - stats.hidden <= MAX_LOGGED_PER_CITY then
+					if hidden > 0 then
+						stats.hidden = stats.hidden + 1
+					elseif inactive > 0 then
+						stats.inactive = stats.inactive + 1
+					else
+						stats.unexplained = stats.unexplained + 1
+					end
+					if hidden == 0 and stats.inactive + stats.unexplained <= MAX_LOGGED_PER_CITY then
 						LogMismatch({
 							district = district.info, yield = yield, plot = plot, tile = tile,
 							ours = ours, engine = engine, placeable = placeable,
-							hidden = hidden, neighbors = neighbors, contributions = contributions,
+							hidden = hidden, inactive = inactive, neighbors = neighbors, contributions = contributions,
 						})
 					end
 				end
@@ -92,9 +113,9 @@ local function CheckCity(player, city, view)
 		end
 	end
 
-	print(string.format("CHECK turn %d %s: %d districts, %d plots, %d compared, %d nonzero, %d mismatched (%d placeable, %d near hidden plots)",
+	print(string.format("CHECK turn %d %s: %d districts, %d plots, %d compared, %d nonzero, %d mismatched (%d placeable, %d near hidden plots, %d near inactive districts, %d unexplained)",
 		Game.GetCurrentGameTurn(), Locale.Lookup(city:GetName()), #districts, #plots,
-		stats.compared, stats.nonzero, stats.mismatched, stats.placeable, stats.hidden))
+		stats.compared, stats.nonzero, stats.mismatched, stats.placeable, stats.hidden, stats.inactive, stats.unexplained))
 end
 
 function DISO_Validator.Run(player, view)
