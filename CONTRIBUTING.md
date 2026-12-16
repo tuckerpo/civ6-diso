@@ -27,3 +27,23 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\deploy.ps1
 ```
 
 `deploy.ps1` deletes anything in the deployed `DistrictOptimizer` folder that is not in `mod`. `audit.ps1` reads a database the game writes at launch, so start a Gathering Storm game once first.
+
+## Architecture
+
+Everything the game loads is in `mod`. The Lua modules in `mod/ui` each have one job:
+
+| Module | Job |
+| --- | --- |
+| `diso_main` | Button, hotkey and overall flow |
+| `diso_map` | Reads the map as the player knows it |
+| `diso_rules` | Builds adjacency rules and build limits for a player |
+| `diso_placement` | Decides where a district could be built |
+| `diso_adjacency` | Calculates adjacency (pure) |
+| `diso_solver` | Searches for the best layout (pure) |
+| `diso_cities` | Collects founded and planned cities |
+| `diso_planner` | Turns all of that into a solver problem and a plan |
+| `diso_tacks` | Creates, finds and removes map tacks |
+| `diso_settings`, `diso_panel` | Stores and edits yield priorities |
+| `diso_validator` | Compares our numbers with the game's |
+
+The pure modules must not touch the game's API, which keeps them testable outside it.
