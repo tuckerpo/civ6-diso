@@ -32,7 +32,48 @@ local function FindBuilt(city, plots, districtIndex)
 	end
 end
 
-local function AddCity(problem, view, player, city, reserved)
+-- Types of the player's districts that are limited to one per empire and already placed.
+local function FindClaimedTypes(player)
+	local claimed = {}
+	for _, district in player:GetDistricts():Members() do
+		local info = GameInfo.Districts[district:GetType()]
+		if info.MaxPerPlayer == 1 then claimed[info.Index] = true end
+	end
+	return claimed
+end
+
+local function AreExclusive(a, b)
+	if a.info == b.info then return a.info.MaxPerPlayer == 1 end
+	if a.city ~= b.city then return false end
+
+	for row in GameInfo.MutuallyExclusiveDistricts() do
+		if row.District == a.info.DistrictType and row.MutuallyExclusiveDistrict == b.info.DistrictType then return true end
+	end
+	return false
+end
+
+-- Links mutually exclusive slots and drops those ruled out by a placed district.
+local function ApplyConflicts(slots)
+	local allowed = {}
+	for _, slot in ipairs(slots) do
+		local conflicts, possible = {}, true
+		if not slot.fixed then
+			for _, other in ipairs(slots) do
+				if other ~= slot and (AreExclusive(slot, other) or AreExclusive(other, slot)) then
+					table.insert(conflicts, other)
+					possible = possible and not other.fixed
+				end
+			end
+		end
+		if possible then
+			slot.conflicts = conflicts
+			table.insert(allowed, slot)
+		end
+	end
+	return allowed
+end
+
+local function AddCity(problem, view, player, city, reserved, claimed)
 	local plots = view:GetCityPlots(city)
 	for _, plot in ipairs(plots) do problem:AddPlot(plot) end
 
@@ -52,15 +93,16 @@ local function AddCity(problem, view, player, city, reserved)
 				end
 			end
 		end
-		table.insert(problem.slots, slot)
+		if built or not claimed[slot.district] then table.insert(problem.slots, slot) end
 	end
 end
 
 -- reserved: set of plot indices that must stay free
--- Returns { { city, info, position, bonus }, ... } for unbuilt districts, and their total bonus.
+-- Returns { { city, info, position, bonus, support }, ... } for unbuilt districts, and their total bonus.
 function DISO_Planner.Plan(player, view, reserved)
-	local problem = CreateProblem(view)
-	for _, city in player:GetCities():Members() do AddCity(problem, view, player, city, reserved) end
+	local problem, claimed = CreateProblem(view), FindClaimedTypes(player)
+	for _, city in player:GetCities():Members() do AddCity(problem, view, player, city, reserved, claimed) end
+	problem.slots = ApplyConflicts(problem.slots)
 	DISO_Solver.Solve(problem)
 
 	local plan, total = {}, 0
