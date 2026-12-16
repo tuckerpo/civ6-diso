@@ -1,0 +1,118 @@
+local root = (arg[1] or "mod") .. "/ui/"
+dofile(root .. "diso_adjacency.lua")
+dofile(root .. "diso_solver.lua")
+
+local JUNGLE, MOUNTAIN = 5, 2
+local function Rule(amount, tilesRequired, source, target)
+	return { yield = 1, amount = amount, tilesRequired = tilesRequired, source = source, target = target }
+end
+local CAMPUS = { Rule(1, 1, "terrain", MOUNTAIN), Rule(1, 2, "feature", JUNGLE), Rule(1, 2, "anyDistrict", true) }
+local HUB    = { Rule(2, 1, "river", true), Rule(2, 1, "district", 4), Rule(1, 2, "anyDistrict", true) }
+local THEATER = { Rule(1, 2, "anyDistrict", true), Rule(2, 1, "wonder", true) }
+local HARBOR = { Rule(2, 1, "district", 0), Rule(1, 2, "anyDistrict", true) }
+local DISTRICTS = { { 1, CAMPUS }, { 2, HUB }, { 3, THEATER }, { 4, HARBOR } }
+
+-- Axial hex map of the given radius around each center.
+local function RandomProblem(centers, radius, districtCount, size)
+	local problem = { tiles = {}, neighbors = {}, slots = {} }
+	local function Index(q, r) return r * size + q end
+	for r = 0, size - 1 do
+		for q = 0, size - 1 do
+			problem.tiles[Index(q, r)] = {
+				terrain = math.random(6) == 1 and MOUNTAIN or 0, feature = math.random(3) == 1 and JUNGLE or -1,
+				river = math.random(4) == 1, wonder = math.random(25) == 1, district = -1, anyDistrict = false, improvement = -1,
+			}
+			local list = {}
+			for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, -1 }, { -1, 1 } }) do
+				local nq, nr = q + d[1], r + d[2]
+				if nq >= 0 and nr >= 0 and nq < size and nr < size then table.insert(list, Index(nq, nr)) end
+			end
+			problem.neighbors[Index(q, r)] = list
+		end
+	end
+	for _, center in ipairs(centers) do
+		problem.tiles[Index(center[1], center[2])] = { terrain = 0, feature = -1, improvement = -1, district = 0, anyDistrict = true }
+	end
+	for _, center in ipairs(centers) do
+		for d = 1, districtCount do
+			local slot = { district = DISTRICTS[d][1], rules = DISTRICTS[d][2], candidates = {} }
+			for dr = -radius, radius do
+				for dq = math.max(-radius, -dr - radius), math.min(radius, -dr + radius) do
+					local index = Index(center[1] + dq, center[2] + dr)
+					local tile = problem.tiles[index]
+					if tile and tile.terrain ~= MOUNTAIN and not tile.anyDistrict then table.insert(slot.candidates, index) end
+				end
+			end
+			table.insert(problem.slots, slot)
+		end
+	end
+	return problem
+end
+
+-- Independent scorer used to judge the solver.
+local function Evaluate(problem, positions)
+	local tiles = setmetatable({}, { __index = problem.tiles })
+	for slot, index in pairs(positions) do
+		local tile = problem.tiles[index]
+		tiles[index] = { terrain = tile.terrain, river = tile.river, feature = -1, improvement = -1, district = slot.district, anyDistrict = true }
+	end
+	local total = 0
+	for slot, index in pairs(positions) do
+		local adjacent = {}
+		for i, neighbor in ipairs(problem.neighbors[index]) do adjacent[i] = tiles[neighbor] end
+		for _, bonus in pairs((DISO_Adjacency.Calculate(slot.rules, tiles[index], adjacent))) do total = total + bonus end
+	end
+	return total
+end
+
+local function BruteForce(problem)
+	local best, positions, used = 0, {}, {}
+	local function Visit(i)
+		local slot = problem.slots[i]
+		if not slot then best = math.max(best, Evaluate(problem, positions)) return end
+		Visit(i + 1)
+		for _, index in ipairs(slot.candidates) do
+			if not used[index] then
+				used[index], positions[slot] = true, index
+				Visit(i + 1)
+				used[index], positions[slot] = nil, nil
+			end
+		end
+	end
+	Visit(1)
+	return best
+end
+
+math.randomseed(6)
+local function Run(name, trials, centers, radius, count, size)
+	local optimal, gap = 0, 0
+	for _ = 1, trials do
+		local problem = RandomProblem(centers, radius, count, size)
+		local total = DISO_Solver.Solve(problem)
+		local positions, used = {}, {}
+		for _, slot in ipairs(problem.slots) do
+			if slot.position then
+				assert(not used[slot.position], "two districts on one tile")
+				used[slot.position], positions[slot] = true, slot.position
+			end
+		end
+		assert(Evaluate(problem, positions) == total, "reported total differs from independent score")
+		local best = BruteForce(problem)
+		assert(total <= best)
+		if total == best then optimal = optimal + 1 end
+		gap = math.max(gap, best - total)
+	end
+	print(string.format("%s: optimal in %d/%d, worst gap %s", name, optimal, trials, gap))
+	assert(optimal >= trials * 0.9 and gap <= 1, "solver quality regressed")
+end
+
+Run("one city, 3 districts", 60, { { 3, 3 } }, 2, 3, 7)
+Run("one city, 4 districts", 25, { { 2, 2 } }, 1, 4, 5)
+Run("two overlapping cities", 25, { { 2, 2 }, { 4, 2 } }, 1, 2, 7)
+
+local centers = {}
+for i = 0, 11 do table.insert(centers, { 4 + (i % 4) * 5, 4 + math.floor(i / 4) * 5 }) end
+local start = os.clock()
+DISO_Solver.Solve(RandomProblem(centers, 3, 4, 24))
+print(string.format("12 cities, 48 districts: %.2fs", os.clock() - start))
+print("OK: solver tests passed")

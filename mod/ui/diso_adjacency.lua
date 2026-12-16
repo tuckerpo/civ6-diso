@@ -4,12 +4,13 @@
 DISO_Adjacency = {}
 
 local function CountMatches(rule, tile, neighbors)
-	if rule.source == "self" then return 1 end
-	if rule.source == "river" then return tile.river and 1 or 0 end
+	local source, target = rule.source, rule.target
+	if source == "self" then return 1 end
+	if source == "river" then return tile.river and 1 or 0 end
 
 	local count = 0
-	for _, neighbor in ipairs(neighbors) do
-		if neighbor[rule.source] == rule.target then count = count + 1 end
+	for i = 1, #neighbors do
+		if neighbors[i][source] == target then count = count + 1 end
 	end
 	return count
 end
@@ -26,4 +27,16 @@ function DISO_Adjacency.Calculate(rules, tile, neighbors)
 		end
 	end
 	return yields, contributions
+end
+
+-- Returns the total bonus, and the same total before rounding half bonuses down.
+function DISO_Adjacency.Score(rules, tile, neighbors)
+	local total, unrounded = 0, 0
+	for i = 1, #rules do
+		local rule = rules[i]
+		local groups = CountMatches(rule, tile, neighbors) / rule.tilesRequired
+		total = total + math.floor(groups) * rule.amount
+		unrounded = unrounded + groups * rule.amount
+	end
+	return total, unrounded
 end
