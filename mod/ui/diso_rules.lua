@@ -171,6 +171,17 @@ function DISO_Rules.Initialize()
 	end
 end
 
+-- The yields that any placeable district can earn from adjacency, as a set of indices.
+function DISO_Rules.GetEarnedYields()
+	local yields = {}
+	for districtType, rules in pairs(m_tableRules) do
+		if GameInfo.Districts[districtType].RequiresPlacement then
+			for _, rule in ipairs(rules) do yields[rule.yield] = true end
+		end
+	end
+	return yields
+end
+
 local function GetTraits(playerID)
 	local config, traits = PlayerConfigurations[playerID], {}
 	local leader, civilization = config:GetLeaderTypeName(), config:GetCivilizationTypeName()

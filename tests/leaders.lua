@@ -168,6 +168,11 @@ Expect(Places(PEDRO, CANAL, GRASS, { W, G, G, C, G, G }), true, "canal to the ci
 Expect(Places(PEDRO, CANAL, GRASS, { W, C, G, G, G, G }), false, "canal turning too sharply")
 Expect(Places(PEDRO, CANAL, HILLS, { W, G, G, W, G, G }), false, "canal on hills")
 
+local earned = {}
+for yield in pairs(DISO_Rules.GetEarnedYields()) do table.insert(earned, GameInfo.Yields[yield].YieldType) end
+table.sort(earned)
+print("Yields with a priority: " .. table.concat(earned, ", "))
+
 local names = {}
 for name, rules in pairs(uniques) do table.insert(names, string.format("%s (%d rules)", name:sub(10), rules)) end
 table.sort(names)

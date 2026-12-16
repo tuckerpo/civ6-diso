@@ -73,6 +73,13 @@ local function ApplyConflicts(slots)
 	return allowed
 end
 
+local function IsIgnored(rules, weights)
+	for _, rule in ipairs(rules) do
+		if weights[rule.yield] > 0 then return false end
+	end
+	return #rules > 0
+end
+
 local function AddCity(problem, view, player, city, reserved, claimed)
 	local plots = view:GetCityPlots(city)
 	for _, plot in ipairs(plots) do problem:AddPlot(plot) end
@@ -83,7 +90,7 @@ local function AddCity(problem, view, player, city, reserved, claimed)
 		local onePerRiver = DISO_Placement.IsOnePerRiver(district.info)
 		local built = FindBuilt(city, plots, slot.district)
 
-		slot.wanted = district.info.TraitType ~= nil and not built
+		slot.wanted = district.info.TraitType ~= nil and not built and not IsIgnored(district.rules, problem.weights)
 
 		-- Dams, canals and the like may be built again.
 		if built and not district.info.OnePerCity then built = nil end
@@ -106,9 +113,11 @@ end
 
 -- cities: founded or planned (see diso_cities)
 -- reserved: set of plot indices that must stay free
+-- weights: { [yield] = factor }
 -- Returns { { city, info, position, bonus, support }, ... } for unbuilt districts, and their total bonus.
-function DISO_Planner.Plan(player, view, cities, reserved)
+function DISO_Planner.Plan(player, view, cities, reserved, weights)
 	local problem, claimed = CreateProblem(view), FindClaimedTypes(player)
+	problem.weights = weights
 	for _, city in ipairs(cities) do AddCity(problem, view, player, city, reserved, claimed) end
 	problem.slots = ApplyConflicts(problem.slots)
 	DISO_Solver.Solve(problem)
