@@ -40,7 +40,7 @@ local function IsTileAvailable(district, plot, tile, city)
 		if owner ~= city:GetOwner() or not owningCity or owningCity:GetID() ~= city:GetID() then return false end
 	end
 
-	return not tile.anyDistrict
+	return not tile.occupied
 		and (tile.feature < 0 or m_openFeatures[tile.feature] == true or district.limits.extraFeatures[tile.feature] == true)
 		and (not tile.resourceClass or tile.resourceClass == "RESOURCECLASS_BONUS")
 		and not tile.mountain

@@ -49,6 +49,7 @@ GameInfo = {
 		{ DistrictType = "OTHER_CIV", Name = "Other", Coast = false, RequiresPlacement = true, OnePerCity = true, TraitType = "T_OTHER" },
 		{ DistrictType = "DAM", Name = "Dam", Coast = false, RequiresPlacement = true, OnePerCity = false },
 		{ DistrictType = "CANAL", Name = "Canal", Coast = false, RequiresPlacement = true, OnePerCity = false },
+		{ DistrictType = "DISTRICT_WONDER", RequiresPlacement = false },
 	}),
 	Districts_XP2 = Table("DistrictType", {
 		{ DistrictType = "DAM", OnePerRiver = true, Canal = false }, { DistrictType = "CANAL", OnePerRiver = false, Canal = true },
@@ -274,4 +275,8 @@ end
 local actual = table.concat(names, " ")
 assert(actual == "CAMPUS:Canal+Carnival+Copacabana+Dam+Mountain+Plaza LAVRA:PATH+STAVE CARNIVAL: COPACABANA: PLAZA: DAM: CANAL:", actual)
 assert(output:find("CHECK turn 1 City: 7 districts", 1, true), output)
+
+local wonder = setmetatable({ GetDistrictType = Returns(GameInfo.Districts.DISTRICT_WONDER.Index) }, { __index = plots[0] })
+local wonderTile = DISO_Map.CreateView(player):GetTile(wonder)
+assert(wonderTile.occupied and not wonderTile.anyDistrict, "a wonder must block its tile without counting as a district")
 print("OK: smoke test passed")

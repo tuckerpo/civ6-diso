@@ -2,6 +2,7 @@
 DISO_Map = {}
 
 local WORKABLE_RANGE = 3
+local WONDER = GameInfo.Districts["DISTRICT_WONDER"].Index
 
 local function GetNeighborPlots(plot)
 	local neighbors = {}
@@ -47,7 +48,8 @@ local function ReadTile(plot, resources)
 		feature       = plot:GetFeatureType(),
 		improvement   = plot:GetImprovementType(),
 		district      = district,
-		anyDistrict   = district >= 0,
+		occupied      = district >= 0,
+		anyDistrict   = district >= 0 and district ~= WONDER, -- Wonders earn no district adjacency.
 		wonder        = plot:GetWonderType() >= 0 and plot:IsWonderComplete(),
 		naturalWonder = plot:IsNaturalWonder(),
 		river         = plot:IsRiver(),
@@ -124,7 +126,8 @@ function DISO_Map.CreateView(player)
 	-- Shows a city center on the plot, as if a city had been founded there.
 	function view:FoundCity(plot, districtIndex)
 		local tile = self:GetTile(plot)
-		tile.district, tile.anyDistrict, tile.feature, tile.improvement = districtIndex, true, -1, -1
+		tile.district, tile.occupied, tile.anyDistrict = districtIndex, true, true
+		tile.feature, tile.improvement = -1, -1
 	end
 
 	-- Revealed plots within the range, nearest first, without the center itself.
