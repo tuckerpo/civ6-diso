@@ -139,7 +139,7 @@ assert(matched >= 11 and worst <= 1, "solver quality regressed")
 
 -- A campus and a holy site want the same mountains: the preferred yield gets the better tile.
 do
-	local function Compete(science, faith)
+	local function Compete(science, faith, faithWhenCopied)
 		local problem = RandomProblem({ { 3, 3 } }, 2, 0, 7)
 		for index, tile in pairs(problem.tiles) do
 			tile.terrain, tile.feature, tile.river, tile.wonder = index <= 2 and MOUNTAIN or 0, -1, false, false
@@ -152,6 +152,7 @@ do
 		end
 		local campus, holySite = Slot(1), Slot(2)
 		problem.weights = { science, faith }
+		holySite.weights = faithWhenCopied and { science, faithWhenCopied }
 		DISO_Solver.Solve(problem)
 		return campus.bonus, holySite.bonus
 	end
@@ -159,6 +160,9 @@ do
 	assert(campus > holySite, "science was not preferred")
 	campus, holySite = Compete(1, 2)
 	assert(holySite > campus, "faith was not preferred")
+	campus, holySite = Compete(1, 1, 2)
+	assert(holySite > campus, "a copied yield was not worth more")
+	assert(holySite == 3 or holySite == 2, "a copied yield changed the reported adjacency")
 	campus, holySite = Compete(1, 0)
 	assert(campus > 0 and holySite == 0, "an ignored yield was planned")
 end
