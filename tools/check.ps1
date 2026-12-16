@@ -29,5 +29,13 @@ if ($luac) {
     Write-Warning 'No luac found; skipped Lua syntax check.'
 }
 
+$texlua = Get-Command texlua, lua -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($texlua) {
+    Get-ChildItem "$PSScriptRoot\..\tests" -Filter *_test.lua | ForEach-Object {
+        & $texlua.Source $_.FullName $mod.Path.Replace("\", "/")
+        if ($LASTEXITCODE) { $failures += "Test failed: $($_.Name)" }
+    }
+}
+
 if ($failures) { $failures | ForEach-Object { Write-Host $_ -ForegroundColor Red }; exit 1 }
 Write-Host "OK: $($present.Count) files checked"
