@@ -73,3 +73,25 @@ Trying every layout is not feasible, so the solver uses local search. It places 
 | `tests/leaders.lua` | Every playable leader against real data, through `tools\audit.ps1` |
 
 The fake game only knows what we taught it. When the real game behaves differently, make the fake match, confirm the test fails, and then fix the mod.
+
+## Testing in the game
+
+Passing tests are not enough: try every change in the game. Restart it after deploying.
+
+Each left-click or hotkey press also compares our numbers with the game's and logs the result to `%LOCALAPPDATA%\Firaxis Games\Sid Meier's Civilization VI\Logs\Lua.log`:
+
+| Line | Meaning |
+| --- | --- |
+| `PLAN` | The suggested layout |
+| `CHECK` | How many adjacency values were compared, and how many differ |
+| `MISMATCH` | A value that differs, with the rules and neighbors involved |
+| `PLACEMENT` | Where we and the game agree that a district fits |
+| `RULES` | The adjacency rules seen so far |
+
+Some differences are expected:
+
+- **Near unexplored tiles:** the game counts them, we do not.
+- **Near unfinished or pillaged districts:** the game appears not to count them. We do, because the plan assumes they will be completed.
+- **`only ours` placements:** the game rejects districts you cannot build yet, and tiles you do not own.
+
+Anything else is worth investigating, especially a `MISMATCH` with `placeable true`.
