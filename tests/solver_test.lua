@@ -10,7 +10,8 @@ local CAMPUS = { Rule(1, 1, "terrain", MOUNTAIN), Rule(1, 2, "feature", JUNGLE),
 local HUB    = { Rule(2, 1, "river", true), Rule(2, 1, "district", 4), Rule(1, 2, "anyDistrict", true) }
 local THEATER = { Rule(1, 2, "anyDistrict", true), Rule(2, 1, "wonder", true), Rule(2, 1, "district", 5), Rule(2, 1, "district", 6) }
 local HARBOR = { Rule(2, 1, "district", 0), Rule(1, 2, "anyDistrict", true) }
-local DISTRICTS = { { 1, CAMPUS }, { 2, HUB }, { 3, THEATER }, { 4, HARBOR }, { 5, {} }, { 6, {} } }
+local DISTRICTS = { { 1, CAMPUS }, { 2, HUB }, { 3, THEATER }, { 4, HARBOR }, { 5, {} }, { 6, {} },
+	{ 7, CAMPUS }, { 8, HUB }, { 9, {} }, { 10, {} }, { 11, THEATER }, { 12, HARBOR } }
 local CARNIVAL, COPACABANA = 5, 6
 
 -- Axial hex map of the given radius around each center.
@@ -136,6 +137,32 @@ end
 print(string.format("full-size city: matches 120 restarts in %d/12, worst gap %s", matched, worst))
 assert(matched >= 11 and worst <= 1, "solver quality regressed")
 
+-- A campus and a holy site want the same mountains: the preferred yield gets the better tile.
+do
+	local function Compete(science, faith)
+		local problem = RandomProblem({ { 3, 3 } }, 2, 0, 7)
+		for index, tile in pairs(problem.tiles) do
+			tile.terrain, tile.feature, tile.river, tile.wonder = index <= 2 and MOUNTAIN or 0, -1, false, false
+		end
+		local function Slot(yield)
+			local slot = { district = yield, candidates = { 8, 10 },
+				rules = { { yield = yield, amount = 1, tilesRequired = 1, source = "terrain", target = MOUNTAIN } } }
+			table.insert(problem.slots, slot)
+			return slot
+		end
+		local campus, holySite = Slot(1), Slot(2)
+		problem.weights = { science, faith }
+		DISO_Solver.Solve(problem)
+		return campus.bonus, holySite.bonus
+	end
+	local campus, holySite = Compete(2, 1)
+	assert(campus > holySite, "science was not preferred")
+	campus, holySite = Compete(1, 2)
+	assert(holySite > campus, "faith was not preferred")
+	campus, holySite = Compete(1, 0)
+	assert(campus > 0 and holySite == 0, "an ignored yield was planned")
+end
+
 -- One dam per river: two cities share river 1, and only one of them may use it.
 do
 	local problem = RandomProblem({ { 2, 2 }, { 4, 2 } }, 1, 2, 7)
@@ -152,6 +179,6 @@ end
 local centers = {}
 for i = 0, 11 do table.insert(centers, { 4 + (i % 4) * 5, 4 + math.floor(i / 4) * 5 }) end
 local start = os.clock()
-DISO_Solver.Solve(RandomProblem(centers, 3, 6, 24))
-print(string.format("12 cities, 72 districts: %.2fs", os.clock() - start))
+DISO_Solver.Solve(RandomProblem(centers, 3, #DISTRICTS, 24))
+print(string.format("12 cities, %d districts: %.2fs", 12 * #DISTRICTS, os.clock() - start))
 print("OK: solver tests passed")

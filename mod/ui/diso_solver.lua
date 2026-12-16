@@ -1,16 +1,18 @@
 -- Assigns districts to tiles to maximize total adjacency. Pure: no game access.
 -- problem.tiles[index]     tile facts (see diso_adjacency)
 -- problem.neighbors[index] list of adjacent tile indices
+-- problem.weights         optional { [yield] = factor } to favor some yields
 -- problem.slots            { { rules, district, candidates } or { rules, district, fixed }, ... }
 -- slot.conflicts           optional list of slots that cannot be used together with this one
 -- slot.groups              optional { [index] = key }: only one slot may use each key (dams on a river)
 -- slot.wanted              place it on a harmless tile even when it earns nothing
 -- slot.keepsFeature        building it leaves the woods, rainforest or marsh in place
 -- Sets slot.position (nil when the district adds nothing), slot.bonus (its own adjacency)
--- and slot.support (adjacency it gives to neighbors); returns the total.
+-- and slot.support (adjacency it gives to neighbors),
+-- both unweighted; returns the weighted total.
 DISO_Solver = {}
 
-local MIN_RESTARTS, MAX_RESTARTS = 4, 24
+local MIN_RESTARTS, MAX_RESTARTS = 2, 24
 local RESTART_BUDGET = 240 -- Slots times restarts, so small empires search harder.
 local MAX_SWEEPS = 12
 local EPSILON = 1e-6
@@ -29,20 +31,21 @@ local function CreateBoard(problem)
 	local board = { occupants = {}, claims = {} }
 	for index, tile in pairs(problem.tiles) do tiles[index] = tile end
 
-	local function Score(index)
+	local adjacent = {} -- Reused: scoring is the hot path.
+	local function Score(index, weights)
 		local slot = board.occupants[index]
-		if not slot then return 0, 0 end
+		if not slot or #slot.rules == 0 then return 0, 0 end
 
-		local adjacent = {}
-		for i, neighbor in ipairs(neighbors[index]) do adjacent[i] = tiles[neighbor] end
-		return DISO_Adjacency.Score(slot.rules, tiles[index], adjacent)
+		local around = neighbors[index]
+		for i = 1, 6 do adjacent[i] = around[i] and tiles[around[i]] end
+		return DISO_Adjacency.Score(slot.rules, tiles[index], adjacent, weights)
 	end
 
 	local function AreaValue(index)
-		local total, unrounded = Score(index)
+		local total, unrounded = Score(index, problem.weights)
 		for _, neighbor in ipairs(neighbors[index]) do
 			if board.occupants[neighbor] then
-				local neighborTotal, neighborUnrounded = Score(neighbor)
+				local neighborTotal, neighborUnrounded = Score(neighbor, problem.weights)
 				total, unrounded = total + neighborTotal, unrounded + neighborUnrounded
 			end
 		end
@@ -50,6 +53,13 @@ local function CreateBoard(problem)
 	end
 
 	board.Score = Score
+
+	-- Unweighted adjacency of the districts around a tile.
+	function board.SurroundingBonus(index)
+		local total = 0
+		for _, neighbor in ipairs(neighbors[index]) do total = total + (Score(neighbor)) end
+		return total
+	end
 
 	local function GroupOf(slot, index) return slot.groups and slot.groups[index] end
 
@@ -67,6 +77,16 @@ local function CreateBoard(problem)
 		if not slot.fixed then tiles[index] = DevelopedTile(problem.tiles[index], slot) end
 		local after, afterTotal = AreaValue(index)
 		return after - before, afterTotal - beforeTotal
+	end
+
+	-- What Place would gain, leaving the board unchanged.
+	function board.Try(slot, index)
+		local before = AreaValue(index)
+		local tile = tiles[index]
+		board.occupants[index], tiles[index] = slot, DevelopedTile(tile, slot)
+		local after = AreaValue(index)
+		board.occupants[index], tiles[index] = nil, tile
+		return after - before
 	end
 
 	function board.Lift(slot)
@@ -97,8 +117,7 @@ local function PlaceBest(board, slot, minimum)
 	local best, bestGain = nil, minimum or EPSILON
 	for _, index in ipairs(slot.candidates) do
 		if board.IsFree(slot, index) then
-			local gain = board.Place(slot, index)
-			board.Lift(slot)
+			local gain = board.Try(slot, index)
 			if gain > bestGain then best, bestGain = index, gain end
 		end
 	end
@@ -193,10 +212,10 @@ local function Prune(board, slots)
 	end
 end
 
-local function Total(board, slots)
+local function Total(board, slots, weights)
 	local total = 0
 	for _, slot in ipairs(slots) do
-		if slot.position then total = total + (board.Score(slot.position)) end
+		if slot.position then total = total + (board.Score(slot.position, weights)) end
 	end
 	return total
 end
@@ -226,7 +245,7 @@ function DISO_Solver.Solve(problem)
 		end
 		Prune(board, movable)
 
-		local total = Total(board, problem.slots)
+		local total = Total(board, problem.slots, problem.weights)
 		if not bestTotal or total > bestTotal then
 			bestTotal, best = total, {}
 			for _, slot in ipairs(movable) do best[slot] = slot.position end
@@ -244,12 +263,14 @@ function DISO_Solver.Solve(problem)
 		slot.bonus = slot.position and (board.Score(slot.position)) or 0
 	end
 	for _, slot in ipairs(movable) do
-		local index, worth = slot.position, 0
+		local index = slot.position
+		slot.support = 0
 		if index then
-			_, worth = board.Lift(slot)
+			local with = board.SurroundingBonus(index)
+			board.Lift(slot)
+			slot.support = with - board.SurroundingBonus(index)
 			board.Place(slot, index)
 		end
-		slot.support = worth - slot.bonus
 	end
 	return bestTotal
 end
