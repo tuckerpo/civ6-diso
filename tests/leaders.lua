@@ -173,6 +173,15 @@ majority = 4
 Expect(Copies("LEADER_PEDRO", "DISTRICT_HOLY_SITE"), "", "holy site under another religion")
 majority = -1
 
+local function Others(leader)
+	Load(leader, leaders[leader])
+	local rules = {}
+	for _, district in ipairs(DISO_Rules.GetOtherUniques(player)) do rules[district.info.DistrictType] = #district.rules end
+	return rules
+end
+Check((Others("LEADER_PEDRO").DISTRICT_HANSA or 0) > 0, "Brazil cannot compare the Hansa")
+Check(not Others("LEADER_BARBAROSSA").DISTRICT_HANSA, "Germany compares its own Hansa as foreign")
+
 local PEDRO, DAM, CANAL = "LEADER_PEDRO", "DISTRICT_DAM", "DISTRICT_CANAL"
 local function Floodplain(edges, river, dammed)
 	return Tile("TERRAIN_DESERT", "FEATURE_FLOODPLAINS", { river = true, riverEdges = edges, riverID = river, dammed = dammed })
