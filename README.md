@@ -1,82 +1,96 @@
 # District Optimizer
 
-A Civilization VI mod that works out where your districts earn the most adjacency, then marks the spots with map tacks.
+A mod for Civilization VI that finds the best spots for your districts and marks them on the map.
 
-One click plans every city you own **together**, so districts in neighboring cities help each other instead of competing for the same tile. It only suggests: nothing is ever built for you.
+Districts earn bonus yields from the tiles and districts next to them, called **adjacency bonuses**. A Campus likes mountains, for example, and an Industrial Zone likes Aqueducts. Finding the best spot for everything by hand takes a lot of counting. This mod does it with one click.
 
-## Features
+It plans all your cities **together**, so neighboring cities help each other instead of competing for the same tile. It only makes suggestions: nothing is ever built for you.
 
-- **Whole-empire planning.** Considers all your cities and the districts you have already built.
-- **Knows your civilization.** Accounts for unique districts, leader abilities, beliefs such as Work Ethic, and buildings that change adjacency or restrict placement.
-- **Plans ahead.** Includes districts you have not unlocked yet, and cities you have not founded yet.
-- **Supporting districts too.** Places Aqueducts, Dams, Canals, Entertainment Complexes and the Government Plaza where they boost their neighbors.
-- **Your priorities.** Choose which yields matter most, separately for each game.
-- **No spoilers.** Uses only tiles and resources you have revealed.
+## What it does
 
-## How to use it
+- **Plans your whole empire,** including the districts you have already built.
+- **Knows your civilization:** its unique districts, your leader's abilities, and beliefs and buildings that change the bonuses.
+- **Plans ahead.** It includes districts you have not unlocked yet, and even cities you have not founded yet.
+- **Places helpful neighbors too,** such as Aqueducts, Dams, Canals and the Government Plaza, where they boost the districts around them.
+- **Follows your priorities,** if you care more about Science than Faith, for example.
+- **Never spoils the map.** It only uses tiles and resources you have discovered.
 
-The mod adds a button with a Campus icon to the toolbar above the minimap.
+## Installing
 
-| Action | Result |
+You need Civilization VI with the **Gathering Storm** expansion, on Windows.
+
+1. At the top of this page, click the green **Code** button, then **Download ZIP**.
+2. Open the downloaded file and find the folder named `mod` inside it.
+3. Open your `Documents` folder, then `My Games`, then `Sid Meier's Civilization VI`, then `Mods`. If there is no `Mods` folder, create one.
+4. Copy the `mod` folder there and rename it to `DistrictOptimizer`.
+5. Start the game, choose **Additional Content** in the main menu, and make sure **District Optimizer** is enabled.
+
+## Using it
+
+The mod adds a button with a Campus icon to the row of buttons above the minimap.
+
+| Do this | To |
 | --- | --- |
-| Left-click the button, or press **Ctrl+D** | Plan your districts and place the tacks |
-| Right-click the button | Open the priorities panel, which can also remove the tacks |
+| Left-click the button, or press **Ctrl+D** | Mark the best spots with map tacks |
+| Right-click the button | Set your priorities, or remove the tacks |
 
-You can change the hotkey in the game's key binding options, under **Optimize Districts**.
+Run it again whenever something changes, such as a new city, a new belief, a newly revealed resource or more explored land. The old suggestions are replaced.
 
-Run it again whenever things change: a new city, a newly revealed resource, a new belief, or more of the map explored. Old suggestions are replaced.
+You can change the key in the game's options, where it is listed as **Optimize Districts**.
 
-## Reading the tacks
+### What the tacks mean
 
 | Tack | Meaning |
 | --- | --- |
-| `DO: Campus +4` | The Campus would earn +4 adjacency here |
-| `DO: Aqueduct (+3 to neighbors)` | Earns nothing itself, but adds 3 to the districts around it |
-| `DO: Ikanda` | A unique district with no adjacency, placed where it does no harm |
+| `DO: Campus +4` | A Campus here would earn a bonus of +4 |
+| `DO: Aqueduct (+3 to neighbors)` | An Aqueduct earns nothing itself, but adds 3 to the districts around it |
+| `DO: Ikanda` | A unique district without a bonus, placed where it does no harm |
 
-Numbers assume the whole plan gets built.
+The numbers assume that you build everything the mod suggests.
 
-Your own tacks are never moved or removed, and their tiles are left free. To keep a suggestion permanently, rename its tack so it no longer starts with `DO: `.
+Tacks you placed yourself are never moved or removed, and the mod leaves their tiles free. To keep one of its suggestions for good, rename the tack so it no longer starts with `DO: `.
 
-## Planning future cities
+### Planning future cities
 
-Place a **City Center** map tack where you want to settle, then run the optimizer. That spot is planned as if the city already existed.
+Place a **City Center** map tack where you want to settle, then run the mod. It plans that spot as if your city already stood there.
 
-Tacks where a city cannot be founded, such as on water or too close to another city, are skipped. The button's tooltip tells you which and why. When two tacks are too close together, only one of them is planned.
+If no city can be founded on a spot, it is skipped. Point at the button to see which tack was skipped and why. The most common reason is that it is too close to another city. If two of your tacks are too close to each other, only one of them is planned.
 
-## Priorities
+### Setting priorities
 
-Mountains help Campuses and Holy Sites alike, so which should get the best spot? Right-click the button to set each yield to **Ignore**, **Low**, **Normal** or **High**. The tacks update right away, and your choices are stored in your save.
+Mountains help both Campuses and Holy Sites, so which should get the best spot? Right-click the button and set each yield to **Ignore**, **Low**, **Normal** or **High**. The tacks update right away, and each saved game remembers its own choices.
 
-## Installation
+## Using it with other mods
 
-1. Download this repository.
-2. Copy the `mod` folder to `Documents\My Games\Sid Meier's Civilization VI\Mods` and rename it to `DistrictOptimizer`.
-3. Start the game and enable **District Optimizer** under **Additional Content**.
+It needs no other mods, and has been tested together with:
 
-The mod is built for **Gathering Storm** and does not depend on any other mod. Other rulesets are untested.
-
-## Compatibility
-
-Tested together with:
-
-- **Detailed Map Tacks**, which shows live yields on the suggested tacks
+- **Detailed Map Tacks**, which then shows its own yield numbers on the suggested tacks
 - **More Lenses**
 
-Other mods that replace the minimap toolbar may hide the button. The hotkey works without it.
+Some other mods change the buttons above the minimap, and ours may then be missing. **Ctrl+D** should still work.
 
-## Known limitations
+## Good to know
 
-- Suggests at most one new Dam and one new Canal per city in each run.
-- Does not plan wonders or Neighborhoods.
-- Golden Age dedications that copy adjacency into another yield are ignored, because they end while the district stays. Great People with the same effect are not detected.
-- Australia's appeal bonuses use the current appeal, not how new districts would change it.
-- The layout search is thorough but not exhaustive, so a slightly better plan may occasionally exist.
-- English only, and untested in multiplayer.
-- Work Ethic has been tested only outside the game so far.
+- It suggests at most one new Dam and one new Canal per city each time you run it.
+- It does not plan wonders or Neighborhoods.
+- It ignores Golden Age bonuses, because they end while the district stays. It also cannot see bonuses from Great People.
+- Australia earns bonuses from a tile's appeal. The mod uses the appeal as it is now, not as it would be after you build.
+- The suggestions are very good, but a slightly better layout may occasionally exist.
+- The Work Ethic belief is supported, but has not been tried in a real game yet.
+- It has not been tested in multiplayer or without Gathering Storm, and is available in English only.
 
-## Reporting a problem
+## Something wrong?
 
-Open an issue with your civilization, what you expected, and a screenshot of the tacks. Press **Ctrl+L** in the game to write diagnostics, then attach `Lua.log` from `%LOCALAPPDATA%\Firaxis Games\Sid Meier's Civilization VI\Logs`. The game overwrites it at every launch, so copy it first.
+[Report it here](https://github.com/tuckerpo/civ6-diso/issues) (you need a free GitHub account). Please include:
 
-Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
+- which civilization and leader you are playing
+- what you expected, and what happened instead
+- a screenshot showing the tacks
+
+It also helps a lot to attach the game's log file:
+
+1. In the game, press **Ctrl+L**. This runs the mod and records the details.
+2. Before you start the game again, press the **Windows key + R**, paste this and press Enter: `%LOCALAPPDATA%\Firaxis Games\Sid Meier's Civilization VI\Logs`
+3. Attach the file named `Lua.log` from that folder. The game replaces it every time it starts.
+
+Want to help improve the mod? See the [guide for developers](CONTRIBUTING.md).
