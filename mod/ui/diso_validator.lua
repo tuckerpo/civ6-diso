@@ -29,8 +29,9 @@ local function GetDistrictStatus(plot)
 	return districts:IsComplete(districtType, index), districts:IsPillaged(districtType, index)
 end
 
--- The engine ignores such districts until they are finished or repaired; the plan assumes they will be.
+-- The engine ignores unfinished districts and anything pillaged; the plan assumes all of it will be finished and repaired.
 local function IsInactive(plot)
+	if plot:IsImprovementPillaged() then return true end
 	local complete, pillaged = GetDistrictStatus(plot)
 	return complete == false or pillaged == true
 end
@@ -71,24 +72,29 @@ local function DescribeSurroundings(view, plot)
 	return string.format("(%d,%d) %s, next to %s", plot:GetX(), plot:GetY(), DescribeTile(view:GetTile(plot)), table.concat(tiles, " "))
 end
 
+local function LogExamples(label, plots, view)
+	for i = 1, math.min(3, #plots) do print("    " .. label .. " " .. DescribeSurroundings(view, plots[i])) end
+end
+
 -- Disagreements are expected for districts that are not unlocked yet.
 local function CheckPlacement(player, city, view)
 	for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
-		local agreed, onlyOurs, onlyEngine = 0, 0, {}
+		local agreed, onlyOurs, onlyEngine = 0, {}, {}
 		for _, plot in ipairs(view:GetCityPlots(city)) do
 			local ours = DISO_Placement.CanPlace(view, district, plot, city)
 			local engine = plot:CanHaveDistrict(district.info.Index, player:GetID(), city:GetID())
 			if ours == engine then
 				agreed = agreed + 1
 			elseif ours then
-				onlyOurs = onlyOurs + 1
+				table.insert(onlyOurs, plot)
 			else
 				table.insert(onlyEngine, plot)
 			end
 		end
 		print(string.format("PLACEMENT %s %s: %d agree, %d only ours, %d only engine", Locale.Lookup(city:GetName()),
-			district.info.DistrictType, agreed, onlyOurs, #onlyEngine))
-		for i = 1, math.min(3, #onlyEngine) do print("    only engine " .. DescribeSurroundings(view, onlyEngine[i])) end
+			district.info.DistrictType, agreed, #onlyOurs, #onlyEngine))
+		LogExamples("only ours", onlyOurs, view)
+		LogExamples("only engine", onlyEngine, view)
 	end
 end
 
@@ -142,7 +148,7 @@ local function CheckCity(player, city, view)
 		end
 	end
 
-	print(string.format("CHECK turn %d %s: %d districts, %d plots, %d compared, %d nonzero, %d mismatched (%d placeable, %d near hidden plots, %d near inactive districts, %d unexplained)",
+	print(string.format("CHECK turn %d %s: %d districts, %d plots, %d compared, %d nonzero, %d mismatched (%d placeable, %d near hidden plots, %d near inactive tiles, %d unexplained)",
 		Game.GetCurrentGameTurn(), Locale.Lookup(city:GetName()), #districts, #plots,
 		stats.compared, stats.nonzero, stats.mismatched, stats.placeable, stats.hidden, stats.inactive, stats.unexplained))
 end
