@@ -19,10 +19,20 @@ local function DescribeTile(tile)
 	}, "/")
 end
 
+-- Returns whether the plot's district is complete and whether it is pillaged; nil without a district.
+local function GetDistrictStatus(plot)
+	local districtType = plot:GetDistrictType()
+	local owner = districtType >= 0 and Cities.GetPlotPurchaseCity(plot)
+	if not owner then return end
+
+	local districts, index = owner:GetDistricts(), plot:GetIndex()
+	return districts:IsComplete(districtType, index), districts:IsPillaged(districtType, index)
+end
+
 -- The engine ignores such districts until they are finished or repaired; the plan assumes they will be.
 local function IsInactive(plot)
-	local district = plot:GetDistrictType() >= 0 and CityManager.GetDistrictAt(plot)
-	return district and (not district:IsComplete() or district:IsPillaged()) or false
+	local complete, pillaged = GetDistrictStatus(plot)
+	return complete == false or pillaged == true
 end
 
 local function CountInactive(plots)
@@ -41,6 +51,16 @@ local function LogMismatch(case)
 		print(string.format("    rule %s = %s", contribution.rule.id, tostring(contribution.bonus)))
 	end
 	for _, neighbor in ipairs(case.neighbors) do print("    next to " .. DescribeTile(neighbor)) end
+end
+
+local function LogDistricts(city, view)
+	for _, plot in ipairs(view:GetCityPlots(city)) do
+		local complete, pillaged = GetDistrictStatus(plot)
+		if complete ~= nil then
+			print(string.format("DISTRICT %s %s at (%d,%d): complete %s, pillaged %s", Locale.Lookup(city:GetName()),
+				GameInfo.Districts[plot:GetDistrictType()].DistrictType, plot:GetX(), plot:GetY(), tostring(complete), tostring(pillaged)))
+		end
+	end
 end
 
 -- Disagreements are expected for districts that are not unlocked yet.
@@ -120,6 +140,7 @@ end
 
 function DISO_Validator.Run(player, view)
 	for _, city in player:GetCities():Members() do
+		LogDistricts(city, view)
 		CheckCity(player, city, view)
 		CheckPlacement(player, city, view)
 	end
