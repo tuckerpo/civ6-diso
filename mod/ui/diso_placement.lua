@@ -1,0 +1,64 @@
+-- Decides where a district could eventually be built, ignoring research and population.
+DISO_Placement = {}
+
+local m_validTerrains, m_requiredFeatures, m_openFeatures = {}, {}, {}
+local m_coast, m_cityCenter
+
+local function AddToSet(sets, key, value)
+	sets[key] = sets[key] or {}
+	sets[key][value] = true
+end
+
+function DISO_Placement.Initialize()
+	m_coast = GameInfo.Terrains["TERRAIN_COAST"].Index
+	m_cityCenter = GameInfo.Districts["DISTRICT_CITY_CENTER"].Index
+
+	for row in GameInfo.District_ValidTerrains() do
+		AddToSet(m_validTerrains, row.DistrictType, GameInfo.Terrains[row.TerrainType].Index)
+	end
+	for row in GameInfo.District_RequiredFeatures() do
+		AddToSet(m_requiredFeatures, row.DistrictType, GameInfo.Features[row.FeatureType].Index)
+	end
+	for row in GameInfo.Features() do
+		m_openFeatures[row.Index] = row.Removable and not row.NaturalWonder
+	end
+	if GameInfo.Features_XP2 ~= nil then
+		for row in GameInfo.Features_XP2() do
+			if row.ValidDistrictPlacement then m_openFeatures[GameInfo.Features[row.FeatureType].Index] = true end
+		end
+	end
+end
+
+-- Own or unclaimed land that is not a park, wonder, mountain, district or visible key resource.
+function DISO_Placement.IsTileAvailable(plot, tile, city)
+	local owner = plot:GetOwner()
+	if owner ~= -1 then
+		local owningCity = Cities.GetPlotPurchaseCity(plot)
+		if owner ~= city:GetOwner() or not owningCity or owningCity:GetID() ~= city:GetID() then return false end
+	end
+
+	return not tile.anyDistrict
+		and (tile.feature < 0 or m_openFeatures[tile.feature] == true)
+		and (not tile.resourceClass or tile.resourceClass == "RESOURCECLASS_BONUS")
+		and not plot:IsMountain()
+		and not plot:IsImpassable()
+		and not Game.GetNationalParks():IsNationalPark(plot:GetIndex())
+end
+
+function DISO_Placement.SuitsDistrict(info, tile, neighbors)
+	local terrains, features = m_validTerrains[info.DistrictType], m_requiredFeatures[info.DistrictType]
+	if terrains and not terrains[tile.terrain] then return false end
+	if features and not features[tile.feature] then return false end
+	if info.Coast ~= tile.water or (info.Coast and tile.terrain ~= m_coast) then return false end
+
+	local touchesLand, touchesCity = false, false
+	for _, neighbor in ipairs(neighbors) do
+		touchesLand = touchesLand or not neighbor.water
+		touchesCity = touchesCity or neighbor.district == m_cityCenter
+	end
+	return (touchesLand or not info.AdjacentToLand) and not (touchesCity and info.NoAdjacentCity)
+end
+
+function DISO_Placement.CanPlace(info, plot, tile, neighbors, city)
+	return DISO_Placement.IsTileAvailable(plot, tile, city) and DISO_Placement.SuitsDistrict(info, tile, neighbors)
+end
