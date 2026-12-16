@@ -29,8 +29,9 @@ local function GetDistrictStatus(plot)
 	return districts:IsComplete(districtType, index), districts:IsPillaged(districtType, index)
 end
 
--- The engine ignores such districts until they are finished or repaired; the plan assumes they will be.
+-- The engine ignores unfinished districts and anything pillaged; the plan assumes all of it will be finished and repaired.
 local function IsInactive(plot)
+	if plot:IsImprovementPillaged() then return true end
 	local complete, pillaged = GetDistrictStatus(plot)
 	return complete == false or pillaged == true
 end
@@ -142,7 +143,7 @@ local function CheckCity(player, city, view)
 		end
 	end
 
-	print(string.format("CHECK turn %d %s: %d districts, %d plots, %d compared, %d nonzero, %d mismatched (%d placeable, %d near hidden plots, %d near inactive districts, %d unexplained)",
+	print(string.format("CHECK turn %d %s: %d districts, %d plots, %d compared, %d nonzero, %d mismatched (%d placeable, %d near hidden plots, %d near inactive tiles, %d unexplained)",
 		Game.GetCurrentGameTurn(), Locale.Lookup(city:GetName()), #districts, #plots,
 		stats.compared, stats.nonzero, stats.mismatched, stats.placeable, stats.hidden, stats.inactive, stats.unexplained))
 end

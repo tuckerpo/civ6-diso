@@ -117,7 +117,7 @@ local function Plot(x, y)
 	local constants = {
 		GetX = x, GetY = y, GetIndex = y * SIZE + x, GetTerrainType = (x + 1) % 2, GetFeatureType = y % 2 - 1,
 		GetImprovementType = -1, GetDistrictType = -1, GetWonderType = -1, GetResourceType = x % 3 - 2 < 0 and -1 or 0,
-		IsWonderComplete = false, IsNaturalWonder = false, IsRiver = true, IsWOfRiver = true, IsNWOfRiver = false, IsNEOfRiver = false, IsWater = false, IsLake = false, GetAppeal = 0, CanHaveDistrict = true,
+		IsWonderComplete = false, IsImprovementPillaged = false, IsNaturalWonder = false, IsRiver = true, IsWOfRiver = true, IsNWOfRiver = false, IsNEOfRiver = false, IsWater = false, IsLake = false, GetAppeal = 0, CanHaveDistrict = true,
 		GetOwner = -1, IsImpassable = false, IsMountain = (x + 1) % 2 == 1,
 		GetAdjacencyYield = 1,
 	}
@@ -343,8 +343,8 @@ local function DiagnoseDistrict(complete, pillaged)
 	plots[index], Cities.GetPlotPurchaseCity = original, purchaseCity
 	return table.concat(lines, "\n")
 end
-assert(DiagnoseDistrict(true, false):find(" 0 near inactive districts", 1, true), "a working district was reported as inactive")
-assert(not DiagnoseDistrict(false, false):find(" 0 near inactive districts", 1, true), "an unfinished district was missed")
+assert(DiagnoseDistrict(true, false):find(" 0 near inactive tiles", 1, true), "a working district was reported as inactive")
+assert(not DiagnoseDistrict(false, false):find(" 0 near inactive tiles", 1, true), "an unfinished district was missed")
 local pillaged = DiagnoseDistrict(true, true)
-assert(not pillaged:find(" 0 near inactive districts", 1, true) and pillaged:find("complete true, pillaged true", 1, true), "a pillaged district was missed")
+assert(not pillaged:find(" 0 near inactive tiles", 1, true) and pillaged:find("complete true, pillaged true", 1, true), "a pillaged district was missed")
 print("OK: smoke test passed")
