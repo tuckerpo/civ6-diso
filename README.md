@@ -64,6 +64,7 @@ The mod is built for **Gathering Storm** and does not depend on any other mod. O
 - Australia's appeal bonuses use the current appeal, not how new districts would change it.
 - The layout search is thorough but not exhaustive, so a slightly better plan may occasionally exist.
 - English only, and untested in multiplayer.
+- Mods that replace the minimap toolbar may hide the button. The hotkey works without it.
 
 ## Reporting a problem
 
