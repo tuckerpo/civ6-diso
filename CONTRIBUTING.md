@@ -54,6 +54,7 @@ Most adjacency comes from the `Adjacency_YieldChanges` and `District_Adjacencies
 
 - `EFFECT_SOURCES` lists effects that grant adjacency.
 - `LIMIT_EFFECTS` lists effects that restrict or extend placement.
+- `COPY_EFFECTS` lists effects that grant adjacency again as another yield, such as Work Ethic. They raise a district's value to the solver, not its reported adjacency.
 
 A new leader using a known effect needs no code. For a new effect, add it to the right table and add an expectation to `tests/leaders.lua`.
 
@@ -78,12 +79,12 @@ The fake game only knows what we taught it. When the real game behaves different
 
 Passing tests are not enough: try every change in the game. Restart it after deploying.
 
-Each left-click or hotkey press also compares our numbers with the game's and logs the result to `%LOCALAPPDATA%\Firaxis Games\Sid Meier's Civilization VI\Logs\Lua.log`:
+Press **Ctrl+L** to plan and also compare our numbers with the game's. The result goes to `%LOCALAPPDATA%\Firaxis Games\Sid Meier's Civilization VI\Logs\Lua.log`:
 
 | Line | Meaning |
 | --- | --- |
 | `PLAN` | The suggested layout |
-| `CHECK` | How many adjacency values were compared, and how many differ |
+| `CHECK` | How many adjacency values were compared, how many differ, and how many of those are unexplained |
 | `MISMATCH` | A value that differs, with the rules and neighbors involved |
 | `PLACEMENT` | Where we and the game agree that a district fits |
 | `RULES` | The adjacency rules seen so far |
@@ -91,8 +92,10 @@ Each left-click or hotkey press also compares our numbers with the game's and lo
 Some differences are expected:
 
 - **Near unexplored tiles:** the game counts them, we do not.
-- **Near unfinished or pillaged districts:** the game appears not to count them. We do, because the plan assumes they will be completed.
+- **Near inactive districts** (unfinished or pillaged): the game appears not to count them. We do, because the plan assumes they will be completed or repaired.
 - **`only ours` placements:** the game rejects districts you cannot build yet, and tiles you do not own.
+
+- **`only engine` Aqueducts:** the function we compare with does not seem to check for a river, mountain or fresh water. We do.
 
 Anything else is worth investigating, especially a `MISMATCH` with `placeable true`.
 
