@@ -12,3 +12,16 @@ One click plans every city you own **together**, so districts in neighboring cit
 - **Supporting districts too.** Places Aqueducts, Dams, Canals, Entertainment Complexes and the Government Plaza where they boost their neighbors.
 - **Your priorities.** Choose which yields matter most, separately for each game.
 - **No spoilers.** Uses only tiles and resources you have revealed.
+
+## How to use it
+
+The mod adds a button with a Campus icon to the toolbar above the minimap.
+
+| Action | Result |
+| --- | --- |
+| Left-click the button, or press **Ctrl+D** | Plan your districts and place the tacks |
+| Right-click the button | Open the priorities panel, which can also remove the tacks |
+
+You can change the hotkey in the game's key binding options, under **Optimize Districts**.
+
+Run it again whenever things change: a new city, a newly revealed resource, a new pantheon, or more of the map explored. Old suggestions are replaced.
