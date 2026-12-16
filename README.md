@@ -64,3 +64,9 @@ The mod is built for **Gathering Storm** and does not depend on any other mod. O
 - Australia's appeal bonuses use the current appeal, not how new districts would change it.
 - The layout search is thorough but not exhaustive, so a slightly better plan may occasionally exist.
 - English only, and untested in multiplayer.
+
+## Reporting a problem
+
+Open an issue with your civilization, what you expected, and a screenshot of the tacks. Please attach `Lua.log` from `%LOCALAPPDATA%\Firaxis Games\Sid Meier's Civilization VI\Logs`. The game overwrites it at every launch, so copy it first.
+
+Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
