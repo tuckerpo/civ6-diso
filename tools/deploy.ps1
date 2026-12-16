@@ -1,5 +1,8 @@
 $ErrorActionPreference = 'Stop'
 
+# The game reloads changed mod files at once, which breaks the running session.
+if (Get-Process CivilizationVI* -ErrorAction SilentlyContinue) { throw 'Close Civ VI before deploying.' }
+
 & "$PSScriptRoot\check.ps1"
 if ($LASTEXITCODE) { exit 1 }
 
