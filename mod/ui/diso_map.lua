@@ -20,6 +20,8 @@ local RING = {
 
 -- Rivers are stored on one of the two plots they separate.
 local function CountRiverEdges(plot)
+	if not (plot.IsWOfRiver and plot.IsNWOfRiver and plot.IsNEOfRiver) then return 0 end
+
 	local function Neighbor(direction) return Map.GetAdjacentPlot(plot:GetX(), plot:GetY(), direction) end
 	local west, northwest = Neighbor(DirectionTypes.DIRECTION_WEST), Neighbor(DirectionTypes.DIRECTION_NORTHWEST)
 	local northeast = Neighbor(DirectionTypes.DIRECTION_NORTHEAST)
