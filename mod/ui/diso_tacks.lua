@@ -1,0 +1,49 @@
+-- Owns the map tacks created by this mod. Tacks are recognized by name prefix,
+-- so they survive saving, and renaming one hands it over to the player.
+DISO_Tacks = {}
+
+local PREFIX = "DO: "
+
+local function IsOurs(pin)
+	local name = pin:GetName()
+	return name ~= nil and name:sub(1, #PREFIX) == PREFIX
+end
+
+-- Plots holding the player's own tacks, as a set of plot indices.
+function DISO_Tacks.GetReservedPlots(playerID)
+	local reserved = {}
+	for _, pin in pairs(PlayerConfigurations[playerID]:GetMapPins() or {}) do
+		local plot = not IsOurs(pin) and Map.GetPlot(pin:GetHexX(), pin:GetHexY())
+		if plot then reserved[plot:GetIndex()] = true end
+	end
+	return reserved
+end
+
+local function DeleteOurs(config)
+	local ids = {}
+	for _, pin in pairs(config:GetMapPins() or {}) do
+		if IsOurs(pin) then table.insert(ids, pin:GetID()) end
+	end
+	for _, id in ipairs(ids) do config:DeleteMapPin(id) end
+	return #ids
+end
+
+function DISO_Tacks.Clear(playerID)
+	local count = DeleteOurs(PlayerConfigurations[playerID])
+	if count > 0 then Network.BroadcastPlayerInfo() end
+	return count
+end
+
+function DISO_Tacks.Replace(playerID, plan)
+	local config = PlayerConfigurations[playerID]
+	local deleted = DeleteOurs(config)
+
+	for _, entry in ipairs(plan) do
+		local plot = Map.GetPlotByIndex(entry.position)
+		local pin = config:GetMapPin(plot:GetX(), plot:GetY()) -- Creates the tack when none exists.
+		pin:SetName(string.format("%s%s %+d", PREFIX, Locale.Lookup(entry.info.Name), entry.bonus))
+		pin:SetIconName("ICON_" .. entry.info.DistrictType)
+		pin:SetVisibility(playerID)
+	end
+	if deleted > 0 or #plan > 0 then Network.BroadcastPlayerInfo() end
+end
