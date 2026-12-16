@@ -77,7 +77,7 @@ The fake game only knows what we taught it. When the real game behaves different
 
 ## Testing in the game
 
-Passing tests are not enough: try every change in the game. Restart it after deploying.
+Passing tests are not enough: try every change in the game. Close it before deploying: it reloads changed mod files at once, so `deploy.ps1` refuses to run while it is open.
 
 Press **Ctrl+L** to plan and also compare our numbers with the game's. The result goes to `%LOCALAPPDATA%\Firaxis Games\Sid Meier's Civilization VI\Logs\Lua.log`:
 
