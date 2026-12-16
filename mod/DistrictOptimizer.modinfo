@@ -42,6 +42,8 @@
       <File>ui/diso_cities.lua</File>
       <File>ui/diso_planner.lua</File>
       <File>ui/diso_tacks.lua</File>
+      <File>ui/diso_settings.lua</File>
+      <File>ui/diso_panel.lua</File>
       <File>ui/diso_main.lua</File>
     </ImportFiles>
   </InGameActions>
@@ -58,6 +60,8 @@
     <File>ui/diso_cities.lua</File>
     <File>ui/diso_planner.lua</File>
     <File>ui/diso_tacks.lua</File>
+    <File>ui/diso_settings.lua</File>
+    <File>ui/diso_panel.lua</File>
     <File>ui/diso_main.lua</File>
     <File>ui/diso_main.xml</File>
   </Files>

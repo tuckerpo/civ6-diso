@@ -7,8 +7,10 @@ include("diso_cities")
 include("diso_planner")
 include("diso_tacks")
 include("diso_validator")
+include("diso_settings")
+include("diso_panel")
 
-local VERSION = "0.4.0"
+local VERSION = "0.5.0"
 local PLAN_ACTION = Input.GetActionId("DISO_PlanDistricts")
 
 local function SetStatus(key, ...)
@@ -28,19 +30,26 @@ local function PlanDistricts()
 		return
 	end
 
-	local plan, total = DISO_Planner.Plan(player, view, cities, DISO_Tacks.GetReservedPlots(playerID))
+	local plan, total = DISO_Planner.Plan(player, view, cities, DISO_Tacks.GetReservedPlots(playerID),
+		DISO_Settings.GetWeights())
 	DISO_Tacks.Replace(playerID, plan)
 	UI.PlaySound("Map_Pin_Add")
 	SetStatus(rejected > 0 and "LOC_DISO_STATUS_PLANNED_REJECTED" or "LOC_DISO_STATUS_PLANNED", #plan, total, rejected)
 
 	print(string.format("PLAN turn %d: %d cities, %d rejected sites, %d tacks, total %+d",
 		Game.GetCurrentGameTurn(), #cities, rejected, #plan, total))
+	print("    priorities " .. DISO_Settings.Describe())
 	for _, entry in ipairs(plan) do
 		local plot = Map.GetPlotByIndex(entry.position)
 		print(string.format("    %s %s at (%d,%d) %+d, gives %+d", Locale.Lookup(entry.city:GetName()),
 			entry.info.DistrictType, plot:GetX(), plot:GetY(), entry.bonus, entry.support))
 	end
-	DISO_Validator.Run(player, DISO_Map.CreateView(player)) -- Planned cities are unknown to the engine.
+end
+
+local function PlanAndValidate()
+	PlanDistricts()
+	local player = Players[Game.GetLocalPlayer()]
+	if player then DISO_Validator.Run(player, DISO_Map.CreateView(player)) end -- Without planned cities, as the engine sees it.
 end
 
 local function ClearTacks()
@@ -52,7 +61,7 @@ local function ClearTacks()
 end
 
 local function OnInputActionTriggered(actionID)
-	if actionID == PLAN_ACTION then PlanDistricts() end
+	if actionID == PLAN_ACTION then PlanAndValidate() end
 end
 
 local function AttachButton()
@@ -81,8 +90,9 @@ end
 
 DISO_Rules.Initialize()
 DISO_Placement.Initialize()
-Controls.PlanButton:RegisterCallback(Mouse.eLClick, PlanDistricts)
-Controls.PlanButton:RegisterCallback(Mouse.eRClick, ClearTacks)
+DISO_Panel.Initialize(DISO_Rules.GetEarnedYields(), PlanDistricts, ClearTacks)
+Controls.PlanButton:RegisterCallback(Mouse.eLClick, PlanAndValidate)
+Controls.PlanButton:RegisterCallback(Mouse.eRClick, DISO_Panel.Toggle)
 Controls.PlanButton:RegisterCallback(Mouse.eMouseEnter, function() UI.PlaySound("Main_Menu_Mouse_Over") end)
 Events.LoadGameViewStateDone.Add(OnLoadGameViewStateDone)
 Events.InputActionTriggered.Add(OnInputActionTriggered)

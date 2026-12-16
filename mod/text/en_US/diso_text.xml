@@ -17,7 +17,31 @@
       <Text>Places map tacks at the best district locations for your cities.</Text>
     </Row>
     <Row Tag="LOC_DISO_PLAN_TOOLTIP">
-      <Text>Optimize Districts[NEWLINE]Left-click: place map tacks at the best district locations[NEWLINE]Right-click: remove those tacks</Text>
+      <Text>Optimize Districts[NEWLINE]Left-click: place map tacks at the best district locations[NEWLINE]Right-click: choose which yields matter most, or remove the tacks</Text>
+    </Row>
+    <Row Tag="LOC_DISO_PRIORITIES">
+      <Text>Priorities</Text>
+    </Row>
+    <Row Tag="LOC_DISO_PRIORITY_TOOLTIP">
+      <Text>Click to change how much this yield matters. The tacks update right away.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_PRIORITY_IGNORE">
+      <Text>Ignore</Text>
+    </Row>
+    <Row Tag="LOC_DISO_PRIORITY_LOW">
+      <Text>Low</Text>
+    </Row>
+    <Row Tag="LOC_DISO_PRIORITY_NORMAL">
+      <Text>Normal</Text>
+    </Row>
+    <Row Tag="LOC_DISO_PRIORITY_HIGH">
+      <Text>High</Text>
+    </Row>
+    <Row Tag="LOC_DISO_RESET">
+      <Text>Reset priorities</Text>
+    </Row>
+    <Row Tag="LOC_DISO_CLEAR">
+      <Text>Remove tacks</Text>
     </Row>
     <Row Tag="LOC_DISO_TACK_SUPPORT">
       <Text>{1_District} (+{2_Bonus} to neighbors)</Text>

@@ -22,7 +22,7 @@ local function Change(id, yield, amount, tiles, extra)
 end
 
 GameInfo = {
-	Yields = Table("YieldType", { { YieldType = "YIELD_SCIENCE" }, { YieldType = "YIELD_FAITH" } }),
+	Yields = Table("YieldType", { { YieldType = "YIELD_SCIENCE", Name = "Science", IconString = "S" }, { YieldType = "YIELD_FAITH", Name = "Faith", IconString = "F" } }),
 	Terrains = Table("TerrainType", { { TerrainType = "GRASS" }, { TerrainType = "MOUNTAIN" }, { TerrainType = "TERRAIN_COAST" } }),
 	Features = Table("FeatureType", { { FeatureType = "JUNGLE", Removable = true } }),
 	Improvements = Table("ImprovementType", { { ImprovementType = "MINE" } }),
@@ -160,15 +160,29 @@ UI = { PlaySound = function() end }
 Input = { GetActionId = Returns(7) }
 Mouse = { eLClick = 1, eRClick = 2, eMouseEnter = 3 }
 local clicks, tooltip = {}, ""
+local rows = {}
+local function FakeButton()
+	local control = { clicks = {} }
+	function control:RegisterCallback(event, callback) self.clicks[event] = callback end
+	function control:SetText(text) self.text = text end
+	return control
+end
+local panel = { hidden = true, SetHide = function(self, hide) self.hidden = hide end, IsHidden = function(self) return self.hidden end }
 local button = { SetHide = function() end, ChangeParent = function() end,
 	RegisterCallback = function(_, event, callback) clicks[event] = callback end,
 	SetToolTipString = function(_, text) tooltip = text end }
-Controls = { PlanButton = button }
-ContextPtr = { LookUpControl = Returns({ CalculateSize = function() end, ReprocessAnchoring = function() end }), SetShutdown = function() end }
+Controls = { PlanButton = button, PriorityPanel = panel, PriorityStack = { CalculateSize = function() end },
+	ResetButton = FakeButton(), ClearButton = FakeButton() }
+ContextPtr = { BuildInstanceForControl = function(_, _, row)
+		row.Button, row.Yield, row.Level = FakeButton(), FakeButton(), FakeButton()
+		table.insert(rows, row)
+	end, LookUpControl = Returns({ CalculateSize = function() end, ReprocessAnchoring = function() end }), SetShutdown = function() end }
 PlayersVisibility = { [0] = { IsRevealed = function(_, x) return x < 7 end } }
 DirectionTypes = { NUM_DIRECTION_TYPES = 6, DIRECTION_NORTHEAST = 0, DIRECTION_EAST = 1, DIRECTION_SOUTHEAST = 2,
 	DIRECTION_SOUTHWEST = 3, DIRECTION_WEST = 4, DIRECTION_NORTHWEST = 5 }
-GameConfiguration = { GetRuleSet = Returns("RULESET_STANDARD") }
+local stored = {}
+GameConfiguration = { GetRuleSet = Returns("RULESET_STANDARD"), GetValue = function(key) return stored[key] end,
+	SetValue = function(key, value) stored[key] = value end }
 Game = { GetNationalParks = Returns({ IsNationalPark = Returns(false) }), GetLocalPlayer = Returns(0), GetCurrentGameTurn = Returns(1) }
 Locale = { Lookup = function(text) return text end }
 
@@ -211,6 +225,14 @@ for _, pin in pairs(pins) do
 	assert(pin == mine or pin:GetHexX() ~= mine:GetHexX() or pin:GetHexY() ~= mine:GetHexY(), "planned onto a player tack")
 end
 clicks[Mouse.eRClick]()
+assert(not panel.hidden and #rows == 1 and rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL", "priority panel did not open")
+rows[1].Button.clicks[Mouse.eLClick]()
+assert(rows[1].Level.text == "LOC_DISO_PRIORITY_HIGH" and stored.DISO_PRIORITY_YIELD_SCIENCE == 4, "priority was not raised")
+rows[1].Button.clicks[Mouse.eLClick]()
+assert(rows[1].Level.text == "LOC_DISO_PRIORITY_IGNORE" and not Describe():find("ICON_CAMPUS", 1, true), "ignored yield was planned")
+Controls.ResetButton.clicks[Mouse.eLClick]()
+assert(rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL" and Describe():find("ICON_CAMPUS", 1, true), "reset failed")
+Controls.ClearButton.clicks[Mouse.eLClick]()
 local _, remaining, kept = Describe()
 assert(remaining == 0 and kept == 1, "clearing removed the wrong tacks")
 
