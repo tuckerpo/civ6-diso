@@ -58,11 +58,17 @@
     <Row Tag="LOC_DISO_STATUS_NO_CITIES">
       <Text>Found a city first, or mark a spot with a City Center tack.</Text>
     </Row>
-    <Row Tag="LOC_DISO_STATUS_REJECTED">
-      <Text>No city can be founded at your {1_Sites} City Center {1_Sites : plural 1?tack; other?tacks;}.</Text>
+    <Row Tag="LOC_DISO_SKIPPED_HIDDEN">
+      <Text>Skipped {1_Tack}: that tile is still unexplored.</Text>
     </Row>
-    <Row Tag="LOC_DISO_STATUS_PLANNED_REJECTED">
-      <Text>Last run: {1_Count} tacks placed, {2_Total} total adjacency.[NEWLINE]Skipped {3_Sites} City Center {3_Sites : plural 1?tack; other?tacks;} where no city can be founded.</Text>
+    <Row Tag="LOC_DISO_SKIPPED_TERRAIN">
+      <Text>Skipped {1_Tack}: no city can be founded on that tile.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_SKIPPED_FOREIGN">
+      <Text>Skipped {1_Tack}: that tile belongs to someone else.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_SKIPPED_TOO_CLOSE">
+      <Text>Skipped {1_Tack}: it must be at least {3_Tiles} tiles from {2_City}.</Text>
     </Row>
     <Row Tag="LOC_DISO_PLANNED_CITY">
       <Text>Planned city</Text>

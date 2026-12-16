@@ -171,7 +171,7 @@ PlayerConfigurations = { [0] = {
 RiverManager = { GetRiverForFloodplain = Returns(3), GetFloodplainPlots = Returns({ 1, 2 }) }
 GlobalParameters = { CITY_MIN_RANGE = 1 }
 Network = { BroadcastPlayerInfo = function() broadcasts = broadcasts + 1 end }
-Cities = { GetPlotPurchaseCity = function() end }
+Cities = { GetPlotPurchaseCity = function() end, GetCityInPlot = function() return city end }
 UI = { PlaySound = function() end }
 Input = { GetActionId = function(name) return name == "DISO_Diagnose" and 8 or 7 end }
 Mouse = { eLClick = 1, eRClick = 2, eMouseEnter = 3 }
@@ -273,16 +273,21 @@ assert(panel.hidden, "a second right-click left the panel open")
 local _, remaining, kept = Describe()
 assert(remaining == 0 and kept == 1, "clearing removed the wrong tacks")
 
--- City Center tacks are planned like founded cities; the one next to the capital is refused.
-for id, spot in ipairs({ { 1, 7 }, { 4, 5 } }) do
+-- City Center tacks are planned like founded cities, unless they are on a mountain or too close to another one.
+for id, spot in ipairs({ { 1, 6 }, { 1, 7 }, { 4, 5 } }) do
 	local pin = Pin(100 + id, spot[1], spot[2])
 	pin.icon = "ICON_DISTRICT_CITY_CENTER"
 	pins[100 + id] = pin
 end
 clicks[Mouse.eLClick]()
-assert(log[#log] and table.concat(log, "\n"):find("2 cities, 1 rejected sites", 1, true), "city tacks were not planned")
+assert(log[#log] and table.concat(log, "\n"):find("2 cities, 2 skipped sites", 1, true), "city tacks were not planned")
 assert(table.concat(log, "\n"):find("LOC_DISO_PLANNED_CITY LAVRA", 1, true), "planned city got no districts")
-assert(pins[101] and pins[102], "city tacks were removed")
+assert(pins[101] and pins[102] and pins[103], "city tacks were removed")
+assert(table.concat(log, "\n"):find("SKIPPED LOC_DISO_PLANNED_CITY at (1,7): LOC_DISO_SKIPPED_TOO_CLOSE LOC_DISO_PLANNED_CITY", 1, true), "the skipped tack was not explained")
+assert(table.concat(log, "\n"):find("SKIPPED LOC_DISO_PLANNED_CITY at (4,5): LOC_DISO_SKIPPED_TERRAIN", 1, true), "the skipped tack was not explained")
+assert(tooltip:find("LOC_DISO_SKIPPED_TOO_CLOSE", 1, true), "the tooltip hides the skipped tack")
+handlers.InputActionTriggered(8)
+assert(tooltip:find("LOC_DISO_SKIPPED_TOO_CLOSE", 1, true) and tooltip:find("LOC_DISO_STATUS_DIAGNOSED", 1, true), "diagnostics hid the skipped tack")
 print = realPrint
 
 local output = table.concat(log, "\n")

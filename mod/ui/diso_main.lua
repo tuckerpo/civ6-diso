@@ -10,13 +10,30 @@ include("diso_validator")
 include("diso_settings")
 include("diso_panel")
 
-local VERSION = "0.6.5"
+local VERSION = "0.6.6"
 local PLAN_ACTION = Input.GetActionId("DISO_PlanDistricts")
 local DIAGNOSE_ACTION = Input.GetActionId("DISO_Diagnose")
 
-local function SetStatus(key, ...)
+local m_status = {}
+
+local function AddStatus(key, ...)
+	table.insert(m_status, Locale.Lookup(key, ...))
 	Controls.PlanButton:SetToolTipString(
-		Locale.Lookup("LOC_DISO_PLAN_TOOLTIP") .. "[NEWLINE][NEWLINE]" .. Locale.Lookup(key, ...))
+		Locale.Lookup("LOC_DISO_PLAN_TOOLTIP") .. "[NEWLINE][NEWLINE]" .. table.concat(m_status, "[NEWLINE]"))
+end
+
+local function SetStatus(...)
+	m_status = {}
+	AddStatus(...)
+end
+
+local function ReportSkipped(skipped)
+	for _, entry in ipairs(skipped) do
+		local plot, name = entry.site.plot, Locale.Lookup(entry.site.name)
+		local blocker = entry.blocker and Locale.Lookup(entry.blocker:GetName()) or ""
+		AddStatus(entry.reason, name, blocker, DISO_Cities.SPACING)
+		print(string.format("SKIPPED %s at (%d,%d): %s %s", name, plot:GetX(), plot:GetY(), entry.reason, blocker))
+	end
 end
 
 local function PlanDistricts()
@@ -25,9 +42,10 @@ local function PlanDistricts()
 	if not player then return end
 
 	local view = DISO_Map.CreateView(player)
-	local cities, rejected = DISO_Cities.Collect(player, view, DISO_Tacks.GetCitySites(playerID))
+	local cities, skipped = DISO_Cities.Collect(player, view, DISO_Tacks.GetCitySites(playerID))
 	if #cities == 0 then
-		SetStatus(rejected > 0 and "LOC_DISO_STATUS_REJECTED" or "LOC_DISO_STATUS_NO_CITIES", rejected)
+		SetStatus("LOC_DISO_STATUS_NO_CITIES")
+		ReportSkipped(skipped)
 		return
 	end
 
@@ -35,10 +53,11 @@ local function PlanDistricts()
 		DISO_Settings.GetWeights())
 	DISO_Tacks.Replace(playerID, plan)
 	UI.PlaySound("Map_Pin_Add")
-	SetStatus(rejected > 0 and "LOC_DISO_STATUS_PLANNED_REJECTED" or "LOC_DISO_STATUS_PLANNED", #plan, total, rejected)
+	SetStatus("LOC_DISO_STATUS_PLANNED", #plan, total)
 
-	print(string.format("PLAN turn %d: %d cities, %d rejected sites, %d tacks, total %+d",
-		Game.GetCurrentGameTurn(), #cities, rejected, #plan, total))
+	print(string.format("PLAN turn %d: %d cities, %d skipped sites, %d tacks, total %+d",
+		Game.GetCurrentGameTurn(), #cities, #skipped, #plan, total))
+	ReportSkipped(skipped)
 	print("    priorities " .. DISO_Settings.Describe())
 	for _, entry in ipairs(plan) do
 		local plot = Map.GetPlotByIndex(entry.position)
@@ -53,7 +72,7 @@ local function Diagnose()
 	if not player then return end
 
 	DISO_Validator.Run(player, DISO_Map.CreateView(player)) -- Without planned cities, as the engine sees it.
-	SetStatus("LOC_DISO_STATUS_DIAGNOSED")
+	AddStatus("LOC_DISO_STATUS_DIAGNOSED")
 end
 
 local function ClearTacks()
