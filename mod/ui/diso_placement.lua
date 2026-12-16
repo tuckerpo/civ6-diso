@@ -48,27 +48,20 @@ local function IsTileAvailable(district, plot, tile, city)
 		and not Game.GetNationalParks():IsNationalPark(plot:GetIndex())
 end
 
--- A canal joins two waters, or water and a city center, running straight or bending once,
--- with land everywhere else around it.
+-- A canal joins two waters, or water and a city center, with land on both sides of it:
+-- going around the tile, water and city centers form exactly two separate stretches.
 local function FitsCanal(ring)
 	if not ring then return false end
 
-	local waters, centers = {}, {}
-	for i, tile in ipairs(ring) do
-		if tile.water then table.insert(waters, i) end
-		if tile.district == m_cityCenter then table.insert(centers, i) end
+	local function Connects(tile) return tile.water or tile.district == m_cityCenter end
+	local stretches, hasWater = 0, false
+	local previous = ring[#ring]
+	for _, tile in ipairs(ring) do
+		if Connects(tile) and not Connects(previous) then stretches = stretches + 1 end
+		hasWater = hasWater or tile.water
+		previous = tile
 	end
-	local function CanJoin(a, b)
-		local turn = math.abs(a - b)
-		return math.min(turn, 6 - turn) >= 2
-	end
-
-	if #waters == 2 then return CanJoin(waters[1], waters[2]) end
-	if #waters ~= 1 then return false end
-	for _, center in ipairs(centers) do
-		if CanJoin(waters[1], center) then return true end
-	end
-	return false
+	return stretches == 2 and hasWater
 end
 
 -- Rules that only exist in Gathering Storm.
