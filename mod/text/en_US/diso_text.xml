@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GameData>
+  <EnglishText>
+    <Row Tag="LOC_DISO_MOD_NAME">
+      <Text>District Optimizer</Text>
+    </Row>
+    <Row Tag="LOC_DISO_MOD_TEASER">
+      <Text>Recommends optimal district placements.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_MOD_DESCRIPTION">
+      <Text>Finds the district placements that maximize adjacency bonuses. Early development build: this version only confirms that it loads.</Text>
+    </Row>
+  </EnglishText>
+</GameData>

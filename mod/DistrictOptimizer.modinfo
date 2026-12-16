@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="22df0560-85d1-4536-ba30-a78eb381e98c" version="1">
+  <Properties>
+    <Name>LOC_DISO_MOD_NAME</Name>
+    <Teaser>LOC_DISO_MOD_TEASER</Teaser>
+    <Description>LOC_DISO_MOD_DESCRIPTION</Description>
+    <Authors>Tucker Polomik</Authors>
+    <AffectsSavedGames>0</AffectsSavedGames>
+    <CompatibleVersions>2.0</CompatibleVersions>
+  </Properties>
+
+  <LocalizedText>
+    <File>text/en_US/diso_text.xml</File>
+  </LocalizedText>
+
+  <InGameActions>
+    <AddUserInterfaces id="DISO_UI">
+      <Properties>
+        <Context>InGame</Context>
+      </Properties>
+      <File>ui/diso_main.xml</File>
+    </AddUserInterfaces>
+    <ImportFiles id="DISO_Files">
+      <File>ui/diso_main.lua</File>
+    </ImportFiles>
+  </InGameActions>
+
+  <Files>
+    <File>text/en_US/diso_text.xml</File>
+    <File>ui/diso_main.lua</File>
+    <File>ui/diso_main.xml</File>
+  </Files>
+</Mod>
