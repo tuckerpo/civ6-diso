@@ -34,24 +34,44 @@ function DISO_Tacks.GetCitySites(playerID)
 	return sites
 end
 
--- The Detailed Map Tacks mod shows yields on tacks and learns of changes through the DMT_ events.
--- Without that mod nobody listens to them.
+-- The Detailed Map Tacks mod shows yields on tacks but has to be told about changes. Without it nobody listens.
+-- One call for all tacks, because it redraws every tack after each call.
+local function NotifyDetailedMapTacks(playerID, removed)
+	local subjects, districts = {}, {}
+	for _, pin in pairs(PlayerConfigurations[playerID]:GetMapPins() or {}) do
+		local key = (pin:GetIconName() or ""):match("^ICON_(DISTRICT_.+)")
+		if key and key ~= "DISTRICT_WONDER" then
+			table.insert(districts, { Id = pin:GetID(), X = pin:GetHexX(), Y = pin:GetHexY(), Key = key, Type = "DISTRICT" })
+		end
+	end
+
+	for _, spot in ipairs(removed) do table.insert(subjects, { X = spot.x, Y = spot.y, Type = "UNKNOWN" }) end -- Forgets the tack.
+	for _ = 1, 2 do -- The first pass registers the tacks, the second lets them all see each other.
+		for _, subject in ipairs(districts) do table.insert(subjects, subject) end
+	end
+	LuaEvents.DMT_UpdatePinYields(playerID, subjects)
+end
+
+-- Returns where the tacks stood.
 local function DeleteOurs(config)
-	local ids = {}
+	local ids, spots = {}, {}
 	for _, pin in pairs(config:GetMapPins() or {}) do
-		if IsOurs(pin) then table.insert(ids, pin:GetID()) end
+		if IsOurs(pin) then
+			table.insert(ids, pin:GetID())
+			table.insert(spots, { x = pin:GetHexX(), y = pin:GetHexY() })
+		end
 	end
-	for _, id in ipairs(ids) do
-		LuaEvents.DMT_MapPinRemoved(config:GetMapPinID(id))
-		config:DeleteMapPin(id)
-	end
-	return #ids
+	for _, id in ipairs(ids) do config:DeleteMapPin(id) end
+	return spots
 end
 
 function DISO_Tacks.Clear(playerID)
-	local count = DeleteOurs(PlayerConfigurations[playerID])
-	if count > 0 then Network.BroadcastPlayerInfo() end
-	return count
+	local removed = DeleteOurs(PlayerConfigurations[playerID])
+	if #removed > 0 then
+		NotifyDetailedMapTacks(playerID, removed)
+		Network.BroadcastPlayerInfo()
+	end
+	return #removed
 end
 
 local function Describe(entry)
@@ -63,7 +83,7 @@ end
 
 function DISO_Tacks.Replace(playerID, plan)
 	local config = PlayerConfigurations[playerID]
-	local deleted = DeleteOurs(config)
+	local removed = DeleteOurs(config)
 
 	for _, entry in ipairs(plan) do
 		local plot = Map.GetPlotByIndex(entry.position)
@@ -71,7 +91,9 @@ function DISO_Tacks.Replace(playerID, plan)
 		pin:SetName(PREFIX .. Describe(entry))
 		pin:SetIconName("ICON_" .. entry.info.DistrictType)
 		pin:SetVisibility(playerID)
-		LuaEvents.DMT_MapPinAdded(pin)
 	end
-	if deleted > 0 or #plan > 0 then Network.BroadcastPlayerInfo() end
+	if #removed > 0 or #plan > 0 then
+		NotifyDetailedMapTacks(playerID, removed)
+		Network.BroadcastPlayerInfo()
+	end
 end
