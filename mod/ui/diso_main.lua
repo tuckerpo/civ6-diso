@@ -1,13 +1,11 @@
-local VERSION = "0.1.0"
+local VERSION = "0.1.1"
 
 local function OnLoadGameViewStateDone()
 	local player = Players[Game.GetLocalPlayer()]
 	local cityCount = player and player:GetCities():GetCount() or 0
-	local summary = string.format("District Optimizer %s loaded (%s, %d cities)",
-		VERSION, tostring(GameConfiguration.GetRuleSet()), cityCount)
 
-	print(summary)
-	Events.StatusMessage(summary, 10, ReportingStatusTypes.DEFAULT)
+	print(string.format("District Optimizer %s loaded (%s, %d cities)",
+		VERSION, tostring(GameConfiguration.GetRuleSet()), cityCount))
 end
 
 Events.LoadGameViewStateDone.Add(OnLoadGameViewStateDone)
