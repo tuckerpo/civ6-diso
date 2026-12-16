@@ -1,38 +1,38 @@
 [h1]District Optimizer[/h1]
-Works out where your districts earn the most adjacency, then marks the spots with map tacks.
+Finds the best spots for your districts and marks them on the map.
 
-One click plans all of your cities [b]together[/b], so neighboring cities help each other instead of competing for the same tile. It only suggests: nothing is ever built for you.
+Districts earn bonus yields from the tiles and districts next to them. This mod does the counting for you: one click plans all of your cities [b]together[/b], so neighboring cities help each other instead of competing for the same tile. It only makes suggestions, and nothing is ever built for you.
 
-[h2]Features[/h2]
+[h2]What it does[/h2]
 [list]
-[*][b]Whole-empire planning.[/b] Considers all your cities and the districts you have already built.
-[*][b]Knows your civilization.[/b] Accounts for unique districts, leader abilities, beliefs and buildings that change adjacency.
-[*][b]Plans ahead.[/b] Includes districts you have not unlocked yet. Place a City Center tack to plan a city you have not founded yet.
-[*][b]Supporting districts too.[/b] Places Aqueducts, Dams, Canals, Entertainment Complexes and the Government Plaza where they boost their neighbors.
-[*][b]Your priorities.[/b] Choose which yields matter most, separately for each game.
-[*][b]No spoilers.[/b] Uses only tiles and resources you have revealed.
+[*][b]Plans your whole empire,[/b] including the districts you have already built.
+[*][b]Knows your civilization:[/b] its unique districts, your leader's abilities, and beliefs and buildings that change the bonuses.
+[*][b]Plans ahead.[/b] It includes districts you have not unlocked yet. Place a City Center tack to plan a city you have not founded yet.
+[*][b]Places helpful neighbors too,[/b] such as Aqueducts, Dams, Canals and the Government Plaza.
+[*][b]Follows your priorities,[/b] if you care more about Science than Faith, for example.
+[*][b]Never spoils the map.[/b] It only uses tiles and resources you have discovered.
 [/list]
 
-[h2]How to use it[/h2]
+[h2]Using it[/h2]
 [list]
 [*][b]Left-click[/b] the Campus button above the minimap, or press [b]Ctrl+D[/b], to place the tacks.
 [*][b]Right-click[/b] the button to set priorities or remove the tacks.
-[*]Run it again whenever things change. Old suggestions are replaced, and your own tacks are never touched.
+[*]Run it again whenever something changes. Old suggestions are replaced, and your own tacks are never touched.
 [*]To keep a suggestion for good, rename its tack so it no longer starts with "DO: ".
 [/list]
 
-[h2]Compatibility[/h2]
-Requires [b]Gathering Storm[/b]. Other rulesets are untested.
+[h2]Using it with other mods[/h2]
+Requires the [b]Gathering Storm[/b] expansion. It needs no other mods.
 
-Tested together with [b]Detailed Map Tacks[/b], which shows live yields on the suggested tacks, and [b]More Lenses[/b]. Other mods that replace the minimap toolbar may hide the button, but the hotkey works without it.
+Tested together with [b]Detailed Map Tacks[/b], which then shows its own yield numbers on the suggested tacks, and [b]More Lenses[/b]. Some other mods change the buttons above the minimap, and ours may then be missing. Ctrl+D should still work.
 
 [h2]Good to know[/h2]
 [list]
-[*]Does not plan wonders or Neighborhoods.
-[*]Suggests at most one new Dam and one new Canal per city in each run.
-[*]Work Ethic has been tested only outside the game so far.
-[*]English only, and untested in multiplayer.
+[*]It does not plan wonders or Neighborhoods.
+[*]It suggests at most one new Dam and one new Canal per city each time you run it.
+[*]The Work Ethic belief is supported, but has not been tried in a real game yet.
+[*]It has not been tested in multiplayer, and is available in English only.
 [/list]
 
-[h2]Found a problem?[/h2]
-Tell me your civilization, what you expected, and add a screenshot of the tacks. Source code and bug reports: https://github.com/tuckerpo/civ6-diso
+[h2]Something wrong?[/h2]
+Leave a comment with your civilization, what you expected and what happened instead. A screenshot of the tacks helps. You can also report problems, or see how the mod works, on GitHub: https://github.com/tuckerpo/civ6-diso
