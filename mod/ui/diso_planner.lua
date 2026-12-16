@@ -73,6 +73,16 @@ local function ApplyConflicts(slots)
 	return allowed
 end
 
+-- A yield that is also granted as another one is worth both.
+local function AddCopies(weights, copies)
+	if #copies == 0 then return weights end
+
+	local combined = {}
+	for yield, weight in pairs(weights) do combined[yield] = weight end
+	for _, copy in ipairs(copies) do combined[copy.from] = combined[copy.from] + weights[copy.to] end
+	return combined
+end
+
 local function IsIgnored(rules, weights)
 	for _, rule in ipairs(rules) do
 		if weights[rule.yield] > 0 then return false end
@@ -90,7 +100,8 @@ local function AddCity(problem, view, player, city, reserved, claimed)
 		local onePerRiver = DISO_Placement.IsOnePerRiver(district.info)
 		local built = FindBuilt(city, plots, slot.district)
 
-		slot.wanted = district.info.TraitType ~= nil and not built and not IsIgnored(district.rules, problem.weights)
+		slot.weights = AddCopies(problem.weights, district.copies)
+		slot.wanted = district.info.TraitType ~= nil and not built and not IsIgnored(district.rules, slot.weights)
 
 		-- Dams, canals and the like may be built again.
 		if built and not district.info.OnePerCity then built = nil end
