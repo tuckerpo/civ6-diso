@@ -33,7 +33,9 @@ GameInfo = {
 	Terrains = Table("TerrainType", { { TerrainType = "GRASS" }, { TerrainType = "MOUNTAIN" }, { TerrainType = "TERRAIN_COAST" } }),
 	Features = Table("FeatureType", { { FeatureType = "JUNGLE", Removable = true } }),
 	Improvements = Table("ImprovementType", { { ImprovementType = "MINE" } }),
-	Resources = Table("ResourceType", { { ResourceType = "IRON", ResourceClassType = "RESOURCECLASS_STRATEGIC" } }),
+	Resources = Table("ResourceType", {
+		{ ResourceType = "IRON", ResourceClassType = "RESOURCECLASS_STRATEGIC" }, { ResourceType = "SHIPWRECK", ResourceClassType = "RESOURCECLASS_ARTIFACT" },
+	}),
 	Technologies = Table("TechnologyType", { { TechnologyType = "TECH_A" } }),
 	Civics = Table("CivicType", { { CivicType = "CIVIC_A" } }),
 	Beliefs = Table("BeliefType", { { BeliefType = "SACRED_PATH" }, { BeliefType = "WORK_ETHIC" } }),
@@ -292,6 +294,12 @@ end
 local wonder = setmetatable({ GetDistrictType = Returns(GameInfo.Districts.DISTRICT_WONDER.Index) }, { __index = plots[0] })
 local wonderTile = DISO_Map.CreateView(player):GetTile(wonder)
 assert(wonderTile.occupied and not wonderTile.anyDistrict, "a wonder must block its tile without counting as a district")
+
+local function CountsAsSeaResource(resource)
+	local sea = setmetatable({ GetResourceType = Returns(GameInfo.Resources[resource].Index), IsWater = Returns(true) }, { __index = plots[0] })
+	return DISO_Map.CreateView(player):GetTile(sea).seaResource
+end
+assert(CountsAsSeaResource("IRON") and not CountsAsSeaResource("SHIPWRECK"), "shipwrecks must not count as sea resources")
 
 local function CountsAsDistrict(owner)
 	local campus = setmetatable({ GetDistrictType = Returns(GameInfo.Districts.CAMPUS.Index), GetOwner = Returns(owner) }, { __index = plots[0] })

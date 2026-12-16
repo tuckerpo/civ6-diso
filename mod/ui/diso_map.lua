@@ -59,7 +59,7 @@ local function ReadTile(plot, playerID, resources)
 		mountain      = plot:IsMountain(),
 		appeal        = plot:GetAppeal(),
 		anyResource   = hasResource,
-		seaResource   = hasResource and plot:IsWater(),
+		seaResource   = hasResource and plot:IsWater() and resource.ResourceClassType ~= "RESOURCECLASS_ARTIFACT", -- Shipwrecks do not count.
 		resourceClass = hasResource and resource.ResourceClassType or nil,
 	}
 end
