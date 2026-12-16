@@ -56,6 +56,15 @@ Mountains help Campuses and Holy Sites alike, so which should get the best spot?
 
 The mod is built for **Gathering Storm** and does not depend on any other mod. Other rulesets are untested.
 
+## Compatibility
+
+Tested together with:
+
+- **Detailed Map Tacks**, which shows live yields on the suggested tacks
+- **More Lenses**
+
+Other mods that replace the minimap toolbar may hide the button. The hotkey works without it.
+
 ## Known limitations
 
 - Suggests at most one new Dam and one new Canal per city in each run.
@@ -64,7 +73,7 @@ The mod is built for **Gathering Storm** and does not depend on any other mod. O
 - Australia's appeal bonuses use the current appeal, not how new districts would change it.
 - The layout search is thorough but not exhaustive, so a slightly better plan may occasionally exist.
 - English only, and untested in multiplayer.
-- Mods that replace the minimap toolbar may hide the button. The hotkey works without it.
+- Work Ethic has been tested only outside the game so far.
 
 ## Reporting a problem
 

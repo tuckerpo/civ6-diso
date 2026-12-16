@@ -1,0 +1,38 @@
+[h1]District Optimizer[/h1]
+Works out where your districts earn the most adjacency, then marks the spots with map tacks.
+
+One click plans all of your cities [b]together[/b], so neighboring cities help each other instead of competing for the same tile. It only suggests: nothing is ever built for you.
+
+[h2]Features[/h2]
+[list]
+[*][b]Whole-empire planning.[/b] Considers all your cities and the districts you have already built.
+[*][b]Knows your civilization.[/b] Accounts for unique districts, leader abilities, beliefs and buildings that change adjacency.
+[*][b]Plans ahead.[/b] Includes districts you have not unlocked yet. Place a City Center tack to plan a city you have not founded yet.
+[*][b]Supporting districts too.[/b] Places Aqueducts, Dams, Canals, Entertainment Complexes and the Government Plaza where they boost their neighbors.
+[*][b]Your priorities.[/b] Choose which yields matter most, separately for each game.
+[*][b]No spoilers.[/b] Uses only tiles and resources you have revealed.
+[/list]
+
+[h2]How to use it[/h2]
+[list]
+[*][b]Left-click[/b] the Campus button above the minimap, or press [b]Ctrl+D[/b], to place the tacks.
+[*][b]Right-click[/b] the button to set priorities or remove the tacks.
+[*]Run it again whenever things change. Old suggestions are replaced, and your own tacks are never touched.
+[*]To keep a suggestion for good, rename its tack so it no longer starts with "DO: ".
+[/list]
+
+[h2]Compatibility[/h2]
+Requires [b]Gathering Storm[/b]. Other rulesets are untested.
+
+Tested together with [b]Detailed Map Tacks[/b], which shows live yields on the suggested tacks, and [b]More Lenses[/b]. Other mods that replace the minimap toolbar may hide the button, but the hotkey works without it.
+
+[h2]Good to know[/h2]
+[list]
+[*]Does not plan wonders or Neighborhoods.
+[*]Suggests at most one new Dam and one new Canal per city in each run.
+[*]Work Ethic has been tested only outside the game so far.
+[*]English only, and untested in multiplayer.
+[/list]
+
+[h2]Found a problem?[/h2]
+Tell me your civilization, what you expected, and add a screenshot of the tacks. Source code and bug reports: https://github.com/tuckerpo/civ6-diso
