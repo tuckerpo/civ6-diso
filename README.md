@@ -43,3 +43,7 @@ Your own tacks are never moved or removed, and their tiles are left free. To kee
 Place a **City Center** map tack where you want to settle, then run the optimizer. That spot is planned as if the city already existed.
 
 Tacks where a city cannot be founded, such as on water or too close to another city, are skipped. The button's tooltip tells you when that happens.
+
+## Priorities
+
+Mountains help Campuses and Holy Sites alike, so which should get the best spot? Right-click the button to set each yield to **Ignore**, **Low**, **Normal** or **High**. The tacks update right away, and your choices are stored in your save.
