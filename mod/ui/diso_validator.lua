@@ -65,6 +65,12 @@ local function LogDistricts(city, view)
 	end
 end
 
+local function DescribeSurroundings(view, plot)
+	local tiles = {}
+	for _, neighbor in ipairs((view:GetNeighborTiles(plot))) do table.insert(tiles, DescribeTile(neighbor)) end
+	return string.format("(%d,%d) %s, next to %s", plot:GetX(), plot:GetY(), DescribeTile(view:GetTile(plot)), table.concat(tiles, " "))
+end
+
 -- Disagreements are expected for districts that are not unlocked yet.
 local function CheckPlacement(player, city, view)
 	for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
@@ -77,11 +83,12 @@ local function CheckPlacement(player, city, view)
 			elseif ours then
 				onlyOurs = onlyOurs + 1
 			else
-				table.insert(onlyEngine, DescribeTile(view:GetTile(plot)))
+				table.insert(onlyEngine, plot)
 			end
 		end
-		print(string.format("PLACEMENT %s %s: %d agree, %d only ours, %d only engine %s", Locale.Lookup(city:GetName()),
-			district.info.DistrictType, agreed, onlyOurs, #onlyEngine, table.concat(onlyEngine, " | ", 1, math.min(3, #onlyEngine))))
+		print(string.format("PLACEMENT %s %s: %d agree, %d only ours, %d only engine", Locale.Lookup(city:GetName()),
+			district.info.DistrictType, agreed, onlyOurs, #onlyEngine))
+		for i = 1, math.min(3, #onlyEngine) do print("    only engine " .. DescribeSurroundings(view, onlyEngine[i])) end
 	end
 end
 
