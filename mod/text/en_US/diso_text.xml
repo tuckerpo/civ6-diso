@@ -19,6 +19,9 @@
     <Row Tag="LOC_DISO_PLAN_TOOLTIP">
       <Text>Optimize Districts[NEWLINE]Left-click: place map tacks at the best district locations[NEWLINE]Right-click: remove those tacks</Text>
     </Row>
+    <Row Tag="LOC_DISO_TACK_SUPPORT">
+      <Text>{1_District} (+{2_Bonus} to neighbors)</Text>
+    </Row>
     <Row Tag="LOC_DISO_STATUS_NO_CITIES">
       <Text>Found a city first.</Text>
     </Row>

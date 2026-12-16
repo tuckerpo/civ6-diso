@@ -34,6 +34,12 @@ function DISO_Tacks.Clear(playerID)
 	return count
 end
 
+local function Describe(entry)
+	local name = Locale.Lookup(entry.info.Name)
+	if entry.bonus == 0 then return Locale.Lookup("LOC_DISO_TACK_SUPPORT", name, entry.support) end
+	return string.format("%s %+d", name, entry.bonus)
+end
+
 function DISO_Tacks.Replace(playerID, plan)
 	local config = PlayerConfigurations[playerID]
 	local deleted = DeleteOurs(config)
@@ -41,7 +47,7 @@ function DISO_Tacks.Replace(playerID, plan)
 	for _, entry in ipairs(plan) do
 		local plot = Map.GetPlotByIndex(entry.position)
 		local pin = config:GetMapPin(plot:GetX(), plot:GetY()) -- Creates the tack when none exists.
-		pin:SetName(string.format("%s%s %+d", PREFIX, Locale.Lookup(entry.info.Name), entry.bonus))
+		pin:SetName(PREFIX .. Describe(entry))
 		pin:SetIconName("ICON_" .. entry.info.DistrictType)
 		pin:SetVisibility(playerID)
 	end
