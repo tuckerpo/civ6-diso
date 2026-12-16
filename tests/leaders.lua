@@ -1,0 +1,156 @@
+-- Checks every playable leader against the real game database; run with tools/audit.ps1.
+local root, data = arg[1] .. "/ui/", dofile(arg[2])
+for _, name in ipairs({ "adjacency", "rules", "placement" }) do dofile(root .. "diso_" .. name .. ".lua") end
+
+local KEYS = {
+	Yields = "YieldType", Terrains = "TerrainType", Features = "FeatureType", Improvements = "ImprovementType",
+	Technologies = "TechnologyType", Civics = "CivicType", Beliefs = "BeliefType", Buildings = "BuildingType",
+	Districts = "DistrictType", Districts_XP2 = "DistrictType",
+}
+GameInfo = {}
+for name, rows in pairs(data) do
+	local lookup = {}
+	for i, row in ipairs(rows) do
+		row.Index = i - 1
+		lookup[i - 1] = row
+		if KEYS[name] then lookup[row[KEYS[name]]] = row end
+	end
+	GameInfo[name] = setmetatable(lookup, { __call = function()
+		local i = 0
+		return function() i = i + 1 return rows[i] end
+	end })
+end
+
+local function Returns(value) return function() return value end end
+local function Index(name, key) return GameInfo[name][key].Index end
+
+local city = { GetID = Returns(1), GetOwner = Returns(0) }
+local player = {
+	GetID = Returns(0), GetTechs = Returns({ HasTech = Returns(false) }), GetCulture = Returns({ HasCivic = Returns(false) }),
+	GetReligion = Returns({ GetPantheon = Returns(-1) }), GetCities = Returns({ Members = function() return ipairs({}) end }),
+}
+local plot = { GetOwner = Returns(-1), GetIndex = Returns(0), IsImpassable = Returns(false) }
+Game = { GetNationalParks = Returns({ IsNationalPark = Returns(false) }) }
+PlayerConfigurations = {}
+
+local warnings = {}
+local realPrint = print
+print = function(text) table.insert(warnings, text) end
+DISO_Rules.Initialize()
+DISO_Placement.Initialize()
+print = realPrint
+
+local function Tile(terrain, feature, extra)
+	local tile = { terrain = Index("Terrains", terrain), feature = feature and Index("Features", feature) or -1,
+		improvement = -1, district = -1, anyDistrict = false, water = terrain == "TERRAIN_COAST", appeal = 0 }
+	for key, value in pairs(extra or {}) do tile[key] = value end
+	return tile
+end
+local GRASS, HILLS = Tile("TERRAIN_GRASS"), Tile("TERRAIN_GRASS_HILLS")
+local MOUNTAIN = Tile("TERRAIN_GRASS_MOUNTAIN", nil, { mountain = true })
+local CENTER = Tile("TERRAIN_GRASS", nil, { district = Index("Districts", "DISTRICT_CITY_CENTER"), anyDistrict = true })
+local CAMPUS_TILE = Tile("TERRAIN_GRASS", nil, { district = Index("Districts", "DISTRICT_CAMPUS"), anyDistrict = true })
+
+local function Surround(...)
+	local tiles = { ... }
+	while #tiles < 6 do table.insert(tiles, GRASS) end
+	return tiles
+end
+
+local fullCivs, uniqueByTrait, leaders = {}, {}, {}
+for row in GameInfo.Civilizations() do
+	fullCivs[row.CivilizationType] = row.StartingCivilizationLevelType == "CIVILIZATION_LEVEL_FULL_CIV"
+end
+for row in GameInfo.Districts() do
+	if row.TraitType then
+		uniqueByTrait[row.TraitType] = uniqueByTrait[row.TraitType] or {}
+		table.insert(uniqueByTrait[row.TraitType], row.DistrictType)
+	end
+end
+
+local function Load(leader, civilization)
+	PlayerConfigurations[0] = { GetLeaderTypeName = Returns(leader), GetCivilizationTypeName = Returns(civilization) }
+	local districts = {}
+	for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do districts[district.info.DistrictType] = district end
+	return districts
+end
+
+local failures = {}
+local function Check(condition, ...)
+	if not condition then table.insert(failures, table.concat({ ... }, " ")) end
+end
+
+local checked, uniques = 0, {}
+for row in GameInfo.CivilizationLeaders() do
+	if fullCivs[row.CivilizationType] then
+		checked = checked + 1
+		leaders[row.LeaderType] = row.CivilizationType
+		local districts, traits = Load(row.LeaderType, row.CivilizationType), {}
+		for trait in GameInfo.CivilizationTraits() do
+			if trait.CivilizationType == row.CivilizationType then table.insert(traits, trait.TraitType) end
+		end
+		for trait in GameInfo.LeaderTraits() do
+			if trait.LeaderType == row.LeaderType then table.insert(traits, trait.TraitType) end
+		end
+		for _, trait in ipairs(traits) do
+			for _, unique in ipairs(uniqueByTrait[trait] or {}) do
+				Check(districts[unique], row.LeaderType, "is missing", unique)
+				uniques[unique] = districts[unique] and #districts[unique].rules
+				for swap in GameInfo.DistrictReplaces() do
+					if swap.CivUniqueDistrictType == unique then
+						Check(not districts[swap.ReplacesDistrictType], row.LeaderType, "still has", swap.ReplacesDistrictType)
+					end
+				end
+			end
+		end
+		for name, district in pairs(districts) do
+			local owned = not district.info.TraitType
+			for _, trait in ipairs(traits) do owned = owned or trait == district.info.TraitType end
+			Check(owned, row.LeaderType, "was offered", name)
+		end
+	end
+end
+
+local function Places(leader, name, tile, neighbors)
+	local district = Load(leader, leaders[leader])[name]
+	return DISO_Placement.CanPlace(district, plot, tile, neighbors, city)
+end
+local function Earns(leader, name, tile, neighbors)
+	local district = Load(leader, leaders[leader])[name]
+	return (DISO_Adjacency.Score(district.rules, tile, neighbors))
+end
+local function Expect(actual, expected, label)
+	Check(actual == expected, label, "expected", tostring(expected), "got", tostring(actual))
+end
+
+local KOREA, SEOWON = "LEADER_SEONDEOK", "DISTRICT_SEOWON"
+Expect(Places(KOREA, SEOWON, GRASS, Surround()), false, "Seowon on flat land")
+Expect(Places(KOREA, SEOWON, HILLS, Surround()), true, "Seowon on hills")
+Expect(Places(KOREA, SEOWON, HILLS, Surround(CENTER)), true, "Seowon next to the city center")
+Expect(Earns(KOREA, SEOWON, HILLS, Surround()), 4, "Seowon alone")
+Expect(Earns(KOREA, SEOWON, HILLS, Surround(MOUNTAIN, MOUNTAIN)), 4, "Seowon by mountains")
+Expect(Earns(KOREA, SEOWON, HILLS, Surround(CENTER, CAMPUS_TILE)), 2, "Seowon by two districts")
+
+local FOREST = Tile("TERRAIN_GRASS", "FEATURE_FOREST")
+Expect(Places("LEADER_AMBIORIX", "DISTRICT_CAMPUS", GRASS, Surround(CENTER)), false, "Gaul campus next to the center")
+Expect(Places("LEADER_AMBIORIX", "DISTRICT_CAMPUS", GRASS, Surround()), true, "Gaul campus away from the center")
+Expect(Places("LEADER_AMBIORIX", "DISTRICT_OPPIDUM", GRASS, Surround(CENTER)), false, "Oppidum next to the center")
+Expect(Places("LEADER_LADY_TRIEU", "DISTRICT_CAMPUS", GRASS, Surround()), false, "Vietnam campus on open land")
+Expect(Places("LEADER_LADY_TRIEU", "DISTRICT_CAMPUS", FOREST, Surround()), true, "Vietnam campus in woods")
+Expect(Places("LEADER_LADY_TRIEU", "DISTRICT_THANH", GRASS, Surround()), true, "Thanh on open land")
+Expect(Places("LEADER_LADY_TRIEU", "DISTRICT_THANH", GRASS, Surround(CENTER)), false, "Thanh next to the center")
+Expect(Places("LEADER_PERICLES", "DISTRICT_ACROPOLIS", GRASS, Surround()), false, "Acropolis on flat land")
+Expect(Places("LEADER_MVEMBA", "DISTRICT_MBANZA", GRASS, Surround()), false, "Mbanza on open land")
+Expect(Places("LEADER_MVEMBA", "DISTRICT_MBANZA", FOREST, Surround()), true, "Mbanza in woods")
+Expect(Load("LEADER_MVEMBA", leaders.LEADER_MVEMBA).DISTRICT_HOLY_SITE, nil, "Mvemba's holy site")
+Expect(Earns("LEADER_JOHN_CURTIN", "DISTRICT_CAMPUS", Tile("TERRAIN_GRASS", nil, { appeal = 4 }), Surround()), 3, "Australian campus, breathtaking")
+Expect(Earns("LEADER_JOHN_CURTIN", "DISTRICT_CAMPUS", Tile("TERRAIN_GRASS", nil, { appeal = 2 }), Surround()), 1, "Australian campus, charming")
+
+local names = {}
+for name, rules in pairs(uniques) do table.insert(names, string.format("%s (%d rules)", name:sub(10), rules)) end
+table.sort(names)
+print("Unique districts: " .. table.concat(names, ", "))
+for _, warning in ipairs(warnings) do print("WARNING: " .. warning) end
+for _, failure in ipairs(failures) do print("FAILED: " .. failure) end
+if #failures > 0 then os.exit(1) end
+print(string.format("OK: %d leaders audited", checked))
