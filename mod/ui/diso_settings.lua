@@ -13,7 +13,8 @@ local LEVELS = {
 local m_levels = {} -- Also keeps the choice for this session should the game refuse to store it.
 
 local function GetLevel(yieldType)
-	local level = m_levels[yieldType] or tonumber(GameConfiguration.GetValue(KEY_PREFIX .. yieldType))
+	local stored = GameConfiguration.GetValue(KEY_PREFIX .. yieldType) -- Returns no value at all when unset.
+	local level = m_levels[yieldType] or tonumber(stored)
 	return LEVELS[level] and level or DEFAULT_LEVEL
 end
 

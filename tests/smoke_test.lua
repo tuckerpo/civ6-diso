@@ -155,7 +155,7 @@ PlayerConfigurations = { [0] = {
 RiverManager = { GetRiverForFloodplain = Returns(3), GetFloodplainPlots = Returns({ 1, 2 }) }
 GlobalParameters = { CITY_MIN_RANGE = 1 }
 Network = { BroadcastPlayerInfo = function() broadcasts = broadcasts + 1 end }
-Cities = { GetPlotPurchaseCity = Returns(nil) }
+Cities = { GetPlotPurchaseCity = function() end }
 UI = { PlaySound = function() end }
 Input = { GetActionId = Returns(7) }
 Mouse = { eLClick = 1, eRClick = 2, eMouseEnter = 3 }
@@ -181,7 +181,9 @@ PlayersVisibility = { [0] = { IsRevealed = function(_, x) return x < 7 end } }
 DirectionTypes = { NUM_DIRECTION_TYPES = 6, DIRECTION_NORTHEAST = 0, DIRECTION_EAST = 1, DIRECTION_SOUTHEAST = 2,
 	DIRECTION_SOUTHWEST = 3, DIRECTION_WEST = 4, DIRECTION_NORTHWEST = 5 }
 local stored = {}
-GameConfiguration = { GetRuleSet = Returns("RULESET_STANDARD"), GetValue = function(key) return stored[key] end,
+GameConfiguration = { GetRuleSet = Returns("RULESET_STANDARD"), GetValue = function(key)
+		if stored[key] ~= nil then return stored[key] end -- Like the engine, returns nothing rather than nil.
+	end,
 	SetValue = function(key, value) stored[key] = value end }
 Game = { GetNationalParks = Returns({ IsNationalPark = Returns(false) }), GetLocalPlayer = Returns(0), GetCurrentGameTurn = Returns(1) }
 Locale = { Lookup = function(text) return text end }
