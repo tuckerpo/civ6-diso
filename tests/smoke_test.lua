@@ -2,6 +2,13 @@
 local root = (arg[1] or "mod") .. "/ui/"
 function include(name) dofile(root .. name .. ".lua") end
 
+-- The game's Lua rejects a missing argument; newer versions let it pass.
+local convert = tonumber
+function tonumber(...)
+	assert(select("#", ...) > 0, "bad argument #1 to 'tonumber' (value expected)")
+	return convert(...)
+end
+
 local function Table(key, rows)
 	local lookup = {}
 	for i, row in ipairs(rows) do
