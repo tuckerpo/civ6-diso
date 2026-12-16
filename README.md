@@ -25,3 +25,15 @@ The mod adds a button with a Campus icon to the toolbar above the minimap.
 You can change the hotkey in the game's key binding options, under **Optimize Districts**.
 
 Run it again whenever things change: a new city, a newly revealed resource, a new pantheon, or more of the map explored. Old suggestions are replaced.
+
+## Reading the tacks
+
+| Tack | Meaning |
+| --- | --- |
+| `DO: Campus +4` | The Campus would earn +4 adjacency here |
+| `DO: Aqueduct (+3 to neighbors)` | Earns nothing itself, but adds 3 to the districts around it |
+| `DO: Ikanda` | A unique district with no adjacency, placed where it does no harm |
+
+Numbers assume the whole plan gets built.
+
+Your own tacks are never moved or removed, and their tiles are left free. To keep a suggestion permanently, rename its tack so it no longer starts with `DO: `.
