@@ -62,3 +62,14 @@ A new leader using a known effect needs no code. For a new effect, add it to the
 Trying every layout is not feasible, so the solver uses local search. It places each district greedily, then keeps moving and swapping districts while the weighted total improves. It repeats this from several starting orders and keeps the best result. Shuffling is deterministic, so the same map always gives the same plan.
 
 `tests/solver_test.lua` compares it with brute force on small maps and with a much longer search on a full-size city. It also prints the time for a 12-city empire. The game freezes while the solver runs, so watch that number.
+
+## Tests
+
+| File | Covers |
+| --- | --- |
+| `tests/adjacency_test.lua` | The adjacency calculation |
+| `tests/solver_test.lua` | Solver quality, constraints and speed |
+| `tests/smoke_test.lua` | The whole mod running against a small fake game |
+| `tests/leaders.lua` | Every playable leader against real data, through `tools\audit.ps1` |
+
+The fake game only knows what we taught it. When the real game behaves differently, make the fake match, confirm the test fails, and then fix the mod.
