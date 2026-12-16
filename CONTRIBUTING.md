@@ -88,6 +88,7 @@ Press **Ctrl+L** to plan and also compare our numbers with the game's. The resul
 | `CHECK` | How many adjacency values were compared, how many differ, and how many of those are unexplained |
 | `MISMATCH` | A value that differs, with the rules and neighbors involved |
 | `PLACEMENT` | Where we and the game agree that a district fits |
+| `UNIQUE` | The same comparison for other civilizations' unique districts, using only their basic rules |
 | `RULES` | The adjacency rules seen so far |
 
 Some differences are expected:

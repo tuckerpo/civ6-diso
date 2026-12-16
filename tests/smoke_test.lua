@@ -68,6 +68,7 @@ GameInfo = {
 		Change("Excluded", "YIELD_SCIENCE", 7, 1, { AdjacentTerrain = "MOUNTAIN" }),
 	}),
 	District_Adjacencies = Table(nil, {
+		{ DistrictType = "OTHER_CIV", YieldChangeId = "Mountain" },
 		{ DistrictType = "CAMPUS", YieldChangeId = "Mountain" },
 		{ DistrictType = "CAMPUS", YieldChangeId = "Locked" },
 		{ DistrictType = "CAMPUS", YieldChangeId = "Carnival" },
@@ -286,6 +287,7 @@ end
 local actual = table.concat(names, " ")
 assert(actual == "CAMPUS:Canal+Carnival+Copacabana+Dam+Mountain+Plaza LAVRA:PATH+STAVE CARNIVAL: COPACABANA: PLAZA: DAM: CANAL:", actual)
 assert(output:find("CHECK turn 1 City: 7 districts", 1, true), output)
+assert(output:find("UNIQUE OTHER_CIV: ", 1, true) and not output:find("UNIQUE LAVRA", 1, true), output)
 
 for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
 	assert(#district.copies == (district.info.DistrictType == "LAVRA" and 1 or 0), "wrong yield copies for " .. district.info.DistrictType)
@@ -300,6 +302,14 @@ local function CountsAsSeaResource(resource)
 	return DISO_Map.CreateView(player):GetTile(sea).seaResource
 end
 assert(CountsAsSeaResource("IRON") and not CountsAsSeaResource("SHIPWRECK"), "shipwrecks must not count as sea resources")
+
+local function CountsAsResource(resource)
+	local land = setmetatable({ GetResourceType = Returns(GameInfo.Resources[resource].Index) }, { __index = plots[0] })
+	local tile = DISO_Map.CreateView(player):GetTile(land)
+	assert(tile.resourceClass == GameInfo.Resources[resource].ResourceClassType, "a resource lost its class")
+	return tile.anyResource
+end
+assert(CountsAsResource("IRON") and not CountsAsResource("SHIPWRECK"), "archaeology must not count as a resource")
 
 local function CountsAsDistrict(owner)
 	local campus = setmetatable({ GetDistrictType = Returns(GameInfo.Districts.CAMPUS.Index), GetOwner = Returns(owner) }, { __index = plots[0] })

@@ -375,3 +375,18 @@ function DISO_Rules.GetDistricts(player, city)
 	end
 	return SelectRelevant(districts)
 end
+
+-- Unique districts of other civilizations with their basic rules, to compare with the engine.
+function DISO_Rules.GetOtherUniques(player)
+	local traits, districts = GetTraits(player:GetID()), {}
+	for info in GameInfo.Districts() do
+		if info.TraitType and not traits[info.TraitType] and m_tableRules[info.DistrictType] then
+			local rules = {}
+			for _, rule in ipairs(m_tableRules[info.DistrictType]) do
+				if IsUnlocked(player, rule) then table.insert(rules, rule) end
+			end
+			table.insert(districts, { info = info, rules = rules })
+		end
+	end
+	return districts
+end
