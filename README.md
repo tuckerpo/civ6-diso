@@ -55,3 +55,12 @@ Mountains help Campuses and Holy Sites alike, so which should get the best spot?
 3. Start the game and enable **District Optimizer** under **Additional Content**.
 
 The mod is built for **Gathering Storm** and does not depend on any other mod. Other rulesets are untested.
+
+## Known limitations
+
+- Suggests at most one new Dam and one new Canal per city in each run.
+- Does not plan wonders or Neighborhoods.
+- Bonuses that copy Holy Site adjacency into another yield, such as Work Ethic, do not raise a Holy Site's value. Setting Faith to High helps.
+- Australia's appeal bonuses use the current appeal, not how new districts would change it.
+- The layout search is thorough but not exhaustive, so a slightly better plan may occasionally exist.
+- English only, and untested in multiplayer.
