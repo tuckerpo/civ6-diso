@@ -29,6 +29,27 @@ local function LogMismatch(case)
 	for _, neighbor in ipairs(case.neighbors) do print("    next to " .. DescribeTile(neighbor)) end
 end
 
+-- Disagreements are expected for districts that are not unlocked yet.
+local function CheckPlacement(player, city, view)
+	for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
+		local agreed, onlyOurs, onlyEngine = 0, 0, {}
+		for _, plot in ipairs(view:GetCityPlots(city)) do
+			local tile = view:GetTile(plot)
+			local ours = DISO_Placement.CanPlace(district.info, plot, tile, (view:GetNeighborTiles(plot)), city)
+			local engine = plot:CanHaveDistrict(district.info.Index, player:GetID(), city:GetID())
+			if ours == engine then
+				agreed = agreed + 1
+			elseif ours then
+				onlyOurs = onlyOurs + 1
+			else
+				table.insert(onlyEngine, DescribeTile(tile))
+			end
+		end
+		print(string.format("PLACEMENT %s %s: %d agree, %d only ours, %d only engine %s", Locale.Lookup(city:GetName()),
+			district.info.DistrictType, agreed, onlyOurs, #onlyEngine, table.concat(onlyEngine, " | ", 1, math.min(3, #onlyEngine))))
+	end
+end
+
 local function CheckCity(player, city, view)
 	local playerID, cityID = player:GetID(), city:GetID()
 	local stats = { compared = 0, nonzero = 0, mismatched = 0, placeable = 0, hidden = 0 }
@@ -71,12 +92,11 @@ local function CheckCity(player, city, view)
 		stats.compared, stats.nonzero, stats.mismatched, stats.placeable, stats.hidden))
 end
 
-function DISO_Validator.Run()
-	local player = Players[Game.GetLocalPlayer()]
-	if not player or player:GetCities():GetCount() == 0 then return end
-
-	local view = DISO_Map.CreateView(player)
-	for _, city in player:GetCities():Members() do CheckCity(player, city, view) end
+function DISO_Validator.Run(player, view)
+	for _, city in player:GetCities():Members() do
+		CheckCity(player, city, view)
+		CheckPlacement(player, city, view)
+	end
 
 	local seen = {}
 	for id in pairs(m_rulesSeen) do table.insert(seen, id) end
