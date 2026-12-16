@@ -293,6 +293,14 @@ local wonder = setmetatable({ GetDistrictType = Returns(GameInfo.Districts.DISTR
 local wonderTile = DISO_Map.CreateView(player):GetTile(wonder)
 assert(wonderTile.occupied and not wonderTile.anyDistrict, "a wonder must block its tile without counting as a district")
 
+local function CountsAsDistrict(owner)
+	local campus = setmetatable({ GetDistrictType = Returns(GameInfo.Districts.CAMPUS.Index), GetOwner = Returns(owner) }, { __index = plots[0] })
+	local tile = DISO_Map.CreateView(player):GetTile(campus)
+	assert(tile.occupied and tile.district == GameInfo.Districts.CAMPUS.Index, "a district must block its tile whoever owns it")
+	return tile.anyDistrict
+end
+assert(CountsAsDistrict(0) and not CountsAsDistrict(1), "only our own districts may count as any district")
+
 local function DiagnoseDistrict(complete, pillaged)
 	local index = city:GetY() * SIZE + city:GetX() + 1
 	local original, purchaseCity = plots[index], Cities.GetPlotPurchaseCity
