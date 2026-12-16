@@ -3,6 +3,7 @@ include("diso_rules")
 include("diso_map")
 include("diso_placement")
 include("diso_solver")
+include("diso_cities")
 include("diso_planner")
 include("diso_tacks")
 include("diso_validator")
@@ -20,24 +21,26 @@ local function PlanDistricts()
 	local player = Players[playerID]
 	if not player then return end
 
-	if player:GetCities():GetCount() == 0 then
-		SetStatus("LOC_DISO_STATUS_NO_CITIES")
+	local view = DISO_Map.CreateView(player)
+	local cities, rejected = DISO_Cities.Collect(player, view, DISO_Tacks.GetCitySites(playerID))
+	if #cities == 0 then
+		SetStatus(rejected > 0 and "LOC_DISO_STATUS_REJECTED" or "LOC_DISO_STATUS_NO_CITIES", rejected)
 		return
 	end
 
-	local view = DISO_Map.CreateView(player)
-	local plan, total = DISO_Planner.Plan(player, view, DISO_Tacks.GetReservedPlots(playerID))
+	local plan, total = DISO_Planner.Plan(player, view, cities, DISO_Tacks.GetReservedPlots(playerID))
 	DISO_Tacks.Replace(playerID, plan)
 	UI.PlaySound("Map_Pin_Add")
-	SetStatus("LOC_DISO_STATUS_PLANNED", #plan, total)
+	SetStatus(rejected > 0 and "LOC_DISO_STATUS_PLANNED_REJECTED" or "LOC_DISO_STATUS_PLANNED", #plan, total, rejected)
 
-	print(string.format("PLAN turn %d: %d tacks, total %+d", Game.GetCurrentGameTurn(), #plan, total))
+	print(string.format("PLAN turn %d: %d cities, %d rejected sites, %d tacks, total %+d",
+		Game.GetCurrentGameTurn(), #cities, rejected, #plan, total))
 	for _, entry in ipairs(plan) do
 		local plot = Map.GetPlotByIndex(entry.position)
 		print(string.format("    %s %s at (%d,%d) %+d, gives %+d", Locale.Lookup(entry.city:GetName()),
 			entry.info.DistrictType, plot:GetX(), plot:GetY(), entry.bonus, entry.support))
 	end
-	DISO_Validator.Run(player, view)
+	DISO_Validator.Run(player, DISO_Map.CreateView(player)) -- Planned cities are unknown to the engine.
 end
 
 local function ClearTacks()

@@ -135,6 +135,7 @@ local function Pin(id, x, y)
 	function pin:GetHexY() return y end
 	function pin:GetName() return self.name end
 	function pin:SetName(name) self.name = name end
+	function pin:GetIconName() return self.icon end
 	function pin:SetIconName(icon) self.icon = icon end
 	function pin:SetVisibility(visibility) self.visibility = visibility end
 	return pin
@@ -152,6 +153,7 @@ PlayerConfigurations = { [0] = {
 	end,
 } }
 RiverManager = { GetRiverForFloodplain = Returns(3), GetFloodplainPlots = Returns({ 1, 2 }) }
+GlobalParameters = { CITY_MIN_RANGE = 1 }
 Network = { BroadcastPlayerInfo = function() broadcasts = broadcasts + 1 end }
 Cities = { GetPlotPurchaseCity = Returns(nil) }
 UI = { PlaySound = function() end }
@@ -211,6 +213,17 @@ end
 clicks[Mouse.eRClick]()
 local _, remaining, kept = Describe()
 assert(remaining == 0 and kept == 1, "clearing removed the wrong tacks")
+
+-- City Center tacks are planned like founded cities; the one next to the capital is refused.
+for id, spot in ipairs({ { 1, 7 }, { 4, 5 } }) do
+	local pin = Pin(100 + id, spot[1], spot[2])
+	pin.icon = "ICON_DISTRICT_CITY_CENTER"
+	pins[100 + id] = pin
+end
+clicks[Mouse.eLClick]()
+assert(log[#log] and table.concat(log, "\n"):find("2 cities, 1 rejected sites", 1, true), "city tacks were not planned")
+assert(table.concat(log, "\n"):find("LOC_DISO_PLANNED_CITY LAVRA", 1, true), "planned city got no districts")
+assert(pins[101] and pins[102], "city tacks were removed")
 print = realPrint
 
 local output = table.concat(log, "\n")

@@ -39,6 +39,7 @@
       <File>ui/diso_adjacency.lua</File>
       <File>ui/diso_placement.lua</File>
       <File>ui/diso_solver.lua</File>
+      <File>ui/diso_cities.lua</File>
       <File>ui/diso_planner.lua</File>
       <File>ui/diso_tacks.lua</File>
       <File>ui/diso_main.lua</File>
@@ -54,6 +55,7 @@
     <File>ui/diso_adjacency.lua</File>
     <File>ui/diso_placement.lua</File>
     <File>ui/diso_solver.lua</File>
+    <File>ui/diso_cities.lua</File>
     <File>ui/diso_planner.lua</File>
     <File>ui/diso_tacks.lua</File>
     <File>ui/diso_main.lua</File>

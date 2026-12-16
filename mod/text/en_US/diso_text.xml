@@ -8,7 +8,7 @@
       <Text>Places map tacks where your districts earn the most adjacency.</Text>
     </Row>
     <Row Tag="LOC_DISO_MOD_DESCRIPTION">
-      <Text>Adds a minimap button and a hotkey that find the best district layout for all of your current cities and mark it with map tacks. Run it again whenever new resources, beliefs or cities change the picture.</Text>
+      <Text>Adds a minimap button and a hotkey that find the best district layout for all of your current cities and mark it with map tacks. Spots you mark with a City Center tack are planned too, as if a city stood there. Run it again whenever new resources, beliefs or cities change the picture.</Text>
     </Row>
     <Row Tag="LOC_DISO_HOTKEY_NAME">
       <Text>Optimize Districts</Text>
@@ -23,7 +23,16 @@
       <Text>{1_District} (+{2_Bonus} to neighbors)</Text>
     </Row>
     <Row Tag="LOC_DISO_STATUS_NO_CITIES">
-      <Text>Found a city first.</Text>
+      <Text>Found a city first, or mark a spot with a City Center tack.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_STATUS_REJECTED">
+      <Text>No city can be founded at your {1_Sites} City Center {1_Sites : plural 1?tack; other?tacks;}.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_STATUS_PLANNED_REJECTED">
+      <Text>Last run: {1_Count} tacks placed, {2_Total} total adjacency.[NEWLINE]Skipped {3_Sites} City Center {3_Sites : plural 1?tack; other?tacks;} where no city can be founded.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_PLANNED_CITY">
+      <Text>Planned city</Text>
     </Row>
     <Row Tag="LOC_DISO_STATUS_PLANNED">
       <Text>Last run: {1_Count} tacks placed, {2_Total} total adjacency.</Text>

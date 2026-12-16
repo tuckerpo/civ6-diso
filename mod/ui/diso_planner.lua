@@ -104,11 +104,12 @@ local function AddCity(problem, view, player, city, reserved, claimed)
 	end
 end
 
+-- cities: founded or planned (see diso_cities)
 -- reserved: set of plot indices that must stay free
 -- Returns { { city, info, position, bonus, support }, ... } for unbuilt districts, and their total bonus.
-function DISO_Planner.Plan(player, view, reserved)
+function DISO_Planner.Plan(player, view, cities, reserved)
 	local problem, claimed = CreateProblem(view), FindClaimedTypes(player)
-	for _, city in player:GetCities():Members() do AddCity(problem, view, player, city, reserved, claimed) end
+	for _, city in ipairs(cities) do AddCity(problem, view, player, city, reserved, claimed) end
 	problem.slots = ApplyConflicts(problem.slots)
 	DISO_Solver.Solve(problem)
 
