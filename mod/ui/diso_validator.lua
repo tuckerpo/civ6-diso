@@ -1,0 +1,85 @@
+-- Compares calculated adjacency with the engine's own values and logs the result.
+DISO_Validator = {}
+
+local MAX_LOGGED_PER_CITY = 15
+local m_rulesSeen = {}
+
+local function TypeName(tableName, key, index)
+	local info = index >= 0 and GameInfo[tableName][index]
+	return info and info[key] or "-"
+end
+
+local function DescribeTile(tile)
+	return table.concat({
+		TypeName("Terrains", "TerrainType", tile.terrain),
+		TypeName("Features", "FeatureType", tile.feature),
+		TypeName("Improvements", "ImprovementType", tile.improvement),
+		TypeName("Districts", "DistrictType", tile.district),
+		tile.resourceClass or "-",
+	}, "/")
+end
+
+local function LogMismatch(case)
+	print(string.format("MISMATCH %s %s at (%d,%d): ours %s, engine %s, placeable %s, hidden neighbors %d, river %s",
+		case.district.DistrictType, case.yield.YieldType, case.plot:GetX(), case.plot:GetY(),
+		tostring(case.ours), tostring(case.engine), tostring(case.placeable), case.hidden, tostring(case.tile.river)))
+	for _, contribution in ipairs(case.contributions) do
+		print(string.format("    rule %s = %s", contribution.rule.id, tostring(contribution.bonus)))
+	end
+	for _, neighbor in ipairs(case.neighbors) do print("    next to " .. DescribeTile(neighbor)) end
+end
+
+local function CheckCity(player, city, view)
+	local playerID, cityID = player:GetID(), city:GetID()
+	local stats = { compared = 0, nonzero = 0, mismatched = 0, placeable = 0, hidden = 0 }
+	local districts = DISO_Rules.GetDistricts(player, city)
+	local plots = view:GetCityPlots(city)
+
+	for _, plot in ipairs(plots) do
+		local tile = view:GetTile(plot)
+		local neighbors, hidden = view:GetNeighborTiles(plot)
+
+		for _, district in ipairs(districts) do
+			local yields, contributions = DISO_Adjacency.Calculate(district.rules, tile, neighbors)
+			for _, contribution in ipairs(contributions) do m_rulesSeen[contribution.rule.id] = true end
+
+			for yield in GameInfo.Yields() do
+				local ours = yields[yield.Index] or 0
+				local engine = plot:GetAdjacencyYield(playerID, cityID, district.info.Index, yield.Index)
+
+				stats.compared = stats.compared + 1
+				if ours ~= 0 or engine ~= 0 then stats.nonzero = stats.nonzero + 1 end
+				if ours ~= engine then
+					local placeable = plot:CanHaveDistrict(district.info.Index, playerID, cityID)
+					stats.mismatched = stats.mismatched + 1
+					if placeable then stats.placeable = stats.placeable + 1 end
+					if hidden > 0 then stats.hidden = stats.hidden + 1 end
+					if stats.mismatched <= MAX_LOGGED_PER_CITY then
+						LogMismatch({
+							district = district.info, yield = yield, plot = plot, tile = tile,
+							ours = ours, engine = engine, placeable = placeable,
+							hidden = hidden, neighbors = neighbors, contributions = contributions,
+						})
+					end
+				end
+			end
+		end
+	end
+
+	print(string.format("CHECK turn %d %s: %d districts, %d plots, %d compared, %d nonzero, %d mismatched (%d placeable, %d near hidden plots)",
+		Game.GetCurrentGameTurn(), Locale.Lookup(city:GetName()), #districts, #plots,
+		stats.compared, stats.nonzero, stats.mismatched, stats.placeable, stats.hidden))
+end
+
+function DISO_Validator.Run()
+	local player = Players[Game.GetLocalPlayer()]
+	if not player or player:GetCities():GetCount() == 0 then return end
+
+	local view = DISO_Map.CreateView(player)
+	for _, city in player:GetCities():Members() do CheckCity(player, city, view) end
+
+	local seen = {}
+	for id in pairs(m_rulesSeen) do table.insert(seen, id) end
+	table.sort(seen)
+	print("RULES exercised: " .. table.concat(seen, ", "))
+end
