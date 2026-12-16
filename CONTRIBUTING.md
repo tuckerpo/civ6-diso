@@ -95,3 +95,12 @@ Some differences are expected:
 - **`only ours` placements:** the game rejects districts you cannot build yet, and tiles you do not own.
 
 Anything else is worth investigating, especially a `MISMATCH` with `placeable true`.
+
+## Making a change
+
+- Branch from the default branch and keep commits small, with one idea in each.
+- Write short, readable Lua. Comment only what the code cannot say itself.
+- List new files under `<Files>` in `DistrictOptimizer.modinfo`, and new Lua modules under `ImportFiles` too. `check.ps1` catches missing `<Files>` entries.
+- Put player-facing text in `mod/text/en_US/diso_text.xml`.
+- Update `VERSION` in `diso_main.lua` when the change affects players.
+- In the pull request, say what you tested in the game, and with which civilization.
