@@ -37,7 +37,7 @@ local function CountRiverEdges(plot)
 	return count
 end
 
-local function ReadTile(plot, resources)
+local function ReadTile(plot, playerID, resources)
 	local resourceType = plot:GetResourceType()
 	local resource = resourceType >= 0 and GameInfo.Resources[resourceType] or nil
 	local hasResource = resource ~= nil and resources:IsResourceVisible(resource.Hash)
@@ -49,7 +49,7 @@ local function ReadTile(plot, resources)
 		improvement   = plot:GetImprovementType(),
 		district      = district,
 		occupied      = district >= 0,
-		anyDistrict   = district >= 0 and district ~= WONDER, -- Wonders earn no district adjacency.
+		anyDistrict   = district >= 0 and district ~= WONDER and plot:GetOwner() == playerID, -- Wonders and foreign districts do not count.
 		wonder        = plot:GetWonderType() >= 0 and plot:IsWonderComplete(),
 		naturalWonder = plot:IsNaturalWonder(),
 		river         = plot:IsRiver(),
@@ -76,7 +76,7 @@ function DISO_Map.CreateView(player)
 
 	function view:GetTile(plot)
 		local index = plot:GetIndex()
-		self.tiles[index] = self.tiles[index] or ReadTile(plot, resources)
+		self.tiles[index] = self.tiles[index] or ReadTile(plot, player:GetID(), resources)
 		return self.tiles[index]
 	end
 
