@@ -170,7 +170,7 @@ GlobalParameters = { CITY_MIN_RANGE = 1 }
 Network = { BroadcastPlayerInfo = function() broadcasts = broadcasts + 1 end }
 Cities = { GetPlotPurchaseCity = function() end }
 UI = { PlaySound = function() end }
-Input = { GetActionId = Returns(7) }
+Input = { GetActionId = function(name) return name == "DISO_Diagnose" and 8 or 7 end }
 Mouse = { eLClick = 1, eRClick = 2, eMouseEnter = 3 }
 local clicks, tooltip = {}, ""
 local rows = {}
@@ -227,8 +227,12 @@ assert(next(pins) == nil, "unrelated hotkey placed tacks")
 clicks[Mouse.eLClick]()
 local first, count = Describe()
 assert(count == 4 and first:find("ICON_DAM", 1, true), first)
+assert(not table.concat(log, "\n"):find("CHECK", 1, true), "a normal run wrote diagnostics")
 handlers.InputActionTriggered(7)
 assert(Describe() == first, "replanning an unchanged map moved tacks")
+
+handlers.InputActionTriggered(8)
+assert(Describe() == first and table.concat(log, "\n"):find("CHECK turn 1", 1, true), "diagnostics did not run")
 
 -- A tack the player renamed is theirs: keep it and plan around it.
 local _, mine = next(pins)
