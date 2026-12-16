@@ -3,6 +3,7 @@
 -- problem.neighbors[index] list of adjacent tile indices
 -- problem.slots            { { rules, district, candidates } or { rules, district, fixed }, ... }
 -- slot.conflicts           optional list of slots that cannot be used together with this one
+-- slot.groups              optional { [index] = key }: only one slot may use each key (dams on a river)
 -- slot.wanted              place it on a harmless tile even when it earns nothing
 -- slot.keepsFeature        building it leaves the woods, rainforest or marsh in place
 -- Sets slot.position (nil when the district adds nothing), slot.bonus (its own adjacency)
@@ -25,7 +26,7 @@ end
 
 local function CreateBoard(problem)
 	local tiles, neighbors = {}, problem.neighbors
-	local board = { occupants = {} }
+	local board = { occupants = {}, claims = {} }
 	for index, tile in pairs(problem.tiles) do tiles[index] = tile end
 
 	local function Score(index)
@@ -50,10 +51,19 @@ local function CreateBoard(problem)
 
 	board.Score = Score
 
+	local function GroupOf(slot, index) return slot.groups and slot.groups[index] end
+
+	function board.IsFree(slot, index)
+		local group = GroupOf(slot, index)
+		return not board.occupants[index] and not (group and board.claims[group])
+	end
+
 	-- Place and Lift return the change in value (with and without the tie-break).
 	function board.Place(slot, index)
 		local before, beforeTotal = AreaValue(index)
 		slot.position, board.occupants[index] = index, slot
+		local group = GroupOf(slot, index)
+		if group then board.claims[group] = slot end
 		if not slot.fixed then tiles[index] = DevelopedTile(problem.tiles[index], slot) end
 		local after, afterTotal = AreaValue(index)
 		return after - before, afterTotal - beforeTotal
@@ -63,6 +73,8 @@ local function CreateBoard(problem)
 		local index = slot.position
 		local before, beforeTotal = AreaValue(index)
 		slot.position, board.occupants[index] = nil, nil
+		local group = GroupOf(slot, index)
+		if group then board.claims[group] = nil end
 		tiles[index] = problem.tiles[index]
 		local after, afterTotal = AreaValue(index)
 		return before - after, beforeTotal - afterTotal
@@ -84,7 +96,7 @@ local function PlaceBest(board, slot, minimum)
 
 	local best, bestGain = nil, minimum or EPSILON
 	for _, index in ipairs(slot.candidates) do
-		if not board.occupants[index] then
+		if board.IsFree(slot, index) then
 			local gain = board.Place(slot, index)
 			board.Lift(slot)
 			if gain > bestGain then best, bestGain = index, gain end
@@ -111,12 +123,14 @@ local function Displace(board, slot, index)
 
 	local loss = old and board.Lift(slot) or 0
 	loss = loss + board.Lift(other)
-	local gain = board.Place(slot, index)
-	gain = gain + PlaceBest(board, other)
-	if gain > loss + EPSILON then return true end
+	if board.IsFree(slot, index) then
+		local gain = board.Place(slot, index)
+		gain = gain + PlaceBest(board, other)
+		if gain > loss + EPSILON then return true end
+	end
 
 	if other.position then board.Lift(other) end
-	board.Lift(slot)
+	if slot.position then board.Lift(slot) end
 	board.Place(other, index)
 	if old then board.Place(slot, old) end
 	return false

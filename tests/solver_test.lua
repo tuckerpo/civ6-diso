@@ -136,6 +136,19 @@ end
 print(string.format("full-size city: matches 120 restarts in %d/12, worst gap %s", matched, worst))
 assert(matched >= 11 and worst <= 1, "solver quality regressed")
 
+-- One dam per river: two cities share river 1, and only one of them may use it.
+do
+	local problem = RandomProblem({ { 2, 2 }, { 4, 2 } }, 1, 2, 7)
+	for _, slot in ipairs(problem.slots) do
+		slot.groups = {}
+		for _, index in ipairs(slot.candidates) do slot.groups[index] = 1 end
+	end
+	DISO_Solver.Solve(problem)
+	local used = 0
+	for _, slot in ipairs(problem.slots) do if slot.position then used = used + 1 end end
+	assert(used <= 1, "a river was dammed twice")
+end
+
 local centers = {}
 for i = 0, 11 do table.insert(centers, { 4 + (i % 4) * 5, 4 + math.floor(i / 4) * 5 }) end
 local start = os.clock()
