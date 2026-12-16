@@ -19,6 +19,17 @@ It plans all your cities **together**, so neighboring cities help each other ins
 
 You need Civilization VI with the **Gathering Storm** expansion, on Windows.
 
+### From Steam (easiest)
+
+1. Open [District Optimizer on the Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3857435836) and click **Subscribe**.
+2. Start the game, choose **Additional Content** in the main menu, and make sure **District Optimizer** is enabled.
+
+Steam keeps it up to date for you.
+
+### By hand
+
+Only do this if you are not subscribed on Steam, so you don't end up with two copies.
+
 1. At the top of this page, click the green **Code** button, then **Download ZIP**.
 2. Open the downloaded file and find the folder named `mod` inside it.
 3. Open your `Documents` folder, then `My Games`, then `Sid Meier's Civilization VI`, then `Mods`. If there is no `Mods` folder, create one.
