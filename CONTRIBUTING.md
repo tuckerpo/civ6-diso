@@ -47,3 +47,12 @@ Everything the game loads is in `mod`. The Lua modules in `mod/ui` each have one
 | `diso_validator` | Compares our numbers with the game's |
 
 The pure modules must not touch the game's API, which keeps them testable outside it.
+
+## How rules work
+
+Most adjacency comes from the `Adjacency_YieldChanges` and `District_Adjacencies` tables. Abilities, pantheons and buildings add more through modifiers. `diso_rules` recognizes those by effect type:
+
+- `EFFECT_SOURCES` lists effects that grant adjacency.
+- `LIMIT_EFFECTS` lists effects that restrict or extend placement.
+
+A new leader using a known effect needs no code. For a new effect, add it to the right table and add an expectation to `tests/leaders.lua`.
