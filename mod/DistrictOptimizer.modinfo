@@ -21,12 +21,20 @@
       <File>ui/diso_main.xml</File>
     </AddUserInterfaces>
     <ImportFiles id="DISO_Files">
+      <File>ui/diso_validator.lua</File>
+      <File>ui/diso_rules.lua</File>
+      <File>ui/diso_map.lua</File>
+      <File>ui/diso_adjacency.lua</File>
       <File>ui/diso_main.lua</File>
     </ImportFiles>
   </InGameActions>
 
   <Files>
     <File>text/en_US/diso_text.xml</File>
+    <File>ui/diso_validator.lua</File>
+    <File>ui/diso_rules.lua</File>
+    <File>ui/diso_map.lua</File>
+    <File>ui/diso_adjacency.lua</File>
     <File>ui/diso_main.lua</File>
     <File>ui/diso_main.xml</File>
   </Files>
