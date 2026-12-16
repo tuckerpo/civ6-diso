@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GameInfo>
+  <InputActions>
+    <InsertOrIgnore ActionId="DISO_PlanDistricts" Name="LOC_DISO_HOTKEY_NAME" Description="LOC_DISO_HOTKEY_DESCRIPTION" CategoryId="UI" ContextId="World"/>
+  </InputActions>
+  <InputActionDefaultGestures>
+    <InsertOrIgnore ActionId="DISO_PlanDistricts" Index="0" GestureType="KBMouse" GestureData="LOC_OPTIONS_KEY_CONTROL+LOC_OPTIONS_KEY_D"/>
+  </InputActionDefaultGestures>
+</GameInfo>

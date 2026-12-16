@@ -5,10 +5,28 @@
       <Text>District Optimizer</Text>
     </Row>
     <Row Tag="LOC_DISO_MOD_TEASER">
-      <Text>Recommends optimal district placements.</Text>
+      <Text>Places map tacks where your districts earn the most adjacency.</Text>
     </Row>
     <Row Tag="LOC_DISO_MOD_DESCRIPTION">
-      <Text>Finds the district placements that maximize adjacency bonuses. Early development build: this version only confirms that it loads.</Text>
+      <Text>Adds a minimap button and a hotkey that find the best district layout for all of your current cities and mark it with map tacks. Run it again whenever new resources, beliefs or cities change the picture.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_HOTKEY_NAME">
+      <Text>Optimize Districts</Text>
+    </Row>
+    <Row Tag="LOC_DISO_HOTKEY_DESCRIPTION">
+      <Text>Places map tacks at the best district locations for your cities.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_PLAN_TOOLTIP">
+      <Text>Optimize Districts[NEWLINE]Left-click: place map tacks at the best district locations[NEWLINE]Right-click: remove those tacks</Text>
+    </Row>
+    <Row Tag="LOC_DISO_STATUS_NO_CITIES">
+      <Text>Found a city first.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_STATUS_PLANNED">
+      <Text>Last run: {1_Count} tacks placed, {2_Total} total adjacency.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_STATUS_CLEARED">
+      <Text>Tacks removed.</Text>
     </Row>
   </EnglishText>
 </GameData>
