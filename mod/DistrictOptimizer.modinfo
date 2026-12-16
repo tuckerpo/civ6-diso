@@ -4,7 +4,7 @@
     <Name>LOC_DISO_MOD_NAME</Name>
     <Teaser>LOC_DISO_MOD_TEASER</Teaser>
     <Description>LOC_DISO_MOD_DESCRIPTION</Description>
-    <Authors>Tucker Polomik</Authors>
+    <Authors>NergaL</Authors>
     <AffectsSavedGames>0</AffectsSavedGames>
     <CompatibleVersions>2.0</CompatibleVersions>
   </Properties>
