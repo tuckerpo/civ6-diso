@@ -198,6 +198,9 @@ Expect(Places(PEDRO, CANAL, GRASS, { W, G, G, G, G, W }), false, "canal along on
 Expect(Places(PEDRO, CANAL, GRASS, { W, G, W, G, W, G }), false, "three-way canal")
 Expect(Places(PEDRO, CANAL, GRASS, { W, G, G, C, G, G }), true, "canal to the city center")
 Expect(Places(PEDRO, CANAL, GRASS, { W, C, G, G, G, G }), false, "canal turning too sharply")
+Expect(Places(PEDRO, CANAL, GRASS, { W, W, W, G, W, G }), true, "canal across an isthmus")
+Expect(Places(PEDRO, CANAL, GRASS, { G, W, W, G, W, W }), true, "canal between two wide waters")
+Expect(Places(PEDRO, CANAL, GRASS, { W, C, W, G, G, G }), false, "canal around a city center")
 Expect(Places(PEDRO, CANAL, HILLS, { W, G, G, W, G, G }), false, "canal on hills")
 
 local earned = {}
