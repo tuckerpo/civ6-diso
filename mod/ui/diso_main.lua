@@ -10,8 +10,9 @@ include("diso_validator")
 include("diso_settings")
 include("diso_panel")
 
-local VERSION = "0.5.3"
+local VERSION = "0.6.0"
 local PLAN_ACTION = Input.GetActionId("DISO_PlanDistricts")
+local DIAGNOSE_ACTION = Input.GetActionId("DISO_Diagnose")
 
 local function SetStatus(key, ...)
 	Controls.PlanButton:SetToolTipString(
@@ -46,10 +47,13 @@ local function PlanDistricts()
 	end
 end
 
-local function PlanAndValidate()
+local function Diagnose()
 	PlanDistricts()
 	local player = Players[Game.GetLocalPlayer()]
-	if player then DISO_Validator.Run(player, DISO_Map.CreateView(player)) end -- Without planned cities, as the engine sees it.
+	if not player then return end
+
+	DISO_Validator.Run(player, DISO_Map.CreateView(player)) -- Without planned cities, as the engine sees it.
+	SetStatus("LOC_DISO_STATUS_DIAGNOSED")
 end
 
 local function ClearTacks()
@@ -61,7 +65,11 @@ local function ClearTacks()
 end
 
 local function OnInputActionTriggered(actionID)
-	if actionID == PLAN_ACTION then PlanAndValidate() end
+	if actionID == PLAN_ACTION then
+		PlanDistricts()
+	elseif actionID == DIAGNOSE_ACTION then
+		Diagnose()
+	end
 end
 
 local function AttachButton()
@@ -91,7 +99,7 @@ end
 DISO_Rules.Initialize()
 DISO_Placement.Initialize()
 DISO_Panel.Initialize(DISO_Rules.GetEarnedYields(), PlanDistricts, ClearTacks)
-Controls.PlanButton:RegisterCallback(Mouse.eLClick, PlanAndValidate)
+Controls.PlanButton:RegisterCallback(Mouse.eLClick, PlanDistricts)
 Controls.PlanButton:RegisterCallback(Mouse.eRClick, DISO_Panel.Toggle)
 Controls.PlanButton:RegisterCallback(Mouse.eMouseEnter, function() UI.PlaySound("Main_Menu_Mouse_Over") end)
 Events.LoadGameViewStateDone.Add(OnLoadGameViewStateDone)

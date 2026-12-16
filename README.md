@@ -7,7 +7,7 @@ One click plans every city you own **together**, so districts in neighboring cit
 ## Features
 
 - **Whole-empire planning.** Considers all your cities and the districts you have already built.
-- **Knows your civilization.** Accounts for unique districts, leader abilities, pantheons and buildings that change adjacency or restrict placement.
+- **Knows your civilization.** Accounts for unique districts, leader abilities, beliefs such as Work Ethic, and buildings that change adjacency or restrict placement.
 - **Plans ahead.** Includes districts you have not unlocked yet, and cities you have not founded yet.
 - **Supporting districts too.** Places Aqueducts, Dams, Canals, Entertainment Complexes and the Government Plaza where they boost their neighbors.
 - **Your priorities.** Choose which yields matter most, separately for each game.
@@ -24,7 +24,7 @@ The mod adds a button with a Campus icon to the toolbar above the minimap.
 
 You can change the hotkey in the game's key binding options, under **Optimize Districts**.
 
-Run it again whenever things change: a new city, a newly revealed resource, a new pantheon, or more of the map explored. Old suggestions are replaced.
+Run it again whenever things change: a new city, a newly revealed resource, a new belief, or more of the map explored. Old suggestions are replaced.
 
 ## Reading the tacks
 
@@ -60,13 +60,13 @@ The mod is built for **Gathering Storm** and does not depend on any other mod. O
 
 - Suggests at most one new Dam and one new Canal per city in each run.
 - Does not plan wonders or Neighborhoods.
-- Bonuses that copy Holy Site adjacency into another yield, such as Work Ethic, do not raise a Holy Site's value. Setting Faith to High helps.
+- Golden Age dedications that copy adjacency into another yield are ignored, because they end while the district stays. Great People with the same effect are not detected.
 - Australia's appeal bonuses use the current appeal, not how new districts would change it.
 - The layout search is thorough but not exhaustive, so a slightly better plan may occasionally exist.
 - English only, and untested in multiplayer.
 
 ## Reporting a problem
 
-Open an issue with your civilization, what you expected, and a screenshot of the tacks. Please attach `Lua.log` from `%LOCALAPPDATA%\Firaxis Games\Sid Meier's Civilization VI\Logs`. The game overwrites it at every launch, so copy it first.
+Open an issue with your civilization, what you expected, and a screenshot of the tacks. Press **Ctrl+L** in the game to write diagnostics, then attach `Lua.log` from `%LOCALAPPDATA%\Firaxis Games\Sid Meier's Civilization VI\Logs`. The game overwrites it at every launch, so copy it first.
 
 Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -16,6 +16,15 @@
     <Row Tag="LOC_DISO_HOTKEY_DESCRIPTION">
       <Text>Places map tacks at the best district locations for your cities.</Text>
     </Row>
+    <Row Tag="LOC_DISO_DIAGNOSE_NAME">
+      <Text>District Optimizer: Write Diagnostics</Text>
+    </Row>
+    <Row Tag="LOC_DISO_DIAGNOSE_DESCRIPTION">
+      <Text>Optimizes your districts and writes a detailed comparison with the game to Lua.log, for bug reports.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_STATUS_DIAGNOSED">
+      <Text>Diagnostics written to Lua.log.</Text>
+    </Row>
     <Row Tag="LOC_DISO_PLAN_TOOLTIP">
       <Text>Optimize Districts[NEWLINE]Left-click: place map tacks at the best district locations[NEWLINE]Right-click: choose which yields matter most, or remove the tacks</Text>
     </Row>
