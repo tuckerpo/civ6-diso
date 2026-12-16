@@ -84,6 +84,7 @@ Press **Ctrl+L** to plan and also compare our numbers with the game's. The resul
 | Line | Meaning |
 | --- | --- |
 | `PLAN` | The suggested layout |
+| `DISTRICT` | Whether each district on the map is finished or pillaged |
 | `CHECK` | How many adjacency values were compared, how many differ, and how many of those are unexplained |
 | `MISMATCH` | A value that differs, with the rules and neighbors involved |
 | `PLACEMENT` | Where we and the game agree that a district fits |
@@ -94,7 +95,6 @@ Some differences are expected:
 - **Near unexplored tiles:** the game counts them, we do not.
 - **Near inactive districts** (unfinished or pillaged): the game appears not to count them. We do, because the plan assumes they will be completed or repaired.
 - **`only ours` placements:** the game rejects districts you cannot build yet, and tiles you do not own.
-
 - **`only engine` Aqueducts:** the function we compare with does not seem to check for a river, mountain or fresh water. We do.
 
 Anything else is worth investigating, especially a `MISMATCH` with `placeable true`.

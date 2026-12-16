@@ -292,4 +292,23 @@ end
 local wonder = setmetatable({ GetDistrictType = Returns(GameInfo.Districts.DISTRICT_WONDER.Index) }, { __index = plots[0] })
 local wonderTile = DISO_Map.CreateView(player):GetTile(wonder)
 assert(wonderTile.occupied and not wonderTile.anyDistrict, "a wonder must block its tile without counting as a district")
+
+local function DiagnoseDistrict(complete, pillaged)
+	local index = city:GetY() * SIZE + city:GetX() + 1
+	local original, purchaseCity = plots[index], Cities.GetPlotPurchaseCity
+	local owner = { GetDistricts = Returns({ IsComplete = Returns(complete), IsPillaged = Returns(pillaged) }) }
+	plots[index] = setmetatable({ GetDistrictType = Returns(GameInfo.Districts.LAVRA.Index) }, { __index = original })
+	Cities.GetPlotPurchaseCity = function(plot) return plot == plots[index] and owner or nil end
+
+	local lines, realPrint = {}, print
+	print = function(line) table.insert(lines, line) end
+	DISO_Validator.Run(player, DISO_Map.CreateView(player))
+	print = realPrint
+	plots[index], Cities.GetPlotPurchaseCity = original, purchaseCity
+	return table.concat(lines, "\n")
+end
+assert(DiagnoseDistrict(true, false):find(" 0 near inactive districts", 1, true), "a working district was reported as inactive")
+assert(not DiagnoseDistrict(false, false):find(" 0 near inactive districts", 1, true), "an unfinished district was missed")
+local pillaged = DiagnoseDistrict(true, true)
+assert(not pillaged:find(" 0 near inactive districts", 1, true) and pillaged:find("complete true, pillaged true", 1, true), "a pillaged district was missed")
 print("OK: smoke test passed")
