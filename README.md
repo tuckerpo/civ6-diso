@@ -94,3 +94,7 @@ It also helps a lot to attach the game's log file:
 3. Attach the file named `Lua.log` from that folder. The game replaces it every time it starts.
 
 Want to help improve the mod? See the [guide for developers](CONTRIBUTING.md).
+
+## Support
+
+The mod is free and always will be. If it saved you some counting, you can [buy me a coffee on Ko-fi](https://ko-fi.com/nergal_codes).
