@@ -3,6 +3,8 @@
 -- problem.neighbors[index] list of adjacent tile indices
 -- problem.slots            { { rules, district, candidates } or { rules, district, fixed }, ... }
 -- slot.conflicts           optional list of slots that cannot be used together with this one
+-- slot.wanted              place it on a harmless tile even when it earns nothing
+-- slot.keepsFeature        building it leaves the woods, rainforest or marsh in place
 -- Sets slot.position (nil when the district adds nothing), slot.bonus (its own adjacency)
 -- and slot.support (adjacency it gives to neighbors); returns the total.
 DISO_Solver = {}
@@ -13,11 +15,11 @@ local MAX_SWEEPS = 12
 local EPSILON = 1e-6
 local ROUNDING_WEIGHT = 0.01 -- Breaks ties in favor of nearly completed half bonuses.
 
-local function DevelopedTile(tile, district)
+local function DevelopedTile(tile, slot)
 	return {
-		terrain = tile.terrain, river = tile.river,
-		feature = -1, improvement = -1,
-		district = district, anyDistrict = true,
+		terrain = tile.terrain, river = tile.river, appeal = tile.appeal,
+		feature = slot.keepsFeature and tile.feature or -1, improvement = -1,
+		district = slot.district, anyDistrict = true,
 	}
 end
 
@@ -52,7 +54,7 @@ local function CreateBoard(problem)
 	function board.Place(slot, index)
 		local before, beforeTotal = AreaValue(index)
 		slot.position, board.occupants[index] = index, slot
-		if not slot.fixed then tiles[index] = DevelopedTile(problem.tiles[index], slot.district) end
+		if not slot.fixed then tiles[index] = DevelopedTile(problem.tiles[index], slot) end
 		local after, afterTotal = AreaValue(index)
 		return after - before, afterTotal - beforeTotal
 	end
@@ -76,11 +78,11 @@ local function IsBlocked(slot)
 	return false
 end
 
--- Puts an unplaced slot on its best free tile; returns the value gained.
-local function PlaceBest(board, slot)
+-- Puts an unplaced slot on its best free tile if it gains more than the minimum; returns the gain.
+local function PlaceBest(board, slot, minimum)
 	if IsBlocked(slot) then return 0 end
 
-	local best, bestGain = nil, EPSILON
+	local best, bestGain = nil, minimum or EPSILON
 	for _, index in ipairs(slot.candidates) do
 		if not board.occupants[index] then
 			local gain = board.Place(slot, index)
@@ -220,6 +222,9 @@ function DISO_Solver.Solve(problem)
 	local board = StartBoard()
 	for _, slot in ipairs(movable) do
 		if best[slot] then board.Place(slot, best[slot]) end
+	end
+	for _, slot in ipairs(movable) do
+		if slot.wanted and not slot.position then PlaceBest(board, slot, -EPSILON) end
 	end
 	for _, slot in ipairs(problem.slots) do
 		slot.bonus = slot.position and (board.Score(slot.position)) or 0
