@@ -47,3 +47,11 @@ Tacks where a city cannot be founded, such as on water or too close to another c
 ## Priorities
 
 Mountains help Campuses and Holy Sites alike, so which should get the best spot? Right-click the button to set each yield to **Ignore**, **Low**, **Normal** or **High**. The tacks update right away, and your choices are stored in your save.
+
+## Installation
+
+1. Download this repository.
+2. Copy the `mod` folder to `Documents\My Games\Sid Meier's Civilization VI\Mods` and rename it to `DistrictOptimizer`.
+3. Start the game and enable **District Optimizer** under **Additional Content**.
+
+The mod is built for **Gathering Storm** and does not depend on any other mod. Other rulesets are untested.
