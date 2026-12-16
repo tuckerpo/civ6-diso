@@ -36,17 +36,27 @@ GameInfo = {
 		{ DistrictType = "CAMPUS", Name = "District", Coast = false, RequiresPlacement = true },
 		{ DistrictType = "HOLY_SITE", Name = "District", Coast = false, RequiresPlacement = true },
 		{ DistrictType = "LAVRA", Name = "District", Coast = false, RequiresPlacement = true, TraitType = "T_LAVRA" },
+		{ DistrictType = "CARNIVAL", Name = "Carnival", Coast = false, RequiresPlacement = true, OnePerCity = true, TraitType = "T_LAVRA" },
+		{ DistrictType = "COPACABANA", Name = "Copacabana", Coast = false, RequiresPlacement = true, OnePerCity = true, TraitType = "T_LAVRA" },
+		{ DistrictType = "PLAZA", Name = "Plaza", Coast = false, RequiresPlacement = true, OnePerCity = true, MaxPerPlayer = 1 },
+		{ DistrictType = "OTHER_CIV", Name = "Other", Coast = false, RequiresPlacement = true, OnePerCity = true, TraitType = "T_OTHER" },
 	}),
 	DistrictReplaces = Table(nil, { { CivUniqueDistrictType = "LAVRA", Name = "District", Coast = false, ReplacesDistrictType = "HOLY_SITE" } }),
 	Adjacency_YieldChanges = Table("ID", {
 		Change("Mountain", "YIELD_SCIENCE", 1, 1, { AdjacentTerrain = "MOUNTAIN" }),
 		Change("Locked", "YIELD_SCIENCE", 5, 1, { AdjacentTerrain = "MOUNTAIN", PrereqTech = "TECH_A" }),
+		Change("Carnival", "YIELD_SCIENCE", 2, 1, { AdjacentDistrict = "CARNIVAL" }),
+		Change("Copacabana", "YIELD_SCIENCE", 2, 1, { AdjacentDistrict = "COPACABANA" }),
+		Change("Plaza", "YIELD_SCIENCE", 1, 1, { AdjacentDistrict = "PLAZA" }),
 		Change("Excluded", "YIELD_SCIENCE", 7, 1, { AdjacentTerrain = "MOUNTAIN" }),
 	}),
 	District_Adjacencies = Table(nil, {
-		{ DistrictType = "CAMPUS", Name = "District", Coast = false, YieldChangeId = "Mountain" },
-		{ DistrictType = "CAMPUS", Name = "District", Coast = false, YieldChangeId = "Locked" },
-		{ DistrictType = "CAMPUS", Name = "District", Coast = false, YieldChangeId = "Excluded" },
+		{ DistrictType = "CAMPUS", YieldChangeId = "Mountain" },
+		{ DistrictType = "CAMPUS", YieldChangeId = "Locked" },
+		{ DistrictType = "CAMPUS", YieldChangeId = "Carnival" },
+		{ DistrictType = "CAMPUS", YieldChangeId = "Copacabana" },
+		{ DistrictType = "CAMPUS", YieldChangeId = "Plaza" },
+		{ DistrictType = "CAMPUS", YieldChangeId = "Excluded" },
 	}),
 	ExcludedAdjacencies = Table(nil, { { TraitType = "T_LAVRA", YieldChangeId = "Excluded" } }),
 	DynamicModifiers = Table("ModifierType", {
@@ -69,6 +79,8 @@ GameInfo = {
 	BuildingModifiers = Table(nil, { { BuildingType = "STAVE", ModifierId = "STAVE" } }),
 	District_ValidTerrains = Table(nil, {}),
 	District_RequiredFeatures = Table(nil, {}),
+	ExcludedDistricts = Table(nil, {}),
+	MutuallyExclusiveDistricts = Table(nil, { { District = "CARNIVAL", MutuallyExclusiveDistrict = "COPACABANA" } }),
 	LeaderTraits = Table(nil, {}),
 	CivilizationTraits = Table(nil, { { CivilizationType = "RUSSIA", TraitType = "T_LAVRA" } }),
 }
@@ -80,7 +92,7 @@ local function Plot(x, y)
 	local constants = {
 		GetX = x, GetY = y, GetIndex = y * SIZE + x, GetTerrainType = (x + 1) % 2, GetFeatureType = y % 2 - 1,
 		GetImprovementType = -1, GetDistrictType = -1, GetWonderType = -1, GetResourceType = x % 3 - 2 < 0 and -1 or 0,
-		IsWonderComplete = false, IsNaturalWonder = false, IsRiver = false, IsWater = false, CanHaveDistrict = true,
+		IsWonderComplete = false, IsNaturalWonder = false, IsRiver = false, IsWater = false, IsLake = false, CanHaveDistrict = true,
 		GetOwner = -1, IsImpassable = false, IsMountain = (x + 1) % 2 == 1,
 		GetAdjacencyYield = 1,
 	}
@@ -102,6 +114,7 @@ local city = { GetX = Returns(4), GetY = Returns(4), GetID = Returns(1), GetOwne
 local player = {
 	GetID = Returns(0), GetTechs = Returns({ HasTech = Returns(false) }), GetCulture = Returns({ HasCivic = Returns(false) }),
 	GetReligion = Returns({ GetPantheon = Returns(0) }), GetResources = Returns({ IsResourceVisible = Returns(true) }),
+	GetDistricts = Returns({ Members = function() return ipairs({}) end }),
 	GetCities = Returns({ GetCount = Returns(1), Members = function() return ipairs({ city }) end }),
 }
 Players = { [0] = player }
@@ -171,7 +184,7 @@ handlers.InputActionTriggered(99)
 assert(next(pins) == nil, "unrelated hotkey placed tacks")
 clicks[Mouse.eLClick]()
 local first, count = Describe()
-assert(count == 2, first)
+assert(count == 4, first)
 handlers.InputActionTriggered(7)
 assert(Describe() == first, "replanning an unchanged map moved tacks")
 
@@ -180,7 +193,7 @@ local _, mine = next(pins)
 mine.name = "My spot"
 clicks[Mouse.eLClick]()
 local _, replanned, own = Describe()
-assert(replanned == 2 and own == 1 and mine.name == "My spot", "player tack was not preserved")
+assert(replanned == 4 and own == 1 and mine.name == "My spot", "player tack was not preserved")
 clicks[Mouse.eRClick]()
 local _, remaining, kept = Describe()
 assert(remaining == 0 and kept == 1, "clearing removed the wrong tacks")
@@ -196,6 +209,6 @@ for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
 	table.insert(names, district.info.DistrictType .. ":" .. table.concat(ids, "+"))
 end
 local actual = table.concat(names, " ")
-assert(actual == "CAMPUS:Mountain LAVRA:PATH+STAVE", actual)
-assert(output:find("CHECK turn 1 City: 2 districts", 1, true), output)
+assert(actual == "CAMPUS:Carnival+Copacabana+Mountain+Plaza LAVRA:PATH+STAVE CARNIVAL: COPACABANA: PLAZA:", actual)
+assert(output:find("CHECK turn 1 City: 5 districts", 1, true), output)
 print("OK: smoke test passed")

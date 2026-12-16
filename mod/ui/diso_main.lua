@@ -7,7 +7,7 @@ include("diso_planner")
 include("diso_tacks")
 include("diso_validator")
 
-local VERSION = "0.3.0"
+local VERSION = "0.4.0"
 local PLAN_ACTION = Input.GetActionId("DISO_PlanDistricts")
 
 local function SetStatus(key, ...)
@@ -34,8 +34,8 @@ local function PlanDistricts()
 	print(string.format("PLAN turn %d: %d tacks, total %+d", Game.GetCurrentGameTurn(), #plan, total))
 	for _, entry in ipairs(plan) do
 		local plot = Map.GetPlotByIndex(entry.position)
-		print(string.format("    %s %s at (%d,%d) %+d", Locale.Lookup(entry.city:GetName()),
-			entry.info.DistrictType, plot:GetX(), plot:GetY(), entry.bonus))
+		print(string.format("    %s %s at (%d,%d) %+d, gives %+d", Locale.Lookup(entry.city:GetName()),
+			entry.info.DistrictType, plot:GetX(), plot:GetY(), entry.bonus, entry.support))
 	end
 	DISO_Validator.Run(player, view)
 end
