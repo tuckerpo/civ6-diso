@@ -56,3 +56,9 @@ Most adjacency comes from the `Adjacency_YieldChanges` and `District_Adjacencies
 - `LIMIT_EFFECTS` lists effects that restrict or extend placement.
 
 A new leader using a known effect needs no code. For a new effect, add it to the right table and add an expectation to `tests/leaders.lua`.
+
+## How the solver works
+
+Trying every layout is not feasible, so the solver uses local search. It places each district greedily, then keeps moving and swapping districts while the weighted total improves. It repeats this from several starting orders and keeps the best result. Shuffling is deterministic, so the same map always gives the same plan.
+
+`tests/solver_test.lua` compares it with brute force on small maps and with a much longer search on a full-size city. It also prints the time for a 12-city empire. The game freezes while the solver runs, so watch that number.
