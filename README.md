@@ -37,3 +37,9 @@ Run it again whenever things change: a new city, a newly revealed resource, a ne
 Numbers assume the whole plan gets built.
 
 Your own tacks are never moved or removed, and their tiles are left free. To keep a suggestion permanently, rename its tack so it no longer starts with `DO: `.
+
+## Planning future cities
+
+Place a **City Center** map tack where you want to settle, then run the optimizer. That spot is planned as if the city already existed.
+
+Tacks where a city cannot be founded, such as on water or too close to another city, are skipped. The button's tooltip tells you when that happens.
