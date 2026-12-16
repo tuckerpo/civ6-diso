@@ -28,6 +28,8 @@ local function ReadTile(plot, resources)
 		naturalWonder = plot:IsNaturalWonder(),
 		river         = plot:IsRiver(),
 		water         = plot:IsWater(),
+		lake          = plot:IsLake(),
+		mountain      = plot:IsMountain(),
 		anyResource   = hasResource,
 		seaResource   = hasResource and plot:IsWater(),
 		resourceClass = hasResource and resource.ResourceClassType or nil,

@@ -1,7 +1,7 @@
 -- Decides where a district could eventually be built, ignoring research and population.
 DISO_Placement = {}
 
-local m_validTerrains, m_requiredFeatures, m_openFeatures = {}, {}, {}
+local m_validTerrains, m_requiredFeatures, m_openFeatures, m_springs = {}, {}, {}, {}
 local m_coast, m_cityCenter
 
 local function AddToSet(sets, key, value)
@@ -21,6 +21,7 @@ function DISO_Placement.Initialize()
 	end
 	for row in GameInfo.Features() do
 		m_openFeatures[row.Index] = row.Removable and not row.NaturalWonder
+		m_springs[row.Index] = row.AddsFreshWater
 	end
 	if GameInfo.Features_XP2 ~= nil then
 		for row in GameInfo.Features_XP2() do
@@ -40,7 +41,7 @@ function DISO_Placement.IsTileAvailable(plot, tile, city)
 	return not tile.anyDistrict
 		and (tile.feature < 0 or m_openFeatures[tile.feature] == true)
 		and (not tile.resourceClass or tile.resourceClass == "RESOURCECLASS_BONUS")
-		and not plot:IsMountain()
+		and not tile.mountain
 		and not plot:IsImpassable()
 		and not Game.GetNationalParks():IsNationalPark(plot:GetIndex())
 end
@@ -51,12 +52,15 @@ function DISO_Placement.SuitsDistrict(info, tile, neighbors)
 	if features and not features[tile.feature] then return false end
 	if info.Coast ~= tile.water or (info.Coast and tile.terrain ~= m_coast) then return false end
 
-	local touchesLand, touchesCity = false, false
+	local touchesLand, touchesCity, hasSource = false, false, tile.river
 	for _, neighbor in ipairs(neighbors) do
 		touchesLand = touchesLand or not neighbor.water
 		touchesCity = touchesCity or neighbor.district == m_cityCenter
+		hasSource = hasSource or neighbor.lake or neighbor.mountain or m_springs[neighbor.feature]
 	end
-	return (touchesLand or not info.AdjacentToLand) and not (touchesCity and info.NoAdjacentCity)
+	return (touchesLand or not info.AdjacentToLand)
+		and not (touchesCity and info.NoAdjacentCity)
+		and (not info.Aqueduct or (touchesCity and hasSource))
 end
 
 function DISO_Placement.CanPlace(info, plot, tile, neighbors, city)
