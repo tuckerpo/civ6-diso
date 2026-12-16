@@ -29,7 +29,7 @@ local player = {
 	GetID = Returns(0), GetTechs = Returns({ HasTech = Returns(false) }), GetCulture = Returns({ HasCivic = Returns(false) }),
 	GetReligion = Returns({ GetPantheon = Returns(-1) }), GetCities = Returns({ Members = function() return ipairs({}) end }),
 }
-local plot = { GetOwner = Returns(-1), GetIndex = Returns(0), IsImpassable = Returns(false) }
+local plot = { GetX = Returns(0), GetY = Returns(0), GetOwner = Returns(-1), GetIndex = Returns(0), IsImpassable = Returns(false) }
 Game = { GetNationalParks = Returns({ IsNationalPark = Returns(false) }) }
 PlayerConfigurations = {}
 
@@ -113,7 +113,11 @@ end
 
 local function Places(leader, name, tile, neighbors)
 	local district = Load(leader, leaders[leader])[name]
-	return DISO_Placement.CanPlace(district, plot, tile, neighbors, city)
+	local view = {
+		GetTile = Returns(tile), GetNeighborTiles = Returns(neighbors), GetRing = Returns(neighbors),
+		GetFloodplainRiver = function() return tile.riverID, tile.dammed end,
+	}
+	return DISO_Placement.CanPlace(view, district, plot, city)
 end
 local function Earns(leader, name, tile, neighbors)
 	local district = Load(leader, leaders[leader])[name]
@@ -145,6 +149,24 @@ Expect(Places("LEADER_MVEMBA", "DISTRICT_MBANZA", FOREST, Surround()), true, "Mb
 Expect(Load("LEADER_MVEMBA", leaders.LEADER_MVEMBA).DISTRICT_HOLY_SITE, nil, "Mvemba's holy site")
 Expect(Earns("LEADER_JOHN_CURTIN", "DISTRICT_CAMPUS", Tile("TERRAIN_GRASS", nil, { appeal = 4 }), Surround()), 3, "Australian campus, breathtaking")
 Expect(Earns("LEADER_JOHN_CURTIN", "DISTRICT_CAMPUS", Tile("TERRAIN_GRASS", nil, { appeal = 2 }), Surround()), 1, "Australian campus, charming")
+
+local PEDRO, DAM, CANAL = "LEADER_PEDRO", "DISTRICT_DAM", "DISTRICT_CANAL"
+local function Floodplain(edges, river, dammed)
+	return Tile("TERRAIN_DESERT", "FEATURE_FLOODPLAINS", { river = true, riverEdges = edges, riverID = river, dammed = dammed })
+end
+local WATER = Tile("TERRAIN_COAST")
+local G, W, C = GRASS, WATER, CENTER
+Expect(Places(PEDRO, DAM, Floodplain(2, 3, false), Surround()), true, "dam on two river edges")
+Expect(Places(PEDRO, DAM, Floodplain(1, 3, false), Surround()), false, "dam on one river edge")
+Expect(Places(PEDRO, DAM, Floodplain(3, 3, true), Surround()), false, "dam on a dammed river")
+Expect(Places(PEDRO, DAM, GRASS, Surround()), false, "dam off the floodplain")
+Expect(Places(PEDRO, CANAL, GRASS, { W, G, G, W, G, G }), true, "straight canal")
+Expect(Places(PEDRO, CANAL, GRASS, { W, G, W, G, G, G }), true, "bent canal")
+Expect(Places(PEDRO, CANAL, GRASS, { W, G, G, G, G, W }), false, "canal along one coast")
+Expect(Places(PEDRO, CANAL, GRASS, { W, G, W, G, W, G }), false, "three-way canal")
+Expect(Places(PEDRO, CANAL, GRASS, { W, G, G, C, G, G }), true, "canal to the city center")
+Expect(Places(PEDRO, CANAL, GRASS, { W, C, G, G, G, G }), false, "canal turning too sharply")
+Expect(Places(PEDRO, CANAL, HILLS, { W, G, G, W, G, G }), false, "canal on hills")
 
 local names = {}
 for name, rules in pairs(uniques) do table.insert(names, string.format("%s (%d rules)", name:sub(10), rules)) end

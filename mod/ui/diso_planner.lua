@@ -80,19 +80,23 @@ local function AddCity(problem, view, player, city, reserved, claimed)
 	for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
 		local slot = { city = city, info = district.info, district = district.info.Index, rules = district.rules }
 		slot.keepsFeature = district.limits.features ~= nil
+		local onePerRiver = DISO_Placement.IsOnePerRiver(district.info)
 		local built = FindBuilt(city, plots, slot.district)
 
 		slot.wanted = district.info.TraitType ~= nil and not built
 
+		-- Dams, canals and the like may be built again.
+		if built and not district.info.OnePerCity then built = nil end
+
 		if built then
 			slot.fixed = built:GetIndex()
 		else
-			slot.candidates = {}
+			slot.candidates, slot.groups = {}, {}
 			for _, plot in ipairs(plots) do
-				local index, tile = plot:GetIndex(), view:GetTile(plot)
-				if not reserved[index]
-					and DISO_Placement.CanPlace(district, plot, tile, (view:GetNeighborTiles(plot)), city) then
+				local index = plot:GetIndex()
+				if not reserved[index] and DISO_Placement.CanPlace(view, district, plot, city) then
 					table.insert(slot.candidates, index)
+					if onePerRiver then slot.groups[index] = (view:GetFloodplainRiver(plot, slot.district)) end
 				end
 			end
 		end

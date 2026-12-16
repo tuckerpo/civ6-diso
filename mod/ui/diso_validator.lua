@@ -34,15 +34,14 @@ local function CheckPlacement(player, city, view)
 	for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
 		local agreed, onlyOurs, onlyEngine = 0, 0, {}
 		for _, plot in ipairs(view:GetCityPlots(city)) do
-			local tile = view:GetTile(plot)
-			local ours = DISO_Placement.CanPlace(district, plot, tile, (view:GetNeighborTiles(plot)), city)
+			local ours = DISO_Placement.CanPlace(view, district, plot, city)
 			local engine = plot:CanHaveDistrict(district.info.Index, player:GetID(), city:GetID())
 			if ours == engine then
 				agreed = agreed + 1
 			elseif ours then
 				onlyOurs = onlyOurs + 1
 			else
-				table.insert(onlyEngine, DescribeTile(tile))
+				table.insert(onlyEngine, DescribeTile(view:GetTile(plot)))
 			end
 		end
 		print(string.format("PLACEMENT %s %s: %d agree, %d only ours, %d only engine %s", Locale.Lookup(city:GetName()),

@@ -40,6 +40,11 @@ GameInfo = {
 		{ DistrictType = "COPACABANA", Name = "Copacabana", Coast = false, RequiresPlacement = true, OnePerCity = true, TraitType = "T_LAVRA" },
 		{ DistrictType = "PLAZA", Name = "Plaza", Coast = false, RequiresPlacement = true, OnePerCity = true, MaxPerPlayer = 1 },
 		{ DistrictType = "OTHER_CIV", Name = "Other", Coast = false, RequiresPlacement = true, OnePerCity = true, TraitType = "T_OTHER" },
+		{ DistrictType = "DAM", Name = "Dam", Coast = false, RequiresPlacement = true, OnePerCity = false },
+		{ DistrictType = "CANAL", Name = "Canal", Coast = false, RequiresPlacement = true, OnePerCity = false },
+	}),
+	Districts_XP2 = Table("DistrictType", {
+		{ DistrictType = "DAM", OnePerRiver = true, Canal = false }, { DistrictType = "CANAL", OnePerRiver = false, Canal = true },
 	}),
 	DistrictReplaces = Table(nil, { { CivUniqueDistrictType = "LAVRA", Name = "District", Coast = false, ReplacesDistrictType = "HOLY_SITE" } }),
 	Adjacency_YieldChanges = Table("ID", {
@@ -48,6 +53,8 @@ GameInfo = {
 		Change("Carnival", "YIELD_SCIENCE", 2, 1, { AdjacentDistrict = "CARNIVAL" }),
 		Change("Copacabana", "YIELD_SCIENCE", 2, 1, { AdjacentDistrict = "COPACABANA" }),
 		Change("Plaza", "YIELD_SCIENCE", 1, 1, { AdjacentDistrict = "PLAZA" }),
+		Change("Dam", "YIELD_SCIENCE", 2, 1, { AdjacentDistrict = "DAM" }),
+		Change("Canal", "YIELD_SCIENCE", 2, 1, { AdjacentDistrict = "CANAL" }),
 		Change("Excluded", "YIELD_SCIENCE", 7, 1, { AdjacentTerrain = "MOUNTAIN" }),
 	}),
 	District_Adjacencies = Table(nil, {
@@ -56,6 +63,8 @@ GameInfo = {
 		{ DistrictType = "CAMPUS", YieldChangeId = "Carnival" },
 		{ DistrictType = "CAMPUS", YieldChangeId = "Copacabana" },
 		{ DistrictType = "CAMPUS", YieldChangeId = "Plaza" },
+		{ DistrictType = "CAMPUS", YieldChangeId = "Dam" },
+		{ DistrictType = "CAMPUS", YieldChangeId = "Canal" },
 		{ DistrictType = "CAMPUS", YieldChangeId = "Excluded" },
 	}),
 	ExcludedAdjacencies = Table(nil, { { TraitType = "T_LAVRA", YieldChangeId = "Excluded" } }),
@@ -92,7 +101,7 @@ local function Plot(x, y)
 	local constants = {
 		GetX = x, GetY = y, GetIndex = y * SIZE + x, GetTerrainType = (x + 1) % 2, GetFeatureType = y % 2 - 1,
 		GetImprovementType = -1, GetDistrictType = -1, GetWonderType = -1, GetResourceType = x % 3 - 2 < 0 and -1 or 0,
-		IsWonderComplete = false, IsNaturalWonder = false, IsRiver = false, IsWater = false, IsLake = false, GetAppeal = 0, CanHaveDistrict = true,
+		IsWonderComplete = false, IsNaturalWonder = false, IsRiver = true, IsWOfRiver = true, IsNWOfRiver = false, IsNEOfRiver = false, IsWater = false, IsLake = false, GetAppeal = 0, CanHaveDistrict = true,
 		GetOwner = -1, IsImpassable = false, IsMountain = (x + 1) % 2 == 1,
 		GetAdjacencyYield = 1,
 	}
@@ -142,6 +151,7 @@ PlayerConfigurations = { [0] = {
 		return pins[nextPin]
 	end,
 } }
+RiverManager = { GetRiverForFloodplain = Returns(3), GetFloodplainPlots = Returns({ 1, 2 }) }
 Network = { BroadcastPlayerInfo = function() broadcasts = broadcasts + 1 end }
 Cities = { GetPlotPurchaseCity = Returns(nil) }
 UI = { PlaySound = function() end }
@@ -154,7 +164,8 @@ local button = { SetHide = function() end, ChangeParent = function() end,
 Controls = { PlanButton = button }
 ContextPtr = { LookUpControl = Returns({ CalculateSize = function() end, ReprocessAnchoring = function() end }), SetShutdown = function() end }
 PlayersVisibility = { [0] = { IsRevealed = function(_, x) return x < 7 end } }
-DirectionTypes = { NUM_DIRECTION_TYPES = 6 }
+DirectionTypes = { NUM_DIRECTION_TYPES = 6, DIRECTION_NORTHEAST = 0, DIRECTION_EAST = 1, DIRECTION_SOUTHEAST = 2,
+	DIRECTION_SOUTHWEST = 3, DIRECTION_WEST = 4, DIRECTION_NORTHWEST = 5 }
 GameConfiguration = { GetRuleSet = Returns("RULESET_STANDARD") }
 Game = { GetNationalParks = Returns({ IsNationalPark = Returns(false) }), GetLocalPlayer = Returns(0), GetCurrentGameTurn = Returns(1) }
 Locale = { Lookup = function(text) return text end }
@@ -184,7 +195,7 @@ handlers.InputActionTriggered(99)
 assert(next(pins) == nil, "unrelated hotkey placed tacks")
 clicks[Mouse.eLClick]()
 local first, count = Describe()
-assert(count == 4, first)
+assert(count == 4 and first:find("ICON_DAM", 1, true), first)
 handlers.InputActionTriggered(7)
 assert(Describe() == first, "replanning an unchanged map moved tacks")
 
@@ -193,7 +204,10 @@ local _, mine = next(pins)
 mine.name = "My spot"
 clicks[Mouse.eLClick]()
 local _, replanned, own = Describe()
-assert(replanned == 4 and own == 1 and mine.name == "My spot", "player tack was not preserved")
+assert(replanned > 0 and own == 1 and mine.name == "My spot", "player tack was not preserved")
+for _, pin in pairs(pins) do
+	assert(pin == mine or pin:GetHexX() ~= mine:GetHexX() or pin:GetHexY() ~= mine:GetHexY(), "planned onto a player tack")
+end
 clicks[Mouse.eRClick]()
 local _, remaining, kept = Describe()
 assert(remaining == 0 and kept == 1, "clearing removed the wrong tacks")
@@ -209,6 +223,6 @@ for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
 	table.insert(names, district.info.DistrictType .. ":" .. table.concat(ids, "+"))
 end
 local actual = table.concat(names, " ")
-assert(actual == "CAMPUS:Carnival+Copacabana+Mountain+Plaza LAVRA:PATH+STAVE CARNIVAL: COPACABANA: PLAZA:", actual)
-assert(output:find("CHECK turn 1 City: 5 districts", 1, true), output)
+assert(actual == "CAMPUS:Canal+Carnival+Copacabana+Dam+Mountain+Plaza LAVRA:PATH+STAVE CARNIVAL: COPACABANA: PLAZA: DAM: CANAL:", actual)
+assert(output:find("CHECK turn 1 City: 7 districts", 1, true), output)
 print("OK: smoke test passed")

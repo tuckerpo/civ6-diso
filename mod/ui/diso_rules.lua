@@ -250,8 +250,7 @@ local function SelectRelevant(available)
 	end
 	for _, district in ipairs(available) do
 		local info = district.info
-		local supports = info.OnePerCity and boosters[info.Index]
-		if #district.rules > 0 or supports or info.TraitType then table.insert(relevant, district) end
+		if #district.rules > 0 or boosters[info.Index] or info.TraitType then table.insert(relevant, district) end
 	end
 	return relevant
 end

@@ -4,6 +4,8 @@ DISO_Placement = {}
 local m_validTerrains, m_requiredFeatures, m_openFeatures, m_springs = {}, {}, {}, {}
 local m_coast, m_cityCenter
 
+local MIN_DAM_RIVER_EDGES = 2
+
 local function AddToSet(sets, key, value)
 	sets[key] = sets[key] or {}
 	sets[key][value] = true
@@ -46,6 +48,46 @@ local function IsTileAvailable(district, plot, tile, city)
 		and not Game.GetNationalParks():IsNationalPark(plot:GetIndex())
 end
 
+-- A canal joins two waters, or water and a city center, running straight or bending once,
+-- with land everywhere else around it.
+local function FitsCanal(ring)
+	if not ring then return false end
+
+	local waters, centers = {}, {}
+	for i, tile in ipairs(ring) do
+		if tile.water then table.insert(waters, i) end
+		if tile.district == m_cityCenter then table.insert(centers, i) end
+	end
+	local function CanJoin(a, b)
+		local turn = math.abs(a - b)
+		return math.min(turn, 6 - turn) >= 2
+	end
+
+	if #waters == 2 then return CanJoin(waters[1], waters[2]) end
+	if #waters ~= 1 then return false end
+	for _, center in ipairs(centers) do
+		if CanJoin(waters[1], center) then return true end
+	end
+	return false
+end
+
+-- Rules that only exist in Gathering Storm.
+local function SuitsExpansion(info, view, plot, tile)
+	local extra = GameInfo.Districts_XP2 and GameInfo.Districts_XP2[info.DistrictType]
+	if not extra then return true end
+	if extra.Canal then return FitsCanal(view:GetRing(plot)) end
+	if extra.OnePerRiver then
+		local river, taken = view:GetFloodplainRiver(plot, info.Index)
+		return river ~= nil and not taken and tile.riverEdges >= MIN_DAM_RIVER_EDGES
+	end
+	return true
+end
+
+function DISO_Placement.IsOnePerRiver(info)
+	local extra = GameInfo.Districts_XP2 and GameInfo.Districts_XP2[info.DistrictType]
+	return extra ~= nil and extra.OnePerRiver
+end
+
 local function SuitsDistrict(district, tile, neighbors)
 	local info, limits = district.info, district.limits
 	local terrains, features = m_validTerrains[info.DistrictType], m_requiredFeatures[info.DistrictType]
@@ -66,6 +108,9 @@ local function SuitsDistrict(district, tile, neighbors)
 end
 
 -- district: an entry of DISO_Rules.GetDistricts
-function DISO_Placement.CanPlace(district, plot, tile, neighbors, city)
-	return IsTileAvailable(district, plot, tile, city) and SuitsDistrict(district, tile, neighbors)
+function DISO_Placement.CanPlace(view, district, plot, city)
+	local tile = view:GetTile(plot)
+	return IsTileAvailable(district, plot, tile, city)
+		and SuitsDistrict(district, tile, (view:GetNeighborTiles(plot)))
+		and SuitsExpansion(district.info, view, plot, tile)
 end
