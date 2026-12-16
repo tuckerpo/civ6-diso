@@ -53,12 +53,14 @@ local function LogMismatch(case)
 	for _, neighbor in ipairs(case.neighbors) do print("    next to " .. DescribeTile(neighbor)) end
 end
 
+-- Includes the districts of other players.
 local function LogDistricts(city, view)
 	for _, plot in ipairs(view:GetCityPlots(city)) do
 		local complete, pillaged = GetDistrictStatus(plot)
 		if complete ~= nil then
-			print(string.format("DISTRICT %s %s at (%d,%d): complete %s, pillaged %s", Locale.Lookup(city:GetName()),
-				GameInfo.Districts[plot:GetDistrictType()].DistrictType, plot:GetX(), plot:GetY(), tostring(complete), tostring(pillaged)))
+			print(string.format("DISTRICT near %s: %s at (%d,%d), owner %d, complete %s, pillaged %s", Locale.Lookup(city:GetName()),
+				GameInfo.Districts[plot:GetDistrictType()].DistrictType, plot:GetX(), plot:GetY(),
+				plot:GetOwner(), tostring(complete), tostring(pillaged)))
 		end
 	end
 end
@@ -139,6 +141,7 @@ local function CheckCity(player, city, view)
 end
 
 function DISO_Validator.Run(player, view)
+	print("DISTRICT owners: we are player " .. player:GetID())
 	for _, city in player:GetCities():Members() do
 		LogDistricts(city, view)
 		CheckCity(player, city, view)
