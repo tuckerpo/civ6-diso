@@ -107,6 +107,18 @@ local function PlanSelectedCity()
 	end
 end
 
+-- The district types the player could plan, as offered to their first city.
+local function ListDistricts()
+	local player = Players[Game.GetLocalPlayer()]
+	if not player then return {} end
+	for _, city in player:GetCities():Members() do
+		local infos = {}
+		for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do table.insert(infos, district.info) end
+		return infos
+	end
+	return {}
+end
+
 local function ClearTacks()
 	local playerID = Game.GetLocalPlayer()
 	if not Players[playerID] then return end
@@ -196,7 +208,7 @@ end
 DISO_Rules.Initialize()
 DISO_Placement.Initialize()
 DISO_Panel.Initialize(DISO_Rules.GetEarnedYields(),
-	{ change = PlanAll, planCity = PlanSelectedCity, clear = ClearTacks, toggle = ToggleTacks, hidden = AreTacksHidden })
+	{ change = PlanAll, districts = ListDistricts, planCity = PlanSelectedCity, clear = ClearTacks, toggle = ToggleTacks, hidden = AreTacksHidden })
 Controls.PlanButton:RegisterCallback(Mouse.eLClick, PlanAll)
 Controls.PlanButton:RegisterCallback(Mouse.eRClick, DISO_Panel.Toggle)
 Controls.PlanButton:RegisterCallback(Mouse.eMouseEnter, function() UI.PlaySound("Main_Menu_Mouse_Over") end)

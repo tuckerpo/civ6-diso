@@ -195,11 +195,14 @@ local ACTIONS = { DISO_PlanDistricts = 7, DISO_Diagnose = 8, DISO_ToggleTacks = 
 Input = { GetActionId = function(name) return ACTIONS[name] end }
 Mouse = { eLClick = 1, eRClick = 2, eMouseEnter = 3 }
 local clicks, tooltip = {}, ""
-local rows = {}
+local rows, toggles = {}, {}
 local function FakeButton()
 	local control = { clicks = {} }
 	function control:RegisterCallback(event, callback) self.clicks[event] = callback end
 	function control:SetText(text) self.text = text end
+	function control:SetToolTipString(text) self.tooltip = text end
+	function control:SetIcon(icon) self.icon = icon end
+	function control:SetAlpha(alpha) self.alpha = alpha end
 	return control
 end
 local panel = { hidden = true, SetHide = function(self, hide) self.hidden = hide end, IsHidden = function(self) return self.hidden end }
@@ -208,12 +211,19 @@ function toolbar:CalculateSize() layouts = layouts + 1 end
 local button = { SetHide = function() end, ChangeParent = function(self, parent) self.parent = parent end,
 	RegisterCallback = function(_, event, callback) clicks[event] = callback end,
 	SetToolTipString = function(_, text) tooltip = text end }
-Controls = { PlanButton = button, PriorityPanel = panel, PriorityStack = { CalculateSize = function() end },
+local function FakeStack() return { CalculateSize = function() end, DestroyAllChildren = function() toggles = {} end } end
+Controls = { PlanButton = button, PriorityPanel = panel, PriorityStack = FakeStack(), DistrictStack = FakeStack(),
+	PanelStack = FakeStack(),
 	CloseButton = FakeButton(), ResetButton = FakeButton(), PlanCityButton = FakeButton(), HideButton = FakeButton(),
 	ClearButton = FakeButton() }
-ContextPtr = { BuildInstanceForControl = function(_, _, row)
-		row.Button, row.Yield, row.Level = FakeButton(), FakeButton(), FakeButton()
-		table.insert(rows, row)
+ContextPtr = { BuildInstanceForControl = function(_, name, row)
+		if name == "DistrictToggle" then
+			row.Button, row.Icon = FakeButton(), FakeButton()
+			toggles[row.info.DistrictType] = row
+		else
+			row.Button, row.Yield, row.Level = FakeButton(), FakeButton(), FakeButton()
+			table.insert(rows, row)
+		end
 	end, LookUpControl = Returns(toolbar),
 	SetInitHandler = function(_, f) lifecycle.init = f end, SetShutdown = function(_, f) lifecycle.shutdown = f end }
 PlayersVisibility = { [0] = { IsRevealed = function(_, x) return x < 7 end } }
@@ -288,6 +298,20 @@ rows[1].Button.clicks[Mouse.eLClick]()
 assert(rows[1].Level.text == "LOC_DISO_PRIORITY_IGNORE" and not Describe():find("ICON_CAMPUS", 1, true), "ignored yield was planned")
 Controls.ResetButton.clicks[Mouse.eLClick]()
 assert(rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL" and Describe():find("ICON_CAMPUS", 1, true), "reset failed")
+
+-- A district type turned off is not planned, and Reset turns it back on.
+local campus = toggles.CAMPUS
+assert(campus and campus.Icon.icon == "ICON_CAMPUS" and campus.Icon.alpha == 1 and not toggles.OTHER_CIV, "the district switches are wrong")
+campus.Button.clicks[Mouse.eLClick]()
+assert(not Describe():find("ICON_CAMPUS", 1, true) and campus.Icon.alpha < 1 and stored.DISO_DISTRICT_OFF_CAMPUS == 1,
+	"a district turned off was planned")
+assert(table.concat(log, "\n"):find("off: CAMPUS", 1, true) and campus.Button.tooltip:find("LOC_DISO_DISTRICT_OFF", 1, true),
+	"a district turned off was not shown")
+campus.Button.clicks[Mouse.eLClick]()
+assert(Describe():find("ICON_CAMPUS", 1, true) and campus.Icon.alpha == 1, "a district turned on again was not planned")
+campus.Button.clicks[Mouse.eLClick]()
+Controls.ResetButton.clicks[Mouse.eLClick]()
+assert(Describe():find("ICON_CAMPUS", 1, true) and toggles.CAMPUS.Icon.alpha == 1, "reset left a district off")
 
 -- Hiding takes our tacks off the map and keeps them with the game; showing puts them back as they were.
 local layout, count = Describe()

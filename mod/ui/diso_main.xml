@@ -5,9 +5,10 @@
     <Grid ID="PriorityPanel" Anchor="L,T" AnchorSide="I,O" Offset="-9,0" Hidden="1" Size="280,auto" MinSize="121,119" AutoSizePadding="0,18" Texture="Tracker_OptionsBacking" SliceCorner="55,61" SliceSize="1,1" SliceTextureSize="121,119" ConsumeAllMouse="1">
       <Label Anchor="C,T" String="{LOC_DISO_PRIORITIES:upper}" Offset="-5,12" Style="FontFlair16" Color0="106,93,69,255" Color1="0,0,0,150" Color2="146,133,109,255" FontStyle="Glow" SmallCaps="20" SmallCapsLeading="0" SmallCapsType="EveryWord" KerningAdjustment="0"/>
       <Button ID="CloseButton" Anchor="R,T" Offset="14,8" Style="CloseButtonSmall"/>
-      <Stack Anchor="C,B" StackGrowth="Bottom" StackPadding="5" Offset="-6,0">
+      <Stack ID="PanelStack" Anchor="C,B" StackGrowth="Bottom" StackPadding="5" Offset="-6,0">
         <Container Size="240,30"/>
         <Stack ID="PriorityStack" Anchor="C,T" StackGrowth="Bottom" StackPadding="1"/>
+        <Stack ID="DistrictStack" Anchor="C,T" StackGrowth="Right" WrapWidth="240" WrapGrowth="Bottom" StackPadding="2"/>
         <GridButton ID="ResetButton" Anchor="C,T" Size="240,24" String="LOC_DISO_RESET" Style="ButtonControl"/>
         <GridButton ID="PlanCityButton" Anchor="C,T" Size="240,24" String="LOC_DISO_PLAN_CITY" Style="ButtonControl"/>
         <GridButton ID="HideButton" Anchor="C,T" Size="240,24" String="LOC_DISO_HIDE_TACKS" Style="ButtonControl"/>
@@ -23,5 +24,10 @@
       <Label ID="Yield" Anchor="L,C" Offset="8,0" Style="FontNormal14"/>
       <Label ID="Level" Anchor="R,C" Offset="10,0" Style="FontNormal14"/>
     </GridButton>
+  </Instance>
+  <Instance Name="DistrictToggle">
+    <Button ID="Button" Size="38,38">
+      <Image ID="Icon" Anchor="C,C" Size="32,32" IconSize="32"/>
+    </Button>
   </Instance>
 </Context>
