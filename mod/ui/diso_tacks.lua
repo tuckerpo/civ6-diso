@@ -75,7 +75,7 @@ function DISO_Tacks.Clear(playerID)
 end
 
 local function Describe(entry)
-	local name = Locale.Lookup(entry.info.Name)
+	local name = Locale.Lookup("LOC_DISO_TACK_DISTRICT", Locale.Lookup(entry.city:GetName()), Locale.Lookup(entry.info.Name))
 	if entry.bonus == 0 and entry.support == 0 then return name end
 	if entry.bonus == 0 then return Locale.Lookup("LOC_DISO_TACK_SUPPORT", name, entry.support) end
 	return string.format("%s %+d", name, entry.bonus)

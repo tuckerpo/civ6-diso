@@ -52,6 +52,9 @@
     <Row Tag="LOC_DISO_CLEAR">
       <Text>Remove tacks</Text>
     </Row>
+    <Row Tag="LOC_DISO_TACK_DISTRICT">
+      <Text>{1_City} {2_District}</Text>
+    </Row>
     <Row Tag="LOC_DISO_TACK_SUPPORT">
       <Text>{1_District} (+{2_Bonus} to neighbors)</Text>
     </Row>
