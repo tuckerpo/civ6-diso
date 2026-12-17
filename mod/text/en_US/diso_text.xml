@@ -38,7 +38,7 @@
       <Text>Diagnostics written to Lua.log.</Text>
     </Row>
     <Row Tag="LOC_DISO_PLAN_TOOLTIP">
-      <Text>Optimize Districts[NEWLINE]Left-click: place map tacks at the best district locations[NEWLINE]Right-click: choose which yields matter most, or hide or remove the tacks</Text>
+      <Text>Optimize Districts[NEWLINE]Left-click: place map tacks at the best district locations[NEWLINE]Right-click: choose which yields matter most, plan the selected city, or hide or remove the tacks</Text>
     </Row>
     <Row Tag="LOC_DISO_PRIORITIES">
       <Text>Priorities</Text>
