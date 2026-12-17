@@ -65,6 +65,8 @@ Tacks you placed yourself are never moved or removed, and the mod leaves their t
 
 Place a **City Center** map tack where you want to settle, then run the mod. It plans that spot as if your city already stood there.
 
+Each suggested tack is labeled with its city. Name your City Center tack and its suggestions use that name. If you leave it unnamed, the mod names it **Planned city 1**, **Planned city 2** and so on. Once you found the city there, or rename it later, the labels follow the city's name.
+
 If no city can be founded on a spot, it is skipped. Point at the button to see which tack was skipped and why. The most common reason is that it is too close to another city. If two of your tacks are too close to each other, only one of them is planned.
 
 ### Setting priorities
