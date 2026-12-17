@@ -90,7 +90,9 @@ local function IsIgnored(rules, weights)
 	return #rules > 0
 end
 
-local function AddCity(problem, view, player, city, reserved, claimed)
+-- kept: when only another city is planned, this city's tacks as { [district index] = plot index }.
+-- Its districts without a tack are left out.
+local function AddCity(problem, view, player, city, reserved, claimed, kept)
 	local plots = view:GetCityPlots(city)
 	for _, plot in ipairs(plots) do problem:AddPlot(plot) end
 
@@ -108,6 +110,10 @@ local function AddCity(problem, view, player, city, reserved, claimed)
 
 		if built then
 			slot.fixed = built:GetIndex()
+		elseif kept then
+			slot.fixed, slot.kept = kept[slot.district], true
+			local index = slot.fixed and problem:AddPlot(Map.GetPlotByIndex(slot.fixed))
+			if index and problem.tiles[index].anyDistrict then slot.fixed = nil end -- Built over since.
 		else
 			slot.candidates, slot.groups = {}, {}
 			for _, plot in ipairs(plots) do
@@ -118,18 +124,24 @@ local function AddCity(problem, view, player, city, reserved, claimed)
 				end
 			end
 		end
-		if built or not claimed[slot.district] then table.insert(problem.slots, slot) end
+		if slot.fixed or (not kept and not claimed[slot.district]) then table.insert(problem.slots, slot) end
 	end
 end
 
 -- cities: founded or planned (see diso_cities)
 -- reserved: set of plot indices that must stay free
 -- weights: { [yield] = factor }
+-- focus: optional { center = "x,y", kept = { ["x,y"] = { [district index] = plot index } } } plans only the city
+-- with that center, keeping the tacks of the others.
 -- Returns { { city, info, position, bonus, support }, ... } for unbuilt districts, and their total bonus.
-function DISO_Planner.Plan(player, view, cities, reserved, weights)
+function DISO_Planner.Plan(player, view, cities, reserved, weights, focus)
 	local problem, claimed = CreateProblem(view), FindClaimedTypes(player)
 	problem.weights = weights
-	for _, city in ipairs(cities) do AddCity(problem, view, player, city, reserved, claimed) end
+	for _, city in ipairs(cities) do
+		local center = city:GetX() .. "," .. city:GetY()
+		local kept = focus and center ~= focus.center and (focus.kept[center] or {})
+		AddCity(problem, view, player, city, reserved, claimed, kept)
+	end
 	problem.slots = ApplyConflicts(problem.slots)
 	DISO_Solver.Solve(problem)
 

@@ -43,20 +43,21 @@ The mod adds a button with a Campus icon to the row of buttons above the minimap
 | Do this | To |
 | --- | --- |
 | Left-click the button, or press **Ctrl+D** | Mark the best spots with map tacks |
-| Right-click the button | Set your priorities, or hide or remove the tacks |
+| Right-click the button | Set your priorities, plan the selected city, or hide or remove the tacks |
 | Press **Ctrl+H** | Hide the tacks, or show them again |
+| Select a city and press **Ctrl+K** | Plan that city alone, keeping the tacks of your other cities |
 
-Run it again whenever something changes, such as a new city, a new belief, a newly revealed resource or more explored land. The old suggestions are replaced.
+Run it again whenever something changes, such as a new city, a new belief, a newly revealed resource or more explored land. The old suggestions are replaced. To replan one city without moving the tacks of the others, use **Ctrl+K**: the other cities' tacks count as neighbors, and their tiles stay taken.
 
-You can change the key in the game's options, where it is listed as **Optimize Districts**.
+You can change the keys in the game's options, under **Optimize Districts**, **Optimize Districts of Selected City** and **Hide or Show District Tacks**.
 
 ### What the tacks mean
 
 | Tack | Meaning |
 | --- | --- |
-| `DO: Campus +4` | A Campus here would earn a bonus of +4 |
-| `DO: Aqueduct (+3 to neighbors)` | An Aqueduct earns nothing itself, but adds 3 to the districts around it |
-| `DO: Ikanda` | A unique district without a bonus, placed where it does no harm |
+| `DO: Babylon +4` | The district shown by the icon, for Babylon, would earn a bonus of +4 here |
+| `DO: Babylon (+3 to neighbors)` | The district earns nothing itself, such as an Aqueduct, but adds 3 to the districts around it |
+| `DO: Babylon` | A district without a bonus, such as a unique one, placed where it does no harm |
 
 The numbers assume that you build everything the mod suggests.
 

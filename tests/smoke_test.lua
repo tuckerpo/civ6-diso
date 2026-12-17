@@ -190,8 +190,8 @@ LuaEvents = {
 	end,
 }
 Cities = { GetPlotPurchaseCity = function() end, GetCityInPlot = function(x, y) return x == 4 and y == 4 and city or nil end }
-UI = { PlaySound = function() end }
-local ACTIONS = { DISO_PlanDistricts = 7, DISO_Diagnose = 8, DISO_ToggleTacks = 9 }
+UI = { PlaySound = function() end, GetHeadSelectedCity = function() end }
+local ACTIONS = { DISO_PlanDistricts = 7, DISO_Diagnose = 8, DISO_ToggleTacks = 9, DISO_PlanCity = 10 }
 Input = { GetActionId = function(name) return ACTIONS[name] end }
 Mouse = { eLClick = 1, eRClick = 2, eMouseEnter = 3 }
 local clicks, tooltip = {}, ""
@@ -209,7 +209,8 @@ local button = { SetHide = function() end, ChangeParent = function(self, parent)
 	RegisterCallback = function(_, event, callback) clicks[event] = callback end,
 	SetToolTipString = function(_, text) tooltip = text end }
 Controls = { PlanButton = button, PriorityPanel = panel, PriorityStack = { CalculateSize = function() end },
-	CloseButton = FakeButton(), ResetButton = FakeButton(), HideButton = FakeButton(), ClearButton = FakeButton() }
+	CloseButton = FakeButton(), ResetButton = FakeButton(), PlanCityButton = FakeButton(), HideButton = FakeButton(),
+	ClearButton = FakeButton() }
 ContextPtr = { BuildInstanceForControl = function(_, _, row)
 		row.Button, row.Yield, row.Level = FakeButton(), FakeButton(), FakeButton()
 		table.insert(rows, row)
@@ -390,6 +391,51 @@ pins[104] = extra
 clicks[Mouse.eLClick]()
 assert(pins[101].name == "LOC_DISO_PLANNED_CITY 1" and pins[102].name == "LOC_DISO_PLANNED_CITY 2" and extra.name == "LOC_DISO_PLANNED_CITY 3",
 	"City Center tack numbers were repeated or changed")
+
+-- Planning the selected city replaces its tacks only; the others stay, and so do their tiles.
+local function Split()
+	local mine, others = {}, {}
+	for _, pin in pairs(pins) do
+		if pin.name:sub(1, 4) == "DO: " then
+			local name = pin.name:gsub("LOC_DISO_TACK_SUPPORT ", "")
+			table.insert(name:find("^DO: City") and mine or others, pin.icon .. "@" .. pin:GetHexX() .. "," .. pin:GetHexY() .. pin.name)
+		end
+	end
+	table.sort(mine)
+	table.sort(others)
+	return table.concat(mine, " "), table.concat(others, " "), #mine, #others
+end
+local before = Describe()
+handlers.InputActionTriggered(10)
+assert(Describe() == before and tooltip:find("LOC_DISO_STATUS_SELECT_CITY", 1, true), "planned with no city selected")
+UI.GetHeadSelectedCity = function() return city end
+local cityTacks, otherTacks, cityCount, otherCount = Split()
+assert(cityCount > 0 and otherCount > 0, "the test needs tacks for two cities")
+local function Drop(prefix)
+	for id, pin in pairs(pins) do
+		if pin.name:find(prefix, 1, true) == 1 then PlayerConfigurations[0]:DeleteMapPin(id) return pin end
+	end
+end
+local lost = (Drop("DO: City") and Drop("DO: LOC_DISO_PLANNED_CITY 1"))
+Controls.PlanCityButton.clicks[Mouse.eLClick]()
+local _, othersAfter, cityAfter = Split()
+local function At(x, y)
+	for _, pin in pairs(pins) do if pin:GetHexX() == x and pin:GetHexY() == y then return pin end end
+end
+local spot = At(lost:GetHexX(), lost:GetHexY())
+assert(cityAfter == cityCount and not (spot and spot.name:find("PLANNED_CITY", 1, true)),
+	"planning one city did not restore its tacks only")
+assert(select(4, Split()) == otherCount - 1, "planning one city changed another city's tacks")
+assert(table.concat(log, "\n"):find("PLAN turn 1 for City: ", 1, true) and tooltip:find("LOC_DISO_STATUS_PLANNED_CITY City", 1, true),
+	"planning one city was not reported")
+
+-- Hidden tacks come back first, so the other cities keep theirs.
+handlers.InputActionTriggered(9)
+handlers.InputActionTriggered(10)
+assert(select(4, Split()) == otherCount - 1 and Controls.HideButton.text == "LOC_DISO_HIDE_TACKS", "planning one city lost hidden tacks")
+handlers.InputActionTriggered(7)
+assert(select(4, Split()) == otherCount, "planning every city kept the old tacks")
+UI.GetHeadSelectedCity = function() end
 print = realPrint
 
 local output = table.concat(log, "\n")

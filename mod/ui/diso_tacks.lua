@@ -133,11 +133,12 @@ local function NotifyDetailedMapTacks(playerID, removed)
 	LuaEvents.DMT_UpdatePinYields(playerID, districts)
 end
 
+-- Deletes our tacks, or those the optional filter(pin) accepts.
 -- Returns the tacks as they stood: { { x, y, icon, name }, ... }
-local function DeleteOurs(config)
+local function DeleteOurs(config, filter)
 	local ids, tacks = {}, {}
 	for _, pin in pairs(config:GetMapPins() or {}) do
-		if IsOurs(pin) then
+		if IsOurs(pin) and (not filter or filter(pin)) then
 			table.insert(ids, pin:GetID())
 			table.insert(tacks, { x = pin:GetHexX(), y = pin:GetHexY(), icon = pin:GetIconName(), name = pin:GetName() })
 		end
@@ -217,9 +218,34 @@ function DISO_Tacks.Clear(playerID)
 	return #removed + hidden
 end
 
-function DISO_Tacks.Replace(playerID, plan)
+-- Our tacks that serve another city than the given center: { ["x,y"] = { [district index] = plot index } }
+function DISO_Tacks.GetKept(playerID, center)
+	local kept, centers = {}, LoadCenters(playerID)
+	for _, pin in pairs(PlayerConfigurations[playerID]:GetMapPins() or {}) do
+		local entry = IsOurs(pin) and centers[Key(pin:GetHexX(), pin:GetHexY())]
+		local info = entry and GameInfo.Districts[(pin:GetIconName() or ""):sub(#"ICON_" + 1)]
+		local city = entry and Key(entry[1], entry[2])
+		if info and city ~= center then
+			kept[city] = kept[city] or {}
+			kept[city][info.Index] = Map.GetPlot(pin:GetHexX(), pin:GetHexY()):GetIndex()
+		end
+	end
+	return kept
+end
+
+-- center: optional "x,y" of the only city planned. The other cities' tacks stay, except those
+-- whose city is unknown, as from an older version of the mod.
+function DISO_Tacks.Replace(playerID, plan, center)
 	local config, centers = PlayerConfigurations[playerID], {}
-	local removed = DeleteOurs(config)
+	local kept = center and LoadCenters(playerID) or {}
+	local removed = DeleteOurs(config, function(pin)
+		local entry = kept[Key(pin:GetHexX(), pin:GetHexY())]
+		return not entry or Key(entry[1], entry[2]) == center
+	end)
+	for _, pin in pairs(config:GetMapPins() or {}) do
+		local key = Key(pin:GetHexX(), pin:GetHexY())
+		if IsOurs(pin) then centers[key] = kept[key] end
+	end
 
 	for _, entry in ipairs(plan) do
 		local plot = Map.GetPlotByIndex(entry.position)

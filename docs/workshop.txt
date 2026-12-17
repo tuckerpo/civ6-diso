@@ -16,8 +16,9 @@ Districts earn bonus yields from the tiles and districts next to them. This mod 
 [h2]Using it[/h2]
 [list]
 [*][b]Left-click[/b] the Campus button above the minimap, or press [b]Ctrl+D[/b], to place the tacks.
-[*][b]Right-click[/b] the button to set priorities, or to hide or remove the tacks.
+[*][b]Right-click[/b] the button to set priorities, plan the selected city, or hide or remove the tacks.
 [*]Press [b]Ctrl+H[/b] to hide the tacks, or show them again.
+[*]Select a city and press [b]Ctrl+K[/b] to plan it alone. The tacks of your other cities stay where they are.
 [*]Run it again whenever something changes. Old suggestions are replaced, and your own tacks are never moved or removed.
 [*]To keep a suggestion for good, rename its tack so it no longer starts with "DO: ".
 [/list]

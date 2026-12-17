@@ -4,10 +4,12 @@
     <InsertOrIgnore ActionId="DISO_PlanDistricts" Name="LOC_DISO_HOTKEY_NAME" Description="LOC_DISO_HOTKEY_DESCRIPTION" CategoryId="UI" ContextId="World"/>
     <InsertOrIgnore ActionId="DISO_Diagnose" Name="LOC_DISO_DIAGNOSE_NAME" Description="LOC_DISO_DIAGNOSE_DESCRIPTION" CategoryId="UI" ContextId="World"/>
     <InsertOrIgnore ActionId="DISO_ToggleTacks" Name="LOC_DISO_TOGGLE_NAME" Description="LOC_DISO_TOGGLE_DESCRIPTION" CategoryId="UI" ContextId="World"/>
+    <InsertOrIgnore ActionId="DISO_PlanCity" Name="LOC_DISO_PLAN_CITY_NAME" Description="LOC_DISO_PLAN_CITY_DESCRIPTION" CategoryId="UI" ContextId="World"/>
   </InputActions>
   <InputActionDefaultGestures>
     <InsertOrIgnore ActionId="DISO_PlanDistricts" Index="0" GestureType="KBMouse" GestureData="LOC_OPTIONS_KEY_CONTROL+LOC_OPTIONS_KEY_D"/>
     <InsertOrIgnore ActionId="DISO_Diagnose" Index="0" GestureType="KBMouse" GestureData="LOC_OPTIONS_KEY_CONTROL+LOC_OPTIONS_KEY_L"/>
     <InsertOrIgnore ActionId="DISO_ToggleTacks" Index="0" GestureType="KBMouse" GestureData="LOC_OPTIONS_KEY_CONTROL+LOC_OPTIONS_KEY_H"/>
+    <InsertOrIgnore ActionId="DISO_PlanCity" Index="0" GestureType="KBMouse" GestureData="LOC_OPTIONS_KEY_CONTROL+LOC_OPTIONS_KEY_K"/>
   </InputActionDefaultGestures>
 </GameInfo>
