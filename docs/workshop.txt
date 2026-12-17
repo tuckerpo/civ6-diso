@@ -9,14 +9,14 @@ Districts earn bonus yields from the tiles and districts next to them. This mod 
 [*][b]Knows your civilization:[/b] its unique districts, your leader's abilities, and beliefs and buildings that change the bonuses.
 [*][b]Plans ahead.[/b] It includes districts you have not unlocked yet. Place a City Center tack to plan a city you have not founded yet. Its suggestions are labeled with the city, and follow its name once you found it.
 [*][b]Places helpful neighbors too,[/b] such as Aqueducts, Dams, Canals and the Government Plaza.
-[*][b]Follows your priorities,[/b] if you care more about Science than Faith, for example.
+[*][b]Follows your priorities,[/b] if you care more about Science than Faith, for example, and leaves out district types you never build.
 [*][b]Never spoils the map.[/b] It only uses tiles and resources you have discovered.
 [/list]
 
 [h2]Using it[/h2]
 [list]
 [*][b]Left-click[/b] the Campus button above the minimap, or press [b]Ctrl+D[/b], to place the tacks.
-[*][b]Right-click[/b] the button to set priorities, plan the selected city, or hide or remove the tacks.
+[*][b]Right-click[/b] the button to set priorities, turn district types off, plan the selected city, or hide or remove the tacks.
 [*]Press [b]Ctrl+H[/b] to hide the tacks, or show them again.
 [*]Select a city and press [b]Ctrl+K[/b] to plan it alone. The tacks of your other cities stay where they are.
 [*]Run it again whenever something changes. Old suggestions are replaced, and your own tacks are never moved or removed.

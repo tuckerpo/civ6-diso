@@ -10,7 +10,7 @@ include("diso_validator")
 include("diso_settings")
 include("diso_panel")
 
-local VERSION = "1.0.1"
+local VERSION = "1.1.0"
 local PLAN_ACTION = Input.GetActionId("DISO_PlanDistricts")
 local DIAGNOSE_ACTION = Input.GetActionId("DISO_Diagnose")
 local TOGGLE_ACTION = Input.GetActionId("DISO_ToggleTacks")
@@ -60,8 +60,10 @@ local function PlanDistricts(only)
 		return
 	end
 
-	local plan, total = DISO_Planner.Plan(player, view, cities, DISO_Tacks.GetReservedPlots(playerID),
-		DISO_Settings.GetWeights(), focus)
+	local plan, total = DISO_Planner.Plan(player, view, cities, {
+		reserved = DISO_Tacks.GetReservedPlots(playerID), weights = DISO_Settings.GetWeights(),
+		off = DISO_Settings.GetDistrictsOff(), focus = focus,
+	})
 	local planned = Automation.GetTime()
 	DISO_Tacks.Replace(playerID, plan, focus and focus.center)
 	local finished = Automation.GetTime()
@@ -103,6 +105,18 @@ local function PlanSelectedCity()
 	else
 		SetStatus("LOC_DISO_STATUS_SELECT_CITY")
 	end
+end
+
+-- The district types the player could plan, as offered to their first city.
+local function ListDistricts()
+	local player = Players[Game.GetLocalPlayer()]
+	if not player then return {} end
+	for _, city in player:GetCities():Members() do
+		local infos = {}
+		for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do table.insert(infos, district.info) end
+		return infos
+	end
+	return {}
 end
 
 local function ClearTacks()
@@ -194,7 +208,7 @@ end
 DISO_Rules.Initialize()
 DISO_Placement.Initialize()
 DISO_Panel.Initialize(DISO_Rules.GetEarnedYields(),
-	{ change = PlanAll, planCity = PlanSelectedCity, clear = ClearTacks, toggle = ToggleTacks, hidden = AreTacksHidden })
+	{ change = PlanAll, districts = ListDistricts, planCity = PlanSelectedCity, clear = ClearTacks, toggle = ToggleTacks, hidden = AreTacksHidden })
 Controls.PlanButton:RegisterCallback(Mouse.eLClick, PlanAll)
 Controls.PlanButton:RegisterCallback(Mouse.eRClick, DISO_Panel.Toggle)
 Controls.PlanButton:RegisterCallback(Mouse.eMouseEnter, function() UI.PlaySound("Main_Menu_Mouse_Over") end)
