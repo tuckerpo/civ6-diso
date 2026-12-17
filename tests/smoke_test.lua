@@ -173,11 +173,17 @@ RiverManager = { GetRiverForFloodplain = Returns(3), GetFloodplainPlots = Return
 GlobalParameters = { CITY_MIN_RANGE = 1 }
 Automation = { GetTime = os.clock }
 Network = { BroadcastPlayerInfo = function() broadcasts = broadcasts + 1 end }
-local announced = {} -- What a listening mod believes about the tacks.
+-- What a listening mod believes about the tacks. Like Detailed Map Tacks, it sees the
+-- tacks around one as they were registered before the call.
+local announced, seen = {}, {}
 LuaEvents = {
 	DMT_UpdatePinYields = function(_, subjects)
+		local before = {}
+		for key, icon in pairs(announced) do before[key] = icon end
 		for _, subject in ipairs(subjects) do
-			announced[subject.X .. "," .. subject.Y] = subject.Type == "DISTRICT" and "ICON_" .. subject.Key or nil
+			local key = subject.X .. "," .. subject.Y
+			announced[key] = subject.Type == "DISTRICT" and "ICON_" .. subject.Key or nil
+			seen[key] = before
 		end
 	end,
 }
@@ -381,9 +387,11 @@ LuaEvents.DMT_UpdatePinYields = function(...)
 	listener(...)
 end
 PlaceTacks(0, 1, 2)
-assert(calls == 1 and announced["0,0"] == "ICON_DISTRICT_TEST" and announced["2,0"], "new tacks were not announced in one go")
+assert(calls == 2 and announced["0,0"] == "ICON_DISTRICT_TEST" and announced["2,0"], "new tacks were not announced")
+assert(seen["0,0"]["2,0"] and seen["2,0"]["0,0"], "new tacks could not see each other")
 PlaceTacks(1, 3)
-assert(calls == 2 and announced["1,0"] and announced["3,0"] and not announced["0,0"] and not announced["2,0"], "old tacks were not forgotten")
+assert(calls == 4 and announced["1,0"] and announced["3,0"] and not announced["0,0"] and not announced["2,0"], "old tacks were not forgotten")
+assert(seen["1,0"]["3,0"] and not seen["1,0"]["0,0"], "a tack saw a removed one")
 DISO_Tacks.Clear(0)
-assert(calls == 3 and not announced["1,0"] and not announced["3,0"], "cleared tacks were not forgotten")
+assert(calls == 6 and not announced["1,0"] and not announced["3,0"], "cleared tacks were not forgotten")
 print("OK: smoke test passed")

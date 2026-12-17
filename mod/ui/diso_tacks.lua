@@ -35,7 +35,8 @@ function DISO_Tacks.GetCitySites(playerID)
 end
 
 -- The Detailed Map Tacks mod shows yields on tacks but has to be told about changes. Without it nobody listens.
--- One call for all tacks, because it redraws every tack after each call.
+-- It remembers each tile's contents for the length of one call, so the first call registers
+-- every tack and the second, with a fresh memory, lets them all see each other.
 local function NotifyDetailedMapTacks(playerID, removed)
 	local subjects, districts = {}, {}
 	for _, pin in pairs(PlayerConfigurations[playerID]:GetMapPins() or {}) do
@@ -46,10 +47,9 @@ local function NotifyDetailedMapTacks(playerID, removed)
 	end
 
 	for _, spot in ipairs(removed) do table.insert(subjects, { X = spot.x, Y = spot.y, Type = "UNKNOWN" }) end -- Forgets the tack.
-	for _ = 1, 2 do -- The first pass registers the tacks, the second lets them all see each other.
-		for _, subject in ipairs(districts) do table.insert(subjects, subject) end
-	end
+	for _, subject in ipairs(districts) do table.insert(subjects, subject) end
 	LuaEvents.DMT_UpdatePinYields(playerID, subjects)
+	LuaEvents.DMT_UpdatePinYields(playerID, districts)
 end
 
 -- Returns where the tacks stood.
