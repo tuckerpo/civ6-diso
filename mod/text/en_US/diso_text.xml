@@ -71,7 +71,7 @@
       <Text>Skipped {1_Tack}: it must be at least {3_Tiles} tiles from {2_City}.</Text>
     </Row>
     <Row Tag="LOC_DISO_PLANNED_CITY">
-      <Text>Planned city</Text>
+      <Text>Planned city {1_Number}</Text>
     </Row>
     <Row Tag="LOC_DISO_STATUS_PLANNED">
       <Text>Last run: {1_Count} tacks placed, {2_Total} total adjacency.</Text>

@@ -296,13 +296,13 @@ assert(remaining == 0 and kept == 1, "clearing removed the wrong tacks")
 -- City Center tacks are planned like founded cities, unless they are on a mountain or too close to another one.
 for id, spot in ipairs({ { 1, 6 }, { 1, 7 }, { 4, 5 } }) do
 	local pin = Pin(100 + id, spot[1], spot[2])
-	pin.icon = "ICON_DISTRICT_CITY_CENTER"
+	pin.icon, pin.name = "ICON_DISTRICT_CITY_CENTER", id == 3 and "Bastion" or ""
 	pins[100 + id] = pin
 end
 clicks[Mouse.eLClick]()
 assert(log[#log] and table.concat(log, "\n"):find("2 cities, 2 skipped sites", 1, true), "city tacks were not planned")
-assert(table.concat(log, "\n"):find("LOC_DISO_PLANNED_CITY LAVRA", 1, true), "planned city got no districts")
-assert(Describe():find("DO: LOC_DISO_PLANNED_CITY", 1, true), "a planned city's tack does not name it")
+assert(table.concat(log, "\n"):find("LOC_DISO_PLANNED_CITY 1 LAVRA", 1, true), "planned city got no districts")
+assert(Describe():find("DO: LOC_DISO_PLANNED_CITY 1", 1, true), "a planned city's tack does not name it")
 assert(pins[101] and pins[102] and pins[103], "city tacks were removed")
 local expected = {}
 for _, pin in pairs(pins) do expected[pin:GetHexX() .. "," .. pin:GetHexY()] = pin.icon end
@@ -310,8 +310,8 @@ for spot, icon in pairs(expected) do
 	assert(announced[spot] == (icon:find("^ICON_DISTRICT_") and icon or nil), "other mods were not told about a tack")
 end
 for spot in pairs(announced) do assert(expected[spot], "other mods still see a removed tack") end
-assert(table.concat(log, "\n"):find("SKIPPED LOC_DISO_PLANNED_CITY at (1,7): LOC_DISO_SKIPPED_TOO_CLOSE LOC_DISO_PLANNED_CITY", 1, true), "the skipped tack was not explained")
-assert(table.concat(log, "\n"):find("SKIPPED LOC_DISO_PLANNED_CITY at (4,5): LOC_DISO_SKIPPED_TERRAIN", 1, true), "the skipped tack was not explained")
+assert(table.concat(log, "\n"):find("SKIPPED LOC_DISO_PLANNED_CITY 2 at (1,7): LOC_DISO_SKIPPED_TOO_CLOSE LOC_DISO_PLANNED_CITY 1", 1, true), "the skipped tack was not explained")
+assert(table.concat(log, "\n"):find("SKIPPED Bastion at (4,5): LOC_DISO_SKIPPED_TERRAIN", 1, true), "the skipped tack was not explained")
 assert(tooltip:find("LOC_DISO_SKIPPED_TOO_CLOSE", 1, true), "the tooltip hides the skipped tack")
 handlers.InputActionTriggered(8)
 assert(tooltip:find("LOC_DISO_SKIPPED_TOO_CLOSE", 1, true) and tooltip:find("LOC_DISO_STATUS_DIAGNOSED", 1, true), "diagnostics hid the skipped tack")

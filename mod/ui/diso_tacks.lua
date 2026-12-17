@@ -21,16 +21,25 @@ function DISO_Tacks.GetReservedPlots(playerID)
 end
 
 -- Spots the player marked with a City Center tack: { { plot, name }, ... }
+-- A tack keeps its own name; unnamed ones are numbered in map order.
 function DISO_Tacks.GetCitySites(playerID)
 	local sites = {}
 	for _, pin in pairs(PlayerConfigurations[playerID]:GetMapPins() or {}) do
 		local plot = not IsOurs(pin) and pin:GetIconName() == CITY_ICON and Map.GetPlot(pin:GetHexX(), pin:GetHexY())
 		if plot then
 			local name = pin:GetName()
-			table.insert(sites, { plot = plot, name = name and name ~= "" and name or "LOC_DISO_PLANNED_CITY" })
+			table.insert(sites, { plot = plot, name = name ~= "" and name or nil })
 		end
 	end
 	table.sort(sites, function(a, b) return a.plot:GetIndex() < b.plot:GetIndex() end)
+
+	local unnamed = 0
+	for _, site in ipairs(sites) do
+		if not site.name then
+			unnamed = unnamed + 1
+			site.name = Locale.Lookup("LOC_DISO_PLANNED_CITY", unnamed)
+		end
+	end
 	return sites
 end
 
