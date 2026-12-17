@@ -27,7 +27,7 @@ Run them from PowerShell, for example:
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\deploy.ps1
 ```
 
-`deploy.ps1` deletes anything in the deployed `DistrictOptimizer` folder that is not in `mod`. Unsubscribe from the Workshop version before testing a deployed copy: both share a mod ID, and the game may load the Workshop files instead. `audit.ps1` reads a database the game writes at launch, so start a Gathering Storm game once first.
+`deploy.ps1` deletes anything in the deployed `DistrictOptimizer` folder that is not in `mod`. Unsubscribe from the Workshop version before testing a deployed copy: both share a mod ID, and the game may load the Workshop files instead. `audit.ps1` reads a database the game rebuilds for each game it loads, so load a Gathering Storm game without other mods just before running it.
 
 ## Architecture
 
@@ -51,7 +51,7 @@ The pure modules must not touch the game's API, which keeps them testable outsid
 
 ## Working with other mods
 
-**Detailed Map Tacks** keeps its own list of tacks and has to be told about changes. `diso_tacks` sends it one `LuaEvents.DMT_UpdatePinYields` call per run. Do not send one event per tack: it redraws every tack after each call, which took about 5 seconds for 60 tacks. Without that mod, nobody listens to the event.
+**Detailed Map Tacks** keeps its own list of tacks and has to be told about changes. `diso_tacks` sends it two `LuaEvents.DMT_UpdatePinYields` calls per run. It remembers tile contents for the length of a call, so the first registers every tack and the second lets them see each other. Do not send one event per tack: it redraws every tack after each call, which took about 5 seconds for 60 tacks. Without that mod, nobody listens to the event.
 
 The button lives in the minimap panel's `OptionsStack`. If another mod removes that control, only the hotkeys work.
 
