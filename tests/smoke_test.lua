@@ -320,6 +320,24 @@ assert(tooltip:find("LOC_DISO_SKIPPED_TOO_CLOSE", 1, true) and tooltip:find("LOC
 assert(pins[101].name == "LOC_DISO_PLANNED_CITY 1" and pins[102].name == "LOC_DISO_PLANNED_CITY 2" and pins[103].name == "Bastion",
 	"City Center tacks were not numbered")
 
+-- Once founded, or renamed, a city's tacks carry its real name without planning again.
+local founded = { GetOwner = Returns(0), GetName = Returns("Novgorod") }
+local cityInPlot = Cities.GetCityInPlot
+Cities.GetCityInPlot = function(x, y) return x == 1 and y == 6 and founded or cityInPlot(x, y) end
+handlers.CityAddedToMap(1, 5, 1, 6)
+assert(Describe():find("DO: LOC_DISO_PLANNED_CITY 1", 1, true), "another player's city renamed our tacks")
+handlers.CityAddedToMap(0, 5, 1, 6)
+assert(Describe():find("DO: Novgorod", 1, true) and not Describe():find("PLANNED_CITY 1", 1, true), "tacks kept the planned name")
+assert(Describe():find("DO: City", 1, true), "founding renamed another city's tacks")
+founded.GetName = Returns("Kiev")
+handlers.CityNameChanged(0, 5)
+assert(Describe():find("DO: Kiev", 1, true) and not Describe():find("Novgorod", 1, true), "tacks kept the old name")
+include("diso_tacks") -- A loaded game starts with nothing in memory.
+founded.GetName = Returns("Moscow")
+handlers.CityNameChanged(0, 5)
+assert(Describe():find("DO: Moscow", 1, true), "tacks forgot their city after loading")
+Cities.GetCityInPlot = cityInPlot
+
 local extra = Pin(104, 7, 1)
 extra.icon, extra.name = "ICON_DISTRICT_CITY_CENTER", ""
 pins[104] = extra

@@ -124,9 +124,16 @@ local function OnInit(isReload)
 	if isReload then OnLoadGameViewStateDone() end
 end
 
+-- Founding or renaming a city renames its tacks.
+local function OnCityChanged(playerID)
+	if playerID == Game.GetLocalPlayer() then DISO_Tacks.Relabel(playerID) end
+end
+
 local function OnShutdown()
 	Events.LoadGameViewStateDone.Remove(OnLoadGameViewStateDone)
 	Events.InputActionTriggered.Remove(OnInputActionTriggered)
+	Events.CityAddedToMap.Remove(OnCityChanged)
+	Events.CityNameChanged.Remove(OnCityChanged)
 	MoveButton(false)
 end
 
@@ -138,5 +145,7 @@ Controls.PlanButton:RegisterCallback(Mouse.eRClick, DISO_Panel.Toggle)
 Controls.PlanButton:RegisterCallback(Mouse.eMouseEnter, function() UI.PlaySound("Main_Menu_Mouse_Over") end)
 Events.LoadGameViewStateDone.Add(OnLoadGameViewStateDone)
 Events.InputActionTriggered.Add(OnInputActionTriggered)
+Events.CityAddedToMap.Add(OnCityChanged)
+Events.CityNameChanged.Add(OnCityChanged)
 ContextPtr:SetInitHandler(OnInit)
 ContextPtr:SetShutdown(OnShutdown)
