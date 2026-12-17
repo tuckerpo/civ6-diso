@@ -410,6 +410,21 @@ for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
 	assert(#district.copies == (district.info.DistrictType == "LAVRA" and 1 or 0), "wrong yield copies for " .. district.info.DistrictType)
 end
 
+-- An Aqueduct needs fresh water other than a river running between it and its City Center.
+-- (5,4) borders the city at (4,4) on its west edge, which always has a river here.
+local function AqueductFits(eastRiver, mountain)
+	local plot = setmetatable({ GetResourceType = Returns(-1), IsWOfRiver = Returns(eastRiver) }, { __index = plots[4 * SIZE + 5] })
+	local tile = { terrain = 0, feature = -1, river = true, water = false }
+	local neighbors = { { district = GameInfo.Districts.DISTRICT_CITY_CENTER.Index, feature = -1, water = false },
+		{ feature = -1, water = false, mountain = mountain } }
+	local view = { GetTile = function() return tile end, GetNeighborTiles = function() return neighbors, 0 end }
+	local aqueduct = { info = { DistrictType = "AQUEDUCT", Coast = false, Aqueduct = true }, limits = { extraFeatures = {} } }
+	return DISO_Placement.CanPlace(view, aqueduct, plot, city)
+end
+assert(not AqueductFits(false, false), "an Aqueduct took its water from the river beside its City Center")
+assert(AqueductFits(true, false), "an Aqueduct ignored a river on another edge")
+assert(AqueductFits(false, true), "an Aqueduct ignored a mountain")
+
 local wonder = setmetatable({ GetDistrictType = Returns(GameInfo.Districts.DISTRICT_WONDER.Index) }, { __index = plots[0] })
 local wonderTile = DISO_Map.CreateView(player):GetTile(wonder)
 assert(wonderTile.occupied and not wonderTile.anyDistrict, "a wonder must block its tile without counting as a district")

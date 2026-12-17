@@ -66,10 +66,26 @@ local function LogDistricts(city, view)
 	end
 end
 
+local DIRECTIONS = { [0] = "NE", "E", "SE", "SW", "W", "NW" }
+local m_cityCenter = GameInfo.Districts["DISTRICT_CITY_CENTER"].Index
+
+-- Rivers by edge, and where the city centers are, for rules that depend on direction.
+local function DescribeSides(view, plot)
+	local rivers, centers = {}, {}
+	for _, direction in ipairs(DISO_Map.GetRiverEdges(plot)) do table.insert(rivers, DIRECTIONS[direction]) end
+	for direction = 0, 5 do
+		local neighbor = Map.GetAdjacentPlot(plot:GetX(), plot:GetY(), direction)
+		if neighbor and view:GetTile(neighbor).district == m_cityCenter then table.insert(centers, DIRECTIONS[direction]) end
+	end
+	local function List(names) return #names > 0 and table.concat(names, " ") or "none" end
+	return string.format("rivers %s, city center %s", List(rivers), List(centers))
+end
+
 local function DescribeSurroundings(view, plot)
 	local tiles = {}
 	for _, neighbor in ipairs((view:GetNeighborTiles(plot))) do table.insert(tiles, DescribeTile(neighbor)) end
-	return string.format("(%d,%d) %s, next to %s", plot:GetX(), plot:GetY(), DescribeTile(view:GetTile(plot)), table.concat(tiles, " "))
+	return string.format("(%d,%d) %s, %s, next to %s", plot:GetX(), plot:GetY(), DescribeTile(view:GetTile(plot)),
+		DescribeSides(view, plot), table.concat(tiles, " "))
 end
 
 local function LogExamples(label, plots, view)

@@ -19,22 +19,22 @@ local RING = {
 	DirectionTypes.DIRECTION_SOUTHWEST, DirectionTypes.DIRECTION_WEST, DirectionTypes.DIRECTION_NORTHWEST,
 }
 
--- Rivers are stored on one of the two plots they separate.
-local function CountRiverEdges(plot)
-	if not (plot.IsWOfRiver and plot.IsNWOfRiver and plot.IsNEOfRiver) then return 0 end
+-- The directions of the plot's edges that a river runs along.
+-- Rivers are stored on one of the two plots they separate: west of a river means it runs along the east edge.
+function DISO_Map.GetRiverEdges(plot)
+	local edges = {}
+	if not (plot.IsWOfRiver and plot.IsNWOfRiver and plot.IsNEOfRiver) then return edges end
 
+	local D = DirectionTypes
 	local function Neighbor(direction) return Map.GetAdjacentPlot(plot:GetX(), plot:GetY(), direction) end
-	local west, northwest = Neighbor(DirectionTypes.DIRECTION_WEST), Neighbor(DirectionTypes.DIRECTION_NORTHWEST)
-	local northeast = Neighbor(DirectionTypes.DIRECTION_NORTHEAST)
-
-	local count = 0
-	if plot:IsWOfRiver() then count = count + 1 end
-	if plot:IsNWOfRiver() then count = count + 1 end
-	if plot:IsNEOfRiver() then count = count + 1 end
-	if west and west:IsWOfRiver() then count = count + 1 end
-	if northwest and northwest:IsNWOfRiver() then count = count + 1 end
-	if northeast and northeast:IsNEOfRiver() then count = count + 1 end
-	return count
+	local west, northwest, northeast = Neighbor(D.DIRECTION_WEST), Neighbor(D.DIRECTION_NORTHWEST), Neighbor(D.DIRECTION_NORTHEAST)
+	if northeast and northeast:IsNEOfRiver() then table.insert(edges, D.DIRECTION_NORTHEAST) end
+	if plot:IsWOfRiver() then table.insert(edges, D.DIRECTION_EAST) end
+	if plot:IsNWOfRiver() then table.insert(edges, D.DIRECTION_SOUTHEAST) end
+	if plot:IsNEOfRiver() then table.insert(edges, D.DIRECTION_SOUTHWEST) end
+	if west and west:IsWOfRiver() then table.insert(edges, D.DIRECTION_WEST) end
+	if northwest and northwest:IsNWOfRiver() then table.insert(edges, D.DIRECTION_NORTHWEST) end
+	return edges
 end
 
 local function ReadTile(plot, playerID, resources)
@@ -54,7 +54,7 @@ local function ReadTile(plot, playerID, resources)
 		wonder        = plot:GetWonderType() >= 0 and plot:IsWonderComplete(),
 		naturalWonder = plot:IsNaturalWonder(),
 		river         = plot:IsRiver(),
-		riverEdges    = plot:IsRiver() and CountRiverEdges(plot) or 0,
+		riverEdges    = plot:IsRiver() and #DISO_Map.GetRiverEdges(plot) or 0,
 		water         = plot:IsWater(),
 		lake          = plot:IsLake(),
 		mountain      = plot:IsMountain(),

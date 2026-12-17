@@ -81,7 +81,17 @@ function DISO_Placement.IsOnePerRiver(info)
 	return extra ~= nil and extra.OnePerRiver
 end
 
-local function SuitsDistrict(district, tile, neighbors)
+-- A river running between an Aqueduct and its City Center does not supply it.
+local function HasAqueductRiver(plot, city)
+	for _, direction in ipairs(DISO_Map.GetRiverEdges(plot)) do
+		local across = Map.GetAdjacentPlot(plot:GetX(), plot:GetY(), direction)
+		if not (across and across:GetX() == city:GetX() and across:GetY() == city:GetY()) then return true end
+	end
+	return false
+end
+
+-- river: the tile has a river that can supply it.
+local function SuitsDistrict(district, tile, neighbors, river)
 	local info, limits = district.info, district.limits
 	local terrains, features = m_validTerrains[info.DistrictType], m_requiredFeatures[info.DistrictType]
 	if terrains and not terrains[tile.terrain] then return false end
@@ -89,7 +99,7 @@ local function SuitsDistrict(district, tile, neighbors)
 	if limits.features and not limits.features[tile.feature] then return false end
 	if info.Coast ~= tile.water or (info.Coast and tile.terrain ~= m_coast) then return false end
 
-	local touchesLand, touchesCity, hasSource = false, false, tile.river
+	local touchesLand, touchesCity, hasSource = false, false, river
 	for _, neighbor in ipairs(neighbors) do
 		touchesLand = touchesLand or not neighbor.water
 		touchesCity = touchesCity or neighbor.district == m_cityCenter
@@ -103,7 +113,8 @@ end
 -- district: an entry of DISO_Rules.GetDistricts
 function DISO_Placement.CanPlace(view, district, plot, city)
 	local tile = view:GetTile(plot)
+	local river = tile.river and (not district.info.Aqueduct or HasAqueductRiver(plot, city))
 	return IsTileAvailable(district, plot, tile, city)
-		and SuitsDistrict(district, tile, (view:GetNeighborTiles(plot)))
+		and SuitsDistrict(district, tile, (view:GetNeighborTiles(plot)), river)
 		and SuitsExpansion(district.info, view, plot, tile)
 end
