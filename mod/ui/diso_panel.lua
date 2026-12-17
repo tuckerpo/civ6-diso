@@ -31,8 +31,8 @@ function DISO_Panel.Toggle()
 end
 
 -- yields: set of yield indices to offer
--- actions: change runs after every change, clear removes the tacks, toggle hides or shows them,
--- and hidden tells whether they are hidden.
+-- actions: change runs after every change, planCity plans the selected city alone, clear removes the tacks,
+-- toggle hides or shows them, and hidden tells whether they are hidden.
 function DISO_Panel.Initialize(yields, actions)
 	m_actions = actions
 	for yield in GameInfo.Yields() do
@@ -44,6 +44,7 @@ function DISO_Panel.Initialize(yields, actions)
 		DISO_Panel.Refresh()
 		m_actions.change()
 	end)
+	Controls.PlanCityButton:RegisterCallback(Mouse.eLClick, actions.planCity)
 	Controls.HideButton:RegisterCallback(Mouse.eLClick, actions.toggle)
 	Controls.ClearButton:RegisterCallback(Mouse.eLClick, actions.clear)
 	Controls.PriorityStack:CalculateSize()

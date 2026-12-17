@@ -22,6 +22,12 @@
     <Row Tag="LOC_DISO_DIAGNOSE_DESCRIPTION">
       <Text>Optimizes your districts and writes a detailed comparison with the game to Lua.log, for bug reports.</Text>
     </Row>
+    <Row Tag="LOC_DISO_PLAN_CITY_NAME">
+      <Text>Optimize Districts of Selected City</Text>
+    </Row>
+    <Row Tag="LOC_DISO_PLAN_CITY_DESCRIPTION">
+      <Text>Places map tacks for the selected city only, keeping the tacks of your other cities.</Text>
+    </Row>
     <Row Tag="LOC_DISO_TOGGLE_NAME">
       <Text>Hide or Show District Tacks</Text>
     </Row>
@@ -82,8 +88,17 @@
     <Row Tag="LOC_DISO_STATUS_PLANNED">
       <Text>Last run: {1_Count} tacks placed, {2_Total} total adjacency.</Text>
     </Row>
+    <Row Tag="LOC_DISO_STATUS_PLANNED_CITY">
+      <Text>Last run: {1_City}, {2_Count} tacks placed, {3_Total} total adjacency.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_STATUS_SELECT_CITY">
+      <Text>Select one of your cities first.</Text>
+    </Row>
     <Row Tag="LOC_DISO_STATUS_CLEARED">
       <Text>Tacks removed.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_PLAN_CITY">
+      <Text>Plan selected city</Text>
     </Row>
     <Row Tag="LOC_DISO_HIDE_TACKS">
       <Text>Hide tacks</Text>

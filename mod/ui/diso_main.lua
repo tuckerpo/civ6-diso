@@ -14,6 +14,7 @@ local VERSION = "1.0.1"
 local PLAN_ACTION = Input.GetActionId("DISO_PlanDistricts")
 local DIAGNOSE_ACTION = Input.GetActionId("DISO_Diagnose")
 local TOGGLE_ACTION = Input.GetActionId("DISO_ToggleTacks")
+local PLAN_CITY_ACTION = Input.GetActionId("DISO_PlanCity")
 
 local m_status = {}
 
@@ -37,10 +38,18 @@ local function ReportSkipped(skipped)
 	end
 end
 
-local function PlanDistricts()
+-- only: a city to plan alone, keeping the tacks of the others.
+local function PlanDistricts(only)
 	local playerID = Game.GetLocalPlayer()
 	local player = Players[playerID]
 	if not player then return end
+
+	local focus
+	if only then
+		if DISO_Tacks.AreHidden(playerID) then DISO_Tacks.SetHidden(playerID, false) end
+		local center = only:GetX() .. "," .. only:GetY()
+		focus = { center = center, kept = DISO_Tacks.GetKept(playerID, center) }
+	end
 
 	local started = Automation.GetTime()
 	local view = DISO_Map.CreateView(player)
@@ -52,16 +61,20 @@ local function PlanDistricts()
 	end
 
 	local plan, total = DISO_Planner.Plan(player, view, cities, DISO_Tacks.GetReservedPlots(playerID),
-		DISO_Settings.GetWeights())
+		DISO_Settings.GetWeights(), focus)
 	local planned = Automation.GetTime()
-	DISO_Tacks.Replace(playerID, plan)
+	DISO_Tacks.Replace(playerID, plan, focus and focus.center)
 	local finished = Automation.GetTime()
 	UI.PlaySound("Map_Pin_Add")
-	SetStatus("LOC_DISO_STATUS_PLANNED", #plan, total)
+	if only then
+		SetStatus("LOC_DISO_STATUS_PLANNED_CITY", Locale.Lookup(only:GetName()), #plan, total)
+	else
+		SetStatus("LOC_DISO_STATUS_PLANNED", #plan, total)
+	end
 	DISO_Panel.Refresh()
 
-	print(string.format("PLAN turn %d: %d cities, %d skipped sites, %d tacks, total %+d",
-		Game.GetCurrentGameTurn(), #cities, #skipped, #plan, total))
+	print(string.format("PLAN turn %d%s: %d cities, %d skipped sites, %d tacks, total %+d", Game.GetCurrentGameTurn(),
+		only and " for " .. Locale.Lookup(only:GetName()) or "", #cities, #skipped, #plan, total))
 	ReportSkipped(skipped)
 	print(string.format("    planned in %.2fs, tacks placed in %.2fs", planned - started, finished - planned))
 	print("    priorities " .. DISO_Settings.Describe())
@@ -79,6 +92,17 @@ local function Diagnose()
 
 	DISO_Validator.Run(player, DISO_Map.CreateView(player)) -- Without planned cities, as the engine sees it.
 	AddStatus("LOC_DISO_STATUS_DIAGNOSED")
+end
+
+local function PlanAll() PlanDistricts() end
+
+local function PlanSelectedCity()
+	local city = UI.GetHeadSelectedCity()
+	if city and city:GetOwner() == Game.GetLocalPlayer() then
+		PlanDistricts(city)
+	else
+		SetStatus("LOC_DISO_STATUS_SELECT_CITY")
+	end
 end
 
 local function ClearTacks()
@@ -108,7 +132,9 @@ end
 
 local function OnInputActionTriggered(actionID)
 	if actionID == PLAN_ACTION then
-		PlanDistricts()
+		PlanAll()
+	elseif actionID == PLAN_CITY_ACTION then
+		PlanSelectedCity()
 	elseif actionID == DIAGNOSE_ACTION then
 		Diagnose()
 	elseif actionID == TOGGLE_ACTION then
@@ -168,8 +194,8 @@ end
 DISO_Rules.Initialize()
 DISO_Placement.Initialize()
 DISO_Panel.Initialize(DISO_Rules.GetEarnedYields(),
-	{ change = PlanDistricts, clear = ClearTacks, toggle = ToggleTacks, hidden = AreTacksHidden })
-Controls.PlanButton:RegisterCallback(Mouse.eLClick, PlanDistricts)
+	{ change = PlanAll, planCity = PlanSelectedCity, clear = ClearTacks, toggle = ToggleTacks, hidden = AreTacksHidden })
+Controls.PlanButton:RegisterCallback(Mouse.eLClick, PlanAll)
 Controls.PlanButton:RegisterCallback(Mouse.eRClick, DISO_Panel.Toggle)
 Controls.PlanButton:RegisterCallback(Mouse.eMouseEnter, function() UI.PlaySound("Main_Menu_Mouse_Over") end)
 Events.LoadGameViewStateDone.Add(OnLoadGameViewStateDone)
