@@ -12,7 +12,7 @@ It plans all your cities **together**, so neighboring cities help each other ins
 - **Knows your civilization:** its unique districts, your leader's abilities, and beliefs and buildings that change the bonuses.
 - **Plans ahead.** It includes districts you have not unlocked yet, and even cities you have not founded yet.
 - **Places helpful neighbors too,** such as Aqueducts, Dams, Canals and the Government Plaza, where they boost the districts around them.
-- **Follows your priorities,** if you care more about Science than Faith, for example.
+- **Follows your priorities,** if you care more about Science than Faith, for example, and leaves out district types you never build.
 - **Never spoils the map.** It only uses tiles and resources you have discovered.
 
 ## Installing
@@ -43,7 +43,7 @@ The mod adds a button with a Campus icon to the row of buttons above the minimap
 | Do this | To |
 | --- | --- |
 | Left-click the button, or press **Ctrl+D** | Mark the best spots with map tacks |
-| Right-click the button | Set your priorities, plan the selected city, or hide or remove the tacks |
+| Right-click the button | Set your priorities, turn district types off, plan the selected city, or hide or remove the tacks |
 | Press **Ctrl+H** | Hide the tacks, or show them again |
 | Select a city and press **Ctrl+K** | Plan that city alone, keeping the tacks of your other cities |
 
@@ -74,6 +74,8 @@ If no city can be founded on a spot, it is skipped. Point at the button to see w
 ### Setting priorities
 
 Mountains help both Campuses and Holy Sites, so which should get the best spot? Right-click the button and set each yield to **Ignore**, **Low**, **Normal** or **High**. The tacks update right away, and each saved game remembers its own choices.
+
+Below the yields is an icon for each district type you can plan. Click one to leave that type out, for example if you never build Neighborhoods or Dams. Districts you have already built still count as neighbors. **Reset** brings back the default priorities and every district type.
 
 ## Using it with other mods
 
