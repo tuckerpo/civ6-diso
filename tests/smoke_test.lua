@@ -187,7 +187,7 @@ LuaEvents = {
 		end
 	end,
 }
-Cities = { GetPlotPurchaseCity = function() end, GetCityInPlot = function() return city end }
+Cities = { GetPlotPurchaseCity = function() end, GetCityInPlot = function(x, y) return x == 4 and y == 4 and city or nil end }
 UI = { PlaySound = function() end }
 Input = { GetActionId = function(name) return name == "DISO_Diagnose" and 8 or 7 end }
 Mouse = { eLClick = 1, eRClick = 2, eMouseEnter = 3 }
@@ -315,6 +315,17 @@ assert(table.concat(log, "\n"):find("SKIPPED Bastion at (4,5): LOC_DISO_SKIPPED_
 assert(tooltip:find("LOC_DISO_SKIPPED_TOO_CLOSE", 1, true), "the tooltip hides the skipped tack")
 handlers.InputActionTriggered(8)
 assert(tooltip:find("LOC_DISO_SKIPPED_TOO_CLOSE", 1, true) and tooltip:find("LOC_DISO_STATUS_DIAGNOSED", 1, true), "diagnostics hid the skipped tack")
+
+-- Unnamed City Center tacks get a number that sticks, and a new one takes the next free number.
+assert(pins[101].name == "LOC_DISO_PLANNED_CITY 1" and pins[102].name == "LOC_DISO_PLANNED_CITY 2" and pins[103].name == "Bastion",
+	"City Center tacks were not numbered")
+
+local extra = Pin(104, 7, 1)
+extra.icon, extra.name = "ICON_DISTRICT_CITY_CENTER", ""
+pins[104] = extra
+clicks[Mouse.eLClick]()
+assert(pins[101].name == "LOC_DISO_PLANNED_CITY 1" and pins[102].name == "LOC_DISO_PLANNED_CITY 2" and extra.name == "LOC_DISO_PLANNED_CITY 3",
+	"City Center tack numbers were repeated or changed")
 print = realPrint
 
 local output = table.concat(log, "\n")
