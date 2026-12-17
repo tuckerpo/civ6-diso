@@ -99,10 +99,7 @@ local function ToggleTacks()
 	if not Players[playerID] then return end
 
 	local hide = not DISO_Tacks.AreHidden(playerID)
-	local changed = DISO_Tacks.SetHidden(playerID, hide)
-	if changed == nil then
-		SetStatus("LOC_DISO_STATUS_CANNOT_HIDE")
-	elseif changed > 0 then
+	if DISO_Tacks.SetHidden(playerID, hide) > 0 then
 		UI.PlaySound(hide and "Map_Pin_Remove" or "Map_Pin_Add")
 		SetStatus(hide and "LOC_DISO_STATUS_HIDDEN" or "LOC_DISO_STATUS_SHOWN")
 	end

@@ -145,8 +145,7 @@ local player = {
 		FindID = function(_, id) return newCities[id] end }),
 }
 Players = { [0] = player }
-local pins, broadcasts, stubborn = {}, 0, false
-ChatTargetTypes = { NO_CHATTARGET = -3 }
+local pins, broadcasts = {}, 0
 local function Pin(id, x, y)
 	local pin = { name = "" }
 	function pin:GetID() return id end
@@ -157,7 +156,6 @@ local function Pin(id, x, y)
 	function pin:GetIconName() return self.icon end
 	function pin:SetIconName(icon) self.icon = icon end
 	function pin:SetVisibility(visibility) self.visibility = visibility end
-	function pin:IsVisible(playerID) return stubborn or self.visibility == playerID end
 	return pin
 end
 local nextPin = 0
@@ -290,35 +288,47 @@ assert(rows[1].Level.text == "LOC_DISO_PRIORITY_IGNORE" and not Describe():find(
 Controls.ResetButton.clicks[Mouse.eLClick]()
 assert(rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL" and Describe():find("ICON_CAMPUS", 1, true), "reset failed")
 
--- Hiding keeps the tacks where they are, seen by nobody, and leaves the player's own alone.
-local function CountShown()
-	local shown, hidden = 0, 0
-	for _, pin in pairs(pins) do
-		if pin ~= mine then
-			if pin:IsVisible(0) then shown = shown + 1 else hidden = hidden + 1 end
-		end
-	end
-	return shown, hidden
+-- Hiding takes our tacks off the map and keeps them with the game; showing puts them back as they were.
+local layout, count = Describe()
+local spot
+for _, pin in pairs(pins) do
+	if pin.name:sub(1, 4) == "DO: " then spot = pin break end
 end
-local layout = Describe()
+local sx, sy = spot:GetHexX(), spot:GetHexY()
 assert(Controls.HideButton.text == "LOC_DISO_HIDE_TACKS", "the hide button is mislabeled")
+local told, listen = {}, LuaEvents.DMT_UpdatePinYields
+LuaEvents.DMT_UpdatePinYields = function(id, subjects)
+	for _, subject in ipairs(subjects) do told[subject.X .. "," .. subject.Y] = subject.Type end
+	listen(id, subjects)
+end
 handlers.InputActionTriggered(9)
-local shown, hidden = CountShown()
-assert(shown == 0 and hidden > 0 and mine:IsVisible(0), "hiding missed a tack or hid the player's")
-assert(Describe() == layout and Controls.HideButton.text == "LOC_DISO_SHOW_TACKS", "hiding moved tacks or kept the label")
-assert(tooltip:find("LOC_DISO_STATUS_HIDDEN", 1, true), "hiding was not reported")
+local _, left, own = Describe()
+assert(left == 0 and own == 1 and mine.name == "My spot", "hiding missed a tack or touched the player's")
+assert(told[sx .. "," .. sy] == "UNKNOWN", "other mods were not told a tack was hidden")
+LuaEvents.DMT_UpdatePinYields = listen
+assert(Controls.HideButton.text == "LOC_DISO_SHOW_TACKS" and tooltip:find("LOC_DISO_STATUS_HIDDEN", 1, true), "hiding was not shown")
+include("diso_tacks") -- A loaded game starts with nothing in memory.
 Controls.HideButton.clicks[Mouse.eLClick]()
-shown, hidden = CountShown()
-assert(hidden == 0 and Describe() == layout and Controls.HideButton.text == "LOC_DISO_HIDE_TACKS", "showing failed")
+assert(Describe() == layout, "showing did not bring the same tacks back")
+assert(Controls.HideButton.text == "LOC_DISO_HIDE_TACKS" and tooltip:find("LOC_DISO_STATUS_SHOWN", 1, true), "showing was not shown")
+
+-- A tack the player placed meanwhile keeps its spot.
+handlers.InputActionTriggered(9)
+local theirs = PlayerConfigurations[0]:GetMapPin(sx, sy)
+theirs.name = "Mine too"
+handlers.InputActionTriggered(9)
+local _, back = Describe()
+assert(back == count - 1 and theirs.name == "Mine too", "showing replaced a player's tack")
+PlayerConfigurations[0]:DeleteMapPin(theirs:GetID())
+
+-- Planning while hidden shows the new plan and forgets the old one.
 handlers.InputActionTriggered(9)
 clicks[Mouse.eLClick]()
-shown, hidden = CountShown()
-assert(hidden == 0 and Controls.HideButton.text == "LOC_DISO_HIDE_TACKS", "planning left tacks hidden")
-stubborn = true
+local _, planned = Describe()
+assert(planned > 0 and Controls.HideButton.text == "LOC_DISO_HIDE_TACKS", "planning left tacks hidden")
 handlers.InputActionTriggered(9)
-stubborn = false
-shown, hidden = CountShown()
-assert(hidden == 0 and tooltip:find("LOC_DISO_STATUS_CANNOT_HIDE", 1, true), "a refused hide was not undone and reported")
+handlers.InputActionTriggered(9)
+assert(select(2, Describe()) == planned, "old hidden tacks came back after planning")
 
 Controls.ClearButton.clicks[Mouse.eLClick]()
 Controls.CloseButton.clicks[Mouse.eLClick]()

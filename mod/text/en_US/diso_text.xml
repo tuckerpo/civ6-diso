@@ -26,7 +26,7 @@
       <Text>Hide or Show District Tacks</Text>
     </Row>
     <Row Tag="LOC_DISO_TOGGLE_DESCRIPTION">
-      <Text>Hides the suggested map tacks without removing them, or shows them again.</Text>
+      <Text>Hides the suggested map tacks, or brings them back as they were.</Text>
     </Row>
     <Row Tag="LOC_DISO_STATUS_DIAGNOSED">
       <Text>Diagnostics written to Lua.log.</Text>
@@ -96,9 +96,6 @@
     </Row>
     <Row Tag="LOC_DISO_STATUS_SHOWN">
       <Text>Tacks shown.</Text>
-    </Row>
-    <Row Tag="LOC_DISO_STATUS_CANNOT_HIDE">
-      <Text>The game did not hide the tacks. Remove them instead.</Text>
     </Row>
   </EnglishText>
 </GameData>

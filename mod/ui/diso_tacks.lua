@@ -133,54 +133,88 @@ local function NotifyDetailedMapTacks(playerID, removed)
 	LuaEvents.DMT_UpdatePinYields(playerID, districts)
 end
 
--- Returns where the tacks stood.
+-- Returns the tacks as they stood: { { x, y, icon, name }, ... }
 local function DeleteOurs(config)
-	local ids, spots = {}, {}
+	local ids, tacks = {}, {}
 	for _, pin in pairs(config:GetMapPins() or {}) do
 		if IsOurs(pin) then
 			table.insert(ids, pin:GetID())
-			table.insert(spots, { x = pin:GetHexX(), y = pin:GetHexY() })
+			table.insert(tacks, { x = pin:GetHexX(), y = pin:GetHexY(), icon = pin:GetIconName(), name = pin:GetName() })
 		end
 	end
 	for _, id in ipairs(ids) do config:DeleteMapPin(id) end
-	return spots
+	return tacks
+end
+
+-- The game shows players all of their own tacks, so hidden ones are taken off the map and kept with the game.
+local HIDDEN_KEY = "DISO_HIDDEN_TACKS_"
+
+local function LoadHidden(playerID)
+	local tacks, stored = {}, GameConfiguration.GetValue(HIDDEN_KEY .. playerID)
+	for line in tostring(stored or ""):gmatch("[^\n]+") do
+		local x, y, icon, name = line:match("^(%-?%d+)\t(%-?%d+)\t([^\t]+)\t(.+)$")
+		if x then table.insert(tacks, { x = tonumber(x), y = tonumber(y), icon = icon, name = name }) end
+	end
+	return tacks
+end
+
+local function SaveHidden(playerID, tacks)
+	local lines = {}
+	for _, tack in ipairs(tacks) do
+		table.insert(lines, string.format("%d\t%d\t%s\t%s", tack.x, tack.y, tack.icon, tack.name))
+	end
+	GameConfiguration.SetValue(HIDDEN_KEY .. playerID, table.concat(lines, "\n"))
 end
 
 function DISO_Tacks.AreHidden(playerID)
-	for _, pin in pairs(PlayerConfigurations[playerID]:GetMapPins() or {}) do
-		if IsOurs(pin) then return not pin:IsVisible(playerID) end
-	end
-	return false
+	return #LoadHidden(playerID) > 0
 end
 
--- Hidden tacks stay where they are, seen by nobody, so showing them brings back the same plan.
--- Returns how many tacks changed, or nil if the game kept showing them.
-function DISO_Tacks.SetHidden(playerID, hidden)
-	local changed = {}
-	for _, pin in pairs(PlayerConfigurations[playerID]:GetMapPins() or {}) do
-		if IsOurs(pin) and pin:IsVisible(playerID) == hidden then
-			pin:SetVisibility(hidden and ChatTargetTypes.NO_CHATTARGET or playerID)
-			table.insert(changed, pin)
+-- Puts hidden tacks back, except where the player has placed one of their own since.
+local function ShowHidden(playerID)
+	local config, taken, shown = PlayerConfigurations[playerID], {}, 0
+	for _, pin in pairs(config:GetMapPins() or {}) do taken[Key(pin:GetHexX(), pin:GetHexY())] = true end
+
+	for _, tack in ipairs(LoadHidden(playerID)) do
+		if not taken[Key(tack.x, tack.y)] then
+			local pin = config:GetMapPin(tack.x, tack.y)
+			pin:SetName(tack.name)
+			pin:SetIconName(tack.icon)
+			pin:SetVisibility(playerID)
+			shown = shown + 1
 		end
 	end
-	if #changed == 0 then return 0 end
+	SaveHidden(playerID, {})
+	DISO_Tacks.Relabel(playerID) -- A city may have been founded or renamed meanwhile.
+	return shown
+end
 
-	local refused = hidden and changed[1]:IsVisible(playerID)
-	if refused then
-		for _, pin in ipairs(changed) do pin:SetVisibility(playerID) end
+-- Returns how many tacks were hidden or shown.
+function DISO_Tacks.SetHidden(playerID, hidden)
+	local count
+	if hidden then
+		local tacks = DeleteOurs(PlayerConfigurations[playerID])
+		for _, tack in ipairs(LoadHidden(playerID)) do table.insert(tacks, tack) end
+		SaveHidden(playerID, tacks)
+		NotifyDetailedMapTacks(playerID, tacks)
+		count = #tacks
+	else
+		count = ShowHidden(playerID)
+		NotifyDetailedMapTacks(playerID, {})
 	end
 	Network.BroadcastPlayerInfo()
-	return not refused and #changed or nil
+	return count
 end
 
 function DISO_Tacks.Clear(playerID)
-	local removed = DeleteOurs(PlayerConfigurations[playerID])
+	local removed, hidden = DeleteOurs(PlayerConfigurations[playerID]), #LoadHidden(playerID)
 	SaveCenters(playerID, {})
+	SaveHidden(playerID, {})
 	if #removed > 0 then
 		NotifyDetailedMapTacks(playerID, removed)
 		Network.BroadcastPlayerInfo()
 	end
-	return #removed
+	return #removed + hidden
 end
 
 function DISO_Tacks.Replace(playerID, plan)
@@ -196,6 +230,7 @@ function DISO_Tacks.Replace(playerID, plan)
 		centers[Key(plot:GetX(), plot:GetY())] = { entry.city:GetX(), entry.city:GetY(), entry.bonus, entry.support }
 	end
 	SaveCenters(playerID, centers)
+	SaveHidden(playerID, {}) -- A new plan replaces hidden tacks too.
 	if #removed > 0 or #plan > 0 then
 		NotifyDetailedMapTacks(playerID, removed)
 		Network.BroadcastPlayerInfo()
