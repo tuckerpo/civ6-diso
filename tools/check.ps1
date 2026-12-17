@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-$mod = Join-Path $PSScriptRoot '..\mod' | Resolve-Path
+$mod = Join-Path $PSScriptRoot '../mod' | Resolve-Path
 $failures = @()
 
 Get-ChildItem $mod -Recurse -Include *.xml, *.modinfo | ForEach-Object {
@@ -9,7 +9,7 @@ Get-ChildItem $mod -Recurse -Include *.xml, *.modinfo | ForEach-Object {
     catch { $failures += "Malformed XML: $($file.Name) $($_.Exception.Message)" }
 }
 
-$info = [xml](Get-Content "$mod\DistrictOptimizer.modinfo" -Raw -Encoding UTF8)
+$info = [xml](Get-Content "$mod/DistrictOptimizer.modinfo" -Raw -Encoding UTF8)
 $listed = @($info.Mod.Files.File)
 $used = @($info.SelectNodes('/Mod/InGameActions//File | /Mod/FrontEndActions//File | /Mod/LocalizedText/File') | ForEach-Object { $_.InnerText })
 $present = @(Get-ChildItem $mod -Recurse -File -Exclude *.modinfo |
@@ -31,7 +31,7 @@ if ($luac) {
 
 $texlua = Get-Command texlua, lua -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($texlua) {
-    Get-ChildItem "$PSScriptRoot\..\tests" -Filter *_test.lua | ForEach-Object {
+    Get-ChildItem "$PSScriptRoot/../tests" -Filter *_test.lua | ForEach-Object {
         & $texlua.Source $_.FullName $mod.Path.Replace("\", "/")
         if ($LASTEXITCODE) { $failures += "Test failed: $($_.Name)" }
     }

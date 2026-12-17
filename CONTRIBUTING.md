@@ -117,3 +117,4 @@ Anything else is worth investigating, especially a `MISMATCH` with `placeable tr
 - Put player-facing text in `mod/text/en_US/diso_text.xml`.
 - Update `VERSION` in `diso_main.lua` when the change affects players.
 - In the pull request, say what you tested in the game, and with which civilization.
+- GitHub Actions runs `tools\check.ps1` on every pull request and every push to `main`. It cannot run `audit.ps1`, which needs the game.
