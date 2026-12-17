@@ -136,11 +136,13 @@ Map = {
 local function Returns(value) return function() return value end end
 local city = { GetX = Returns(4), GetY = Returns(4), GetID = Returns(1), GetOwner = Returns(0), GetName = Returns("City"), GetReligion = Returns({ GetMajorityReligion = Returns(2) }),
 	GetBuildings = Returns({ HasBuilding = Returns(true) }) }
+local newCities = {} -- Cities founded during the test, by ID.
 local player = {
 	GetID = Returns(0), GetTechs = Returns({ HasTech = Returns(false) }), GetCulture = Returns({ HasCivic = Returns(false) }),
 	GetReligion = Returns({ GetPantheon = Returns(0) }), GetResources = Returns({ IsResourceVisible = Returns(true) }),
 	GetDistricts = Returns({ Members = function() return ipairs({}) end }),
-	GetCities = Returns({ GetCount = Returns(1), Members = function() return ipairs({ city }) end }),
+	GetCities = Returns({ GetCount = Returns(1), Members = function() return ipairs({ city }) end,
+		FindID = function(_, id) return newCities[id] end }),
 }
 Players = { [0] = player }
 local pins, broadcasts = {}, 0
@@ -321,14 +323,15 @@ assert(pins[101].name == "LOC_DISO_PLANNED_CITY 1" and pins[102].name == "LOC_DI
 	"City Center tacks were not numbered")
 
 -- Once founded, or renamed, a city's tacks carry its real name without planning again.
-local founded = { GetOwner = Returns(0), GetName = Returns("Novgorod") }
-local cityInPlot = Cities.GetCityInPlot
-Cities.GetCityInPlot = function(x, y) return x == 1 and y == 6 and founded or cityInPlot(x, y) end
+-- While the founding is announced, its tile does not report the new city yet.
+local founded = { GetOwner = Returns(0), GetName = Returns("Novgorod"), GetX = Returns(1), GetY = Returns(6) }
+newCities[5] = founded
 handlers.CityAddedToMap(1, 5, 1, 6)
 assert(Describe():find("DO: LOC_DISO_PLANNED_CITY 1", 1, true), "another player's city renamed our tacks")
 handlers.CityAddedToMap(0, 5, 1, 6)
 assert(Describe():find("DO: Novgorod", 1, true) and not Describe():find("PLANNED_CITY 1", 1, true), "tacks kept the planned name")
 assert(Describe():find("DO: City", 1, true), "founding renamed another city's tacks")
+assert(table.concat(log, "\n"):find("RELABEL Novgorod at (1,6): ", 1, true), "relabeling was not logged")
 founded.GetName = Returns("Kiev")
 handlers.CityNameChanged(0, 5)
 assert(Describe():find("DO: Kiev", 1, true) and not Describe():find("Novgorod", 1, true), "tacks kept the old name")
@@ -336,7 +339,6 @@ include("diso_tacks") -- A loaded game starts with nothing in memory.
 founded.GetName = Returns("Moscow")
 handlers.CityNameChanged(0, 5)
 assert(Describe():find("DO: Moscow", 1, true), "tacks forgot their city after loading")
-Cities.GetCityInPlot = cityInPlot
 
 local extra = Pin(104, 7, 1)
 extra.icon, extra.name = "ICON_DISTRICT_CITY_CENTER", ""

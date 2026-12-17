@@ -125,8 +125,15 @@ local function OnInit(isReload)
 end
 
 -- Founding or renaming a city renames its tacks.
-local function OnCityChanged(playerID)
-	if playerID == Game.GetLocalPlayer() then DISO_Tacks.Relabel(playerID) end
+local function OnCityChanged(playerID, cityID)
+	if playerID ~= Game.GetLocalPlayer() or not Players[playerID] then return end
+
+	local city = Players[playerID]:GetCities():FindID(cityID)
+	local changed, centers = DISO_Tacks.Relabel(playerID, city)
+	if city then
+		print(string.format("RELABEL %s at (%d,%d): %d tacks renamed, tacks serve %s", Locale.Lookup(city:GetName()),
+			city:GetX(), city:GetY(), changed, table.concat(centers, " ")))
+	end
 end
 
 local function OnShutdown()

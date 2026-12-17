@@ -85,27 +85,34 @@ local function Label(cityName, bonus, support)
 end
 
 -- The player's founded city on the plot, else the planned one marked there.
-local function FindCityName(playerID, x, y, sites)
-	local city = Cities.GetCityInPlot(x, y)
+-- known: a city just founded or renamed, which its plot may not report yet.
+local function FindCityName(playerID, x, y, sites, known)
+	local city = known and known:GetX() == x and known:GetY() == y and known or Cities.GetCityInPlot(x, y)
 	if city and city:GetOwner() == playerID then return Locale.Lookup(city:GetName()) end
 	for _, site in ipairs(sites) do
 		if site.plot:GetX() == x and site.plot:GetY() == y then return Locale.Lookup(site.name) end
 	end
 end
 
--- Names our tacks after their city again, as after founding or renaming it. Returns how many changed.
-function DISO_Tacks.Relabel(playerID)
-	local centers, sites, changed = LoadCenters(playerID), DISO_Tacks.GetCitySites(playerID), 0
+-- Names our tacks after their city again, as after founding or renaming the given city.
+-- Returns how many tacks changed, and the city centers they serve.
+function DISO_Tacks.Relabel(playerID, city)
+	local centers, sites, changed, served = LoadCenters(playerID), DISO_Tacks.GetCitySites(playerID), 0, {}
 	for _, pin in pairs(PlayerConfigurations[playerID]:GetMapPins() or {}) do
 		local entry = IsOurs(pin) and centers[Key(pin:GetHexX(), pin:GetHexY())]
-		local name = entry and FindCityName(playerID, entry[1], entry[2], sites)
+		local name = entry and FindCityName(playerID, entry[1], entry[2], sites, city)
+		if entry then served[Key(entry[1], entry[2])] = true end
 		if name and pin:GetName() ~= Label(name, entry[3], entry[4]) then
 			pin:SetName(Label(name, entry[3], entry[4]))
 			changed = changed + 1
 		end
 	end
 	if changed > 0 then Network.BroadcastPlayerInfo() end
-	return changed
+
+	local list = {}
+	for key in pairs(served) do table.insert(list, "(" .. key .. ")") end
+	table.sort(list)
+	return changed, list
 end
 
 -- The Detailed Map Tacks mod shows yields on tacks but has to be told about changes. Without it nobody listens.
