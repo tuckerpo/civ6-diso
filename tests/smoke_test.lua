@@ -256,7 +256,10 @@ assert(next(pins) == nil, "unrelated hotkey placed tacks")
 clicks[Mouse.eLClick]()
 local first, count = Describe()
 assert(count == 4 and first:find("ICON_DAM", 1, true), first)
-assert(first:find("DO: LOC_DISO_TACK_DISTRICT City ", 1, true), "a tack does not name its city")
+for _, pin in pairs(pins) do
+	local label = pin.name:gsub("LOC_DISO_TACK_SUPPORT ", "")
+	assert(label:find("^DO: City[ %d+-]*$"), "a tack is not labeled with just its city: " .. pin.name)
+end
 assert(not table.concat(log, "\n"):find("CHECK", 1, true), "a normal run wrote diagnostics")
 handlers.InputActionTriggered(7)
 assert(Describe() == first, "replanning an unchanged map moved tacks")
@@ -299,7 +302,7 @@ end
 clicks[Mouse.eLClick]()
 assert(log[#log] and table.concat(log, "\n"):find("2 cities, 2 skipped sites", 1, true), "city tacks were not planned")
 assert(table.concat(log, "\n"):find("LOC_DISO_PLANNED_CITY LAVRA", 1, true), "planned city got no districts")
-assert(Describe():find("DO: LOC_DISO_TACK_DISTRICT LOC_DISO_PLANNED_CITY ", 1, true), "a planned city's tack does not name it")
+assert(Describe():find("DO: LOC_DISO_PLANNED_CITY", 1, true), "a planned city's tack does not name it")
 assert(pins[101] and pins[102] and pins[103], "city tacks were removed")
 local expected = {}
 for _, pin in pairs(pins) do expected[pin:GetHexX() .. "," .. pin:GetHexY()] = pin.icon end
