@@ -8,6 +8,7 @@
 -- slot.groups              optional { [index] = key }: only one slot may use each key (dams on a river)
 -- slot.wanted              place it on a harmless tile even when it earns nothing
 -- slot.keepsFeature        building it leaves the woods, rainforest or marsh in place
+-- slot.kept               a fixed district not built yet, such as one planned earlier
 -- Sets slot.position (nil when the district adds nothing), slot.bonus (its own adjacency)
 -- and slot.support (adjacency it gives to neighbors),
 -- both unweighted; returns the weighted total.
@@ -76,7 +77,7 @@ local function CreateBoard(problem)
 		slot.position, board.occupants[index] = index, slot
 		local group = GroupOf(slot, index)
 		if group then board.claims[group] = slot end
-		if not slot.fixed then tiles[index] = DevelopedTile(problem.tiles[index], slot) end
+		if not slot.fixed or slot.kept then tiles[index] = DevelopedTile(problem.tiles[index], slot) end
 		local after, afterTotal = AreaValue(index)
 		return after - before, afterTotal - beforeTotal
 	end

@@ -167,6 +167,21 @@ do
 	assert(campus > 0 and holySite == 0, "an ignored yield was planned")
 end
 
+-- A district kept from an earlier plan stays put and counts as built for its neighbors.
+do
+	local problem = { tiles = {}, neighbors = {}, slots = {} }
+	for i = 0, 3 do
+		problem.tiles[i] = { terrain = 0, feature = -1, improvement = -1, district = -1, anyDistrict = false }
+		problem.neighbors[i] = { i - 1 >= 0 and i - 1 or nil, i + 1 <= 3 and i + 1 or nil }
+	end
+	problem.neighbors[0], problem.neighbors[3] = { 1 }, { 2 }
+	local harbor = { district = 4, rules = HARBOR, fixed = 0, kept = true, conflicts = {} }
+	local hub = { district = 2, rules = HUB, candidates = { 1, 3 }, conflicts = {} }
+	problem.slots = { harbor, hub }
+	DISO_Solver.Solve(problem)
+	assert(harbor.position == 0 and hub.position == 1 and hub.bonus == 2, "a kept district did not count as a neighbor")
+end
+
 -- One dam per river: two cities share river 1, and only one of them may use it.
 do
 	local problem = RandomProblem({ { 2, 2 }, { 4, 2 } }, 1, 2, 7)
