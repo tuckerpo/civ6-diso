@@ -54,9 +54,9 @@ You can change the key in the game's options, where it is listed as **Optimize D
 
 | Tack | Meaning |
 | --- | --- |
-| `DO: Campus +4` | A Campus here would earn a bonus of +4 |
-| `DO: Aqueduct (+3 to neighbors)` | An Aqueduct earns nothing itself, but adds 3 to the districts around it |
-| `DO: Ikanda` | A unique district without a bonus, placed where it does no harm |
+| `DO: Babylon +4` | The district shown by the icon, for Babylon, would earn a bonus of +4 here |
+| `DO: Babylon (+3 to neighbors)` | The district earns nothing itself, such as an Aqueduct, but adds 3 to the districts around it |
+| `DO: Babylon` | A district without a bonus, such as a unique one, placed where it does no harm |
 
 The numbers assume that you build everything the mod suggests.
 
