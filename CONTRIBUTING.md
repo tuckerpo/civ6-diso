@@ -27,7 +27,7 @@ Run them from PowerShell, for example:
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\deploy.ps1
 ```
 
-`deploy.ps1` deletes anything in the deployed `DistrictOptimizer` folder that is not in `mod`. Unsubscribe from the Workshop version before testing a deployed copy: both share a mod ID, and the game may load the Workshop files instead. `audit.ps1` reads a database the game writes at launch, so start a Gathering Storm game once first.
+`deploy.ps1` deletes anything in the deployed `DistrictOptimizer` folder that is not in `mod`. Unsubscribe from the Workshop version before testing a deployed copy: both share a mod ID, and the game may load the Workshop files instead. `audit.ps1` reads a database the game rebuilds for each game it loads, so load a Gathering Storm game without other mods just before running it.
 
 ## Architecture
 
