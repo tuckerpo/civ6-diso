@@ -92,6 +92,7 @@ Press **Ctrl+L** to plan and also compare our numbers with the game's. The resul
 | --- | --- |
 | `PLAN` | The suggested layout, and how long it took |
 | `SKIPPED` | A City Center tack where no city can be founded, and why |
+| `RELABEL` | A city you founded or renamed, how many tacks took its name, and which city centers the tacks serve |
 | `DISTRICT` | Who owns each district near our cities, and whether it is finished or pillaged |
 | `CHECK` | How many adjacency values were compared, how many differ, and how many of those are unexplained |
 | `MISMATCH` | A value that differs, with the rules and neighbors involved |
