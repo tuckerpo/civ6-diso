@@ -43,7 +43,8 @@ The mod adds a button with a Campus icon to the row of buttons above the minimap
 | Do this | To |
 | --- | --- |
 | Left-click the button, or press **Ctrl+D** | Mark the best spots with map tacks |
-| Right-click the button | Set your priorities, or remove the tacks |
+| Right-click the button | Set your priorities, or hide or remove the tacks |
+| Press **Ctrl+H** | Hide the tacks, or show them again |
 
 Run it again whenever something changes, such as a new city, a new belief, a newly revealed resource or more explored land. The old suggestions are replaced.
 
@@ -64,6 +65,8 @@ Tacks you placed yourself are never moved or removed, and the mod leaves their t
 ### Planning future cities
 
 Place a **City Center** map tack where you want to settle, then run the mod. It plans that spot as if your city already stood there.
+
+Each suggested tack is labeled with its city. Name your City Center tack and its suggestions use that name. If you leave it unnamed, the mod names it **Planned city 1**, **Planned city 2** and so on. Once you found the city there, or rename it later, the labels follow the city's name.
 
 If no city can be founded on a spot, it is skipped. Point at the button to see which tack was skipped and why. The most common reason is that it is too close to another city. If two of your tacks are too close to each other, only one of them is planned.
 

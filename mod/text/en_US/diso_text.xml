@@ -22,11 +22,17 @@
     <Row Tag="LOC_DISO_DIAGNOSE_DESCRIPTION">
       <Text>Optimizes your districts and writes a detailed comparison with the game to Lua.log, for bug reports.</Text>
     </Row>
+    <Row Tag="LOC_DISO_TOGGLE_NAME">
+      <Text>Hide or Show District Tacks</Text>
+    </Row>
+    <Row Tag="LOC_DISO_TOGGLE_DESCRIPTION">
+      <Text>Hides the suggested map tacks, or brings them back as they were.</Text>
+    </Row>
     <Row Tag="LOC_DISO_STATUS_DIAGNOSED">
       <Text>Diagnostics written to Lua.log.</Text>
     </Row>
     <Row Tag="LOC_DISO_PLAN_TOOLTIP">
-      <Text>Optimize Districts[NEWLINE]Left-click: place map tacks at the best district locations[NEWLINE]Right-click: choose which yields matter most, or remove the tacks</Text>
+      <Text>Optimize Districts[NEWLINE]Left-click: place map tacks at the best district locations[NEWLINE]Right-click: choose which yields matter most, or hide or remove the tacks</Text>
     </Row>
     <Row Tag="LOC_DISO_PRIORITIES">
       <Text>Priorities</Text>
@@ -53,7 +59,7 @@
       <Text>Remove tacks</Text>
     </Row>
     <Row Tag="LOC_DISO_TACK_SUPPORT">
-      <Text>{1_District} (+{2_Bonus} to neighbors)</Text>
+      <Text>{1_City} (+{2_Bonus} to neighbors)</Text>
     </Row>
     <Row Tag="LOC_DISO_STATUS_NO_CITIES">
       <Text>Found a city first, or mark a spot with a City Center tack.</Text>
@@ -71,13 +77,25 @@
       <Text>Skipped {1_Tack}: it must be at least {3_Tiles} tiles from {2_City}.</Text>
     </Row>
     <Row Tag="LOC_DISO_PLANNED_CITY">
-      <Text>Planned city</Text>
+      <Text>Planned city {1_Number}</Text>
     </Row>
     <Row Tag="LOC_DISO_STATUS_PLANNED">
       <Text>Last run: {1_Count} tacks placed, {2_Total} total adjacency.</Text>
     </Row>
     <Row Tag="LOC_DISO_STATUS_CLEARED">
       <Text>Tacks removed.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_HIDE_TACKS">
+      <Text>Hide tacks</Text>
+    </Row>
+    <Row Tag="LOC_DISO_SHOW_TACKS">
+      <Text>Show tacks</Text>
+    </Row>
+    <Row Tag="LOC_DISO_STATUS_HIDDEN">
+      <Text>Tacks hidden.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_STATUS_SHOWN">
+      <Text>Tacks shown.</Text>
     </Row>
   </EnglishText>
 </GameData>

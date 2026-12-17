@@ -136,11 +136,13 @@ Map = {
 local function Returns(value) return function() return value end end
 local city = { GetX = Returns(4), GetY = Returns(4), GetID = Returns(1), GetOwner = Returns(0), GetName = Returns("City"), GetReligion = Returns({ GetMajorityReligion = Returns(2) }),
 	GetBuildings = Returns({ HasBuilding = Returns(true) }) }
+local newCities = {} -- Cities founded during the test, by ID.
 local player = {
 	GetID = Returns(0), GetTechs = Returns({ HasTech = Returns(false) }), GetCulture = Returns({ HasCivic = Returns(false) }),
 	GetReligion = Returns({ GetPantheon = Returns(0) }), GetResources = Returns({ IsResourceVisible = Returns(true) }),
 	GetDistricts = Returns({ Members = function() return ipairs({}) end }),
-	GetCities = Returns({ GetCount = Returns(1), Members = function() return ipairs({ city }) end }),
+	GetCities = Returns({ GetCount = Returns(1), Members = function() return ipairs({ city }) end,
+		FindID = function(_, id) return newCities[id] end }),
 }
 Players = { [0] = player }
 local pins, broadcasts = {}, 0
@@ -187,9 +189,10 @@ LuaEvents = {
 		end
 	end,
 }
-Cities = { GetPlotPurchaseCity = function() end, GetCityInPlot = function() return city end }
+Cities = { GetPlotPurchaseCity = function() end, GetCityInPlot = function(x, y) return x == 4 and y == 4 and city or nil end }
 UI = { PlaySound = function() end }
-Input = { GetActionId = function(name) return name == "DISO_Diagnose" and 8 or 7 end }
+local ACTIONS = { DISO_PlanDistricts = 7, DISO_Diagnose = 8, DISO_ToggleTacks = 9 }
+Input = { GetActionId = function(name) return ACTIONS[name] end }
 Mouse = { eLClick = 1, eRClick = 2, eMouseEnter = 3 }
 local clicks, tooltip = {}, ""
 local rows = {}
@@ -206,7 +209,7 @@ local button = { SetHide = function() end, ChangeParent = function(self, parent)
 	RegisterCallback = function(_, event, callback) clicks[event] = callback end,
 	SetToolTipString = function(_, text) tooltip = text end }
 Controls = { PlanButton = button, PriorityPanel = panel, PriorityStack = { CalculateSize = function() end },
-	CloseButton = FakeButton(), ResetButton = FakeButton(), ClearButton = FakeButton() }
+	CloseButton = FakeButton(), ResetButton = FakeButton(), HideButton = FakeButton(), ClearButton = FakeButton() }
 ContextPtr = { BuildInstanceForControl = function(_, _, row)
 		row.Button, row.Yield, row.Level = FakeButton(), FakeButton(), FakeButton()
 		table.insert(rows, row)
@@ -221,7 +224,7 @@ GameConfiguration = { GetRuleSet = Returns("RULESET_STANDARD"), GetValue = funct
 	end,
 	SetValue = function(key, value) stored[key] = value end }
 Game = { GetReligion = Returns({ GetReligions = Returns({ { Religion = 2, Beliefs = { 1 } } }) }), GetNationalParks = Returns({ IsNationalPark = Returns(false) }), GetLocalPlayer = Returns(0), GetCurrentGameTurn = Returns(1) }
-Locale = { Lookup = function(text) return text end }
+Locale = { Lookup = function(text, ...) return table.concat({ text, ... }, " ") end }
 
 local handlers = {}
 Events = setmetatable({}, { __index = function(_, name) return { Add = function(f) handlers[name] = f end, Remove = function() end } end })
@@ -256,6 +259,10 @@ assert(next(pins) == nil, "unrelated hotkey placed tacks")
 clicks[Mouse.eLClick]()
 local first, count = Describe()
 assert(count == 4 and first:find("ICON_DAM", 1, true), first)
+for _, pin in pairs(pins) do
+	local label = pin.name:gsub("LOC_DISO_TACK_SUPPORT ", "")
+	assert(label:find("^DO: City[ %d+-]*$"), "a tack is not labeled with just its city: " .. pin.name)
+end
 assert(not table.concat(log, "\n"):find("CHECK", 1, true), "a normal run wrote diagnostics")
 handlers.InputActionTriggered(7)
 assert(Describe() == first, "replanning an unchanged map moved tacks")
@@ -280,6 +287,49 @@ rows[1].Button.clicks[Mouse.eLClick]()
 assert(rows[1].Level.text == "LOC_DISO_PRIORITY_IGNORE" and not Describe():find("ICON_CAMPUS", 1, true), "ignored yield was planned")
 Controls.ResetButton.clicks[Mouse.eLClick]()
 assert(rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL" and Describe():find("ICON_CAMPUS", 1, true), "reset failed")
+
+-- Hiding takes our tacks off the map and keeps them with the game; showing puts them back as they were.
+local layout, count = Describe()
+local spot
+for _, pin in pairs(pins) do
+	if pin.name:sub(1, 4) == "DO: " then spot = pin break end
+end
+local sx, sy = spot:GetHexX(), spot:GetHexY()
+assert(Controls.HideButton.text == "LOC_DISO_HIDE_TACKS", "the hide button is mislabeled")
+local told, listen = {}, LuaEvents.DMT_UpdatePinYields
+LuaEvents.DMT_UpdatePinYields = function(id, subjects)
+	for _, subject in ipairs(subjects) do told[subject.X .. "," .. subject.Y] = subject.Type end
+	listen(id, subjects)
+end
+handlers.InputActionTriggered(9)
+local _, left, own = Describe()
+assert(left == 0 and own == 1 and mine.name == "My spot", "hiding missed a tack or touched the player's")
+assert(told[sx .. "," .. sy] == "UNKNOWN", "other mods were not told a tack was hidden")
+LuaEvents.DMT_UpdatePinYields = listen
+assert(Controls.HideButton.text == "LOC_DISO_SHOW_TACKS" and tooltip:find("LOC_DISO_STATUS_HIDDEN", 1, true), "hiding was not shown")
+include("diso_tacks") -- A loaded game starts with nothing in memory.
+Controls.HideButton.clicks[Mouse.eLClick]()
+assert(Describe() == layout, "showing did not bring the same tacks back")
+assert(Controls.HideButton.text == "LOC_DISO_HIDE_TACKS" and tooltip:find("LOC_DISO_STATUS_SHOWN", 1, true), "showing was not shown")
+
+-- A tack the player placed meanwhile keeps its spot.
+handlers.InputActionTriggered(9)
+local theirs = PlayerConfigurations[0]:GetMapPin(sx, sy)
+theirs.name = "Mine too"
+handlers.InputActionTriggered(9)
+local _, back = Describe()
+assert(back == count - 1 and theirs.name == "Mine too", "showing replaced a player's tack")
+PlayerConfigurations[0]:DeleteMapPin(theirs:GetID())
+
+-- Planning while hidden shows the new plan and forgets the old one.
+handlers.InputActionTriggered(9)
+clicks[Mouse.eLClick]()
+local _, planned = Describe()
+assert(planned > 0 and Controls.HideButton.text == "LOC_DISO_HIDE_TACKS", "planning left tacks hidden")
+handlers.InputActionTriggered(9)
+handlers.InputActionTriggered(9)
+assert(select(2, Describe()) == planned, "old hidden tacks came back after planning")
+
 Controls.ClearButton.clicks[Mouse.eLClick]()
 Controls.CloseButton.clicks[Mouse.eLClick]()
 assert(panel.hidden, "close button left the panel open")
@@ -292,12 +342,13 @@ assert(remaining == 0 and kept == 1, "clearing removed the wrong tacks")
 -- City Center tacks are planned like founded cities, unless they are on a mountain or too close to another one.
 for id, spot in ipairs({ { 1, 6 }, { 1, 7 }, { 4, 5 } }) do
 	local pin = Pin(100 + id, spot[1], spot[2])
-	pin.icon = "ICON_DISTRICT_CITY_CENTER"
+	pin.icon, pin.name = "ICON_DISTRICT_CITY_CENTER", id == 3 and "Bastion" or ""
 	pins[100 + id] = pin
 end
 clicks[Mouse.eLClick]()
 assert(log[#log] and table.concat(log, "\n"):find("2 cities, 2 skipped sites", 1, true), "city tacks were not planned")
-assert(table.concat(log, "\n"):find("LOC_DISO_PLANNED_CITY LAVRA", 1, true), "planned city got no districts")
+assert(table.concat(log, "\n"):find("LOC_DISO_PLANNED_CITY 1 LAVRA", 1, true), "planned city got no districts")
+assert(Describe():find("DO: LOC_DISO_PLANNED_CITY 1", 1, true), "a planned city's tack does not name it")
 assert(pins[101] and pins[102] and pins[103], "city tacks were removed")
 local expected = {}
 for _, pin in pairs(pins) do expected[pin:GetHexX() .. "," .. pin:GetHexY()] = pin.icon end
@@ -305,11 +356,40 @@ for spot, icon in pairs(expected) do
 	assert(announced[spot] == (icon:find("^ICON_DISTRICT_") and icon or nil), "other mods were not told about a tack")
 end
 for spot in pairs(announced) do assert(expected[spot], "other mods still see a removed tack") end
-assert(table.concat(log, "\n"):find("SKIPPED LOC_DISO_PLANNED_CITY at (1,7): LOC_DISO_SKIPPED_TOO_CLOSE LOC_DISO_PLANNED_CITY", 1, true), "the skipped tack was not explained")
-assert(table.concat(log, "\n"):find("SKIPPED LOC_DISO_PLANNED_CITY at (4,5): LOC_DISO_SKIPPED_TERRAIN", 1, true), "the skipped tack was not explained")
+assert(table.concat(log, "\n"):find("SKIPPED LOC_DISO_PLANNED_CITY 2 at (1,7): LOC_DISO_SKIPPED_TOO_CLOSE LOC_DISO_PLANNED_CITY 1", 1, true), "the skipped tack was not explained")
+assert(table.concat(log, "\n"):find("SKIPPED Bastion at (4,5): LOC_DISO_SKIPPED_TERRAIN", 1, true), "the skipped tack was not explained")
 assert(tooltip:find("LOC_DISO_SKIPPED_TOO_CLOSE", 1, true), "the tooltip hides the skipped tack")
 handlers.InputActionTriggered(8)
 assert(tooltip:find("LOC_DISO_SKIPPED_TOO_CLOSE", 1, true) and tooltip:find("LOC_DISO_STATUS_DIAGNOSED", 1, true), "diagnostics hid the skipped tack")
+
+-- Unnamed City Center tacks get a number that sticks, and a new one takes the next free number.
+assert(pins[101].name == "LOC_DISO_PLANNED_CITY 1" and pins[102].name == "LOC_DISO_PLANNED_CITY 2" and pins[103].name == "Bastion",
+	"City Center tacks were not numbered")
+
+-- Once founded, or renamed, a city's tacks carry its real name without planning again.
+-- While the founding is announced, its tile does not report the new city yet.
+local founded = { GetOwner = Returns(0), GetName = Returns("Novgorod"), GetX = Returns(1), GetY = Returns(6) }
+newCities[5] = founded
+handlers.CityAddedToMap(1, 5, 1, 6)
+assert(Describe():find("DO: LOC_DISO_PLANNED_CITY 1", 1, true), "another player's city renamed our tacks")
+handlers.CityAddedToMap(0, 5, 1, 6)
+assert(Describe():find("DO: Novgorod", 1, true) and not Describe():find("PLANNED_CITY 1", 1, true), "tacks kept the planned name")
+assert(Describe():find("DO: City", 1, true), "founding renamed another city's tacks")
+assert(table.concat(log, "\n"):find("RELABEL Novgorod at (1,6): ", 1, true), "relabeling was not logged")
+founded.GetName = Returns("Kiev")
+handlers.CityNameChanged(0, 5)
+assert(Describe():find("DO: Kiev", 1, true) and not Describe():find("Novgorod", 1, true), "tacks kept the old name")
+include("diso_tacks") -- A loaded game starts with nothing in memory.
+founded.GetName = Returns("Moscow")
+handlers.CityNameChanged(0, 5)
+assert(Describe():find("DO: Moscow", 1, true), "tacks forgot their city after loading")
+
+local extra = Pin(104, 7, 1)
+extra.icon, extra.name = "ICON_DISTRICT_CITY_CENTER", ""
+pins[104] = extra
+clicks[Mouse.eLClick]()
+assert(pins[101].name == "LOC_DISO_PLANNED_CITY 1" and pins[102].name == "LOC_DISO_PLANNED_CITY 2" and extra.name == "LOC_DISO_PLANNED_CITY 3",
+	"City Center tack numbers were repeated or changed")
 print = realPrint
 
 local output = table.concat(log, "\n")
@@ -377,7 +457,7 @@ assert(not pillaged:find(" 0 near inactive tiles", 1, true) and pillaged:find("c
 local function PlaceTacks(...)
 	local plan = {}
 	for _, index in ipairs({ ... }) do
-		table.insert(plan, { info = { DistrictType = "DISTRICT_TEST", Name = "Test" }, position = index, bonus = 1, support = 0 })
+		table.insert(plan, { city = city, info = { DistrictType = "DISTRICT_TEST", Name = "Test" }, position = index, bonus = 1, support = 0 })
 	end
 	DISO_Tacks.Replace(0, plan)
 end

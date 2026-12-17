@@ -13,6 +13,7 @@ include("diso_panel")
 local VERSION = "1.0.1"
 local PLAN_ACTION = Input.GetActionId("DISO_PlanDistricts")
 local DIAGNOSE_ACTION = Input.GetActionId("DISO_Diagnose")
+local TOGGLE_ACTION = Input.GetActionId("DISO_ToggleTacks")
 
 local m_status = {}
 
@@ -57,6 +58,7 @@ local function PlanDistricts()
 	local finished = Automation.GetTime()
 	UI.PlaySound("Map_Pin_Add")
 	SetStatus("LOC_DISO_STATUS_PLANNED", #plan, total)
+	DISO_Panel.Refresh()
 
 	print(string.format("PLAN turn %d: %d cities, %d skipped sites, %d tacks, total %+d",
 		Game.GetCurrentGameTurn(), #cities, #skipped, #plan, total))
@@ -85,6 +87,23 @@ local function ClearTacks()
 
 	if DISO_Tacks.Clear(playerID) > 0 then UI.PlaySound("Map_Pin_Remove") end
 	SetStatus("LOC_DISO_STATUS_CLEARED")
+	DISO_Panel.Refresh()
+end
+
+local function AreTacksHidden()
+	return DISO_Tacks.AreHidden(Game.GetLocalPlayer())
+end
+
+local function ToggleTacks()
+	local playerID = Game.GetLocalPlayer()
+	if not Players[playerID] then return end
+
+	local hide = not DISO_Tacks.AreHidden(playerID)
+	if DISO_Tacks.SetHidden(playerID, hide) > 0 then
+		UI.PlaySound(hide and "Map_Pin_Remove" or "Map_Pin_Add")
+		SetStatus(hide and "LOC_DISO_STATUS_HIDDEN" or "LOC_DISO_STATUS_SHOWN")
+	end
+	DISO_Panel.Refresh()
 end
 
 local function OnInputActionTriggered(actionID)
@@ -92,6 +111,8 @@ local function OnInputActionTriggered(actionID)
 		PlanDistricts()
 	elseif actionID == DIAGNOSE_ACTION then
 		Diagnose()
+	elseif actionID == TOGGLE_ACTION then
+		ToggleTacks()
 	end
 end
 
@@ -124,19 +145,36 @@ local function OnInit(isReload)
 	if isReload then OnLoadGameViewStateDone() end
 end
 
+-- Founding or renaming a city renames its tacks.
+local function OnCityChanged(playerID, cityID)
+	if playerID ~= Game.GetLocalPlayer() or not Players[playerID] then return end
+
+	local city = Players[playerID]:GetCities():FindID(cityID)
+	local changed, centers = DISO_Tacks.Relabel(playerID, city)
+	if city then
+		print(string.format("RELABEL %s at (%d,%d): %d tacks renamed, tacks serve %s", Locale.Lookup(city:GetName()),
+			city:GetX(), city:GetY(), changed, table.concat(centers, " ")))
+	end
+end
+
 local function OnShutdown()
 	Events.LoadGameViewStateDone.Remove(OnLoadGameViewStateDone)
 	Events.InputActionTriggered.Remove(OnInputActionTriggered)
+	Events.CityAddedToMap.Remove(OnCityChanged)
+	Events.CityNameChanged.Remove(OnCityChanged)
 	MoveButton(false)
 end
 
 DISO_Rules.Initialize()
 DISO_Placement.Initialize()
-DISO_Panel.Initialize(DISO_Rules.GetEarnedYields(), PlanDistricts, ClearTacks)
+DISO_Panel.Initialize(DISO_Rules.GetEarnedYields(),
+	{ change = PlanDistricts, clear = ClearTacks, toggle = ToggleTacks, hidden = AreTacksHidden })
 Controls.PlanButton:RegisterCallback(Mouse.eLClick, PlanDistricts)
 Controls.PlanButton:RegisterCallback(Mouse.eRClick, DISO_Panel.Toggle)
 Controls.PlanButton:RegisterCallback(Mouse.eMouseEnter, function() UI.PlaySound("Main_Menu_Mouse_Over") end)
 Events.LoadGameViewStateDone.Add(OnLoadGameViewStateDone)
 Events.InputActionTriggered.Add(OnInputActionTriggered)
+Events.CityAddedToMap.Add(OnCityChanged)
+Events.CityNameChanged.Add(OnCityChanged)
 ContextPtr:SetInitHandler(OnInit)
 ContextPtr:SetShutdown(OnShutdown)

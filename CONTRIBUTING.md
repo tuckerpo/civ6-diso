@@ -43,7 +43,7 @@ Everything the game loads is in `mod`. The Lua modules in `mod/ui` each have one
 | `diso_solver` | Searches for the best layout (pure) |
 | `diso_cities` | Collects founded and planned cities, and explains skipped City Center tacks |
 | `diso_planner` | Turns all of that into a solver problem and a plan |
-| `diso_tacks` | Creates, finds and removes map tacks, and tells Detailed Map Tacks about them |
+| `diso_tacks` | Creates, finds, hides and removes map tacks, and tells Detailed Map Tacks about them |
 | `diso_settings`, `diso_panel` | Stores and edits yield priorities |
 | `diso_validator` | Compares our numbers with the game's |
 
@@ -92,6 +92,7 @@ Press **Ctrl+L** to plan and also compare our numbers with the game's. The resul
 | --- | --- |
 | `PLAN` | The suggested layout, and how long it took |
 | `SKIPPED` | A City Center tack where no city can be founded, and why |
+| `RELABEL` | A city you founded or renamed, how many tacks took its name, and which city centers the tacks serve |
 | `DISTRICT` | Who owns each district near our cities, and whether it is finished or pillaged |
 | `CHECK` | How many adjacency values were compared, how many differ, and how many of those are unexplained |
 | `MISMATCH` | A value that differs, with the rules and neighbors involved |
