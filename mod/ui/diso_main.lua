@@ -60,8 +60,10 @@ local function PlanDistricts(only)
 		return
 	end
 
-	local plan, total = DISO_Planner.Plan(player, view, cities, DISO_Tacks.GetReservedPlots(playerID),
-		DISO_Settings.GetWeights(), focus)
+	local plan, total = DISO_Planner.Plan(player, view, cities, {
+		reserved = DISO_Tacks.GetReservedPlots(playerID), weights = DISO_Settings.GetWeights(),
+		off = DISO_Settings.GetDistrictsOff(), focus = focus,
+	})
 	local planned = Automation.GetTime()
 	DISO_Tacks.Replace(playerID, plan, focus and focus.center)
 	local finished = Automation.GetTime()

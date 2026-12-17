@@ -33,6 +33,7 @@ local function FindBuilt(city, plots, districtIndex)
 end
 
 -- Types of the player's districts that are limited to one per empire and already placed.
+-- Like turned off types, they are planned only where they stand.
 local function FindClaimedTypes(player)
 	local claimed = {}
 	for _, district in player:GetDistricts():Members() do
@@ -129,18 +130,20 @@ local function AddCity(problem, view, player, city, reserved, claimed, kept)
 end
 
 -- cities: founded or planned (see diso_cities)
--- reserved: set of plot indices that must stay free
--- weights: { [yield] = factor }
--- focus: optional { center = "x,y", kept = { ["x,y"] = { [district index] = plot index } } } plans only the city
--- with that center, keeping the tacks of the others.
+-- options.reserved: set of plot indices that must stay free
+-- options.weights: { [yield] = factor }
+-- options.off: optional set of district indices not to plan; built ones still count
+-- options.focus: optional { center = "x,y", kept = { ["x,y"] = { [district index] = plot index } } } plans only
+-- the city with that center, keeping the tacks of the others.
 -- Returns { { city, info, position, bonus, support }, ... } for unbuilt districts, and their total bonus.
-function DISO_Planner.Plan(player, view, cities, reserved, weights, focus)
-	local problem, claimed = CreateProblem(view), FindClaimedTypes(player)
-	problem.weights = weights
+function DISO_Planner.Plan(player, view, cities, options)
+	local problem, claimed, focus = CreateProblem(view), FindClaimedTypes(player), options.focus
+	for index in pairs(options.off or {}) do claimed[index] = true end
+	problem.weights = options.weights
 	for _, city in ipairs(cities) do
 		local center = city:GetX() .. "," .. city:GetY()
 		local kept = focus and center ~= focus.center and (focus.kept[center] or {})
-		AddCity(problem, view, player, city, reserved, claimed, kept)
+		AddCity(problem, view, player, city, options.reserved, claimed, kept)
 	end
 	problem.slots = ApplyConflicts(problem.slots)
 	DISO_Solver.Solve(problem)
