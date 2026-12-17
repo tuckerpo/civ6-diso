@@ -145,7 +145,8 @@ local player = {
 		FindID = function(_, id) return newCities[id] end }),
 }
 Players = { [0] = player }
-local pins, broadcasts = {}, 0
+local pins, broadcasts, stubborn = {}, 0, false
+ChatTargetTypes = { NO_CHATTARGET = -3 }
 local function Pin(id, x, y)
 	local pin = { name = "" }
 	function pin:GetID() return id end
@@ -156,6 +157,7 @@ local function Pin(id, x, y)
 	function pin:GetIconName() return self.icon end
 	function pin:SetIconName(icon) self.icon = icon end
 	function pin:SetVisibility(visibility) self.visibility = visibility end
+	function pin:IsVisible(playerID) return stubborn or self.visibility == playerID end
 	return pin
 end
 local nextPin = 0
@@ -191,7 +193,8 @@ LuaEvents = {
 }
 Cities = { GetPlotPurchaseCity = function() end, GetCityInPlot = function(x, y) return x == 4 and y == 4 and city or nil end }
 UI = { PlaySound = function() end }
-Input = { GetActionId = function(name) return name == "DISO_Diagnose" and 8 or 7 end }
+local ACTIONS = { DISO_PlanDistricts = 7, DISO_Diagnose = 8, DISO_ToggleTacks = 9 }
+Input = { GetActionId = function(name) return ACTIONS[name] end }
 Mouse = { eLClick = 1, eRClick = 2, eMouseEnter = 3 }
 local clicks, tooltip = {}, ""
 local rows = {}
@@ -208,7 +211,7 @@ local button = { SetHide = function() end, ChangeParent = function(self, parent)
 	RegisterCallback = function(_, event, callback) clicks[event] = callback end,
 	SetToolTipString = function(_, text) tooltip = text end }
 Controls = { PlanButton = button, PriorityPanel = panel, PriorityStack = { CalculateSize = function() end },
-	CloseButton = FakeButton(), ResetButton = FakeButton(), ClearButton = FakeButton() }
+	CloseButton = FakeButton(), ResetButton = FakeButton(), HideButton = FakeButton(), ClearButton = FakeButton() }
 ContextPtr = { BuildInstanceForControl = function(_, _, row)
 		row.Button, row.Yield, row.Level = FakeButton(), FakeButton(), FakeButton()
 		table.insert(rows, row)
@@ -286,6 +289,37 @@ rows[1].Button.clicks[Mouse.eLClick]()
 assert(rows[1].Level.text == "LOC_DISO_PRIORITY_IGNORE" and not Describe():find("ICON_CAMPUS", 1, true), "ignored yield was planned")
 Controls.ResetButton.clicks[Mouse.eLClick]()
 assert(rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL" and Describe():find("ICON_CAMPUS", 1, true), "reset failed")
+
+-- Hiding keeps the tacks where they are, seen by nobody, and leaves the player's own alone.
+local function CountShown()
+	local shown, hidden = 0, 0
+	for _, pin in pairs(pins) do
+		if pin ~= mine then
+			if pin:IsVisible(0) then shown = shown + 1 else hidden = hidden + 1 end
+		end
+	end
+	return shown, hidden
+end
+local layout = Describe()
+assert(Controls.HideButton.text == "LOC_DISO_HIDE_TACKS", "the hide button is mislabeled")
+handlers.InputActionTriggered(9)
+local shown, hidden = CountShown()
+assert(shown == 0 and hidden > 0 and mine:IsVisible(0), "hiding missed a tack or hid the player's")
+assert(Describe() == layout and Controls.HideButton.text == "LOC_DISO_SHOW_TACKS", "hiding moved tacks or kept the label")
+assert(tooltip:find("LOC_DISO_STATUS_HIDDEN", 1, true), "hiding was not reported")
+Controls.HideButton.clicks[Mouse.eLClick]()
+shown, hidden = CountShown()
+assert(hidden == 0 and Describe() == layout and Controls.HideButton.text == "LOC_DISO_HIDE_TACKS", "showing failed")
+handlers.InputActionTriggered(9)
+clicks[Mouse.eLClick]()
+shown, hidden = CountShown()
+assert(hidden == 0 and Controls.HideButton.text == "LOC_DISO_HIDE_TACKS", "planning left tacks hidden")
+stubborn = true
+handlers.InputActionTriggered(9)
+stubborn = false
+shown, hidden = CountShown()
+assert(hidden == 0 and tooltip:find("LOC_DISO_STATUS_CANNOT_HIDE", 1, true), "a refused hide was not undone and reported")
+
 Controls.ClearButton.clicks[Mouse.eLClick]()
 Controls.CloseButton.clicks[Mouse.eLClick]()
 assert(panel.hidden, "close button left the panel open")

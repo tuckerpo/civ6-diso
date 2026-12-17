@@ -146,6 +146,33 @@ local function DeleteOurs(config)
 	return spots
 end
 
+function DISO_Tacks.AreHidden(playerID)
+	for _, pin in pairs(PlayerConfigurations[playerID]:GetMapPins() or {}) do
+		if IsOurs(pin) then return not pin:IsVisible(playerID) end
+	end
+	return false
+end
+
+-- Hidden tacks stay where they are, seen by nobody, so showing them brings back the same plan.
+-- Returns how many tacks changed, or nil if the game kept showing them.
+function DISO_Tacks.SetHidden(playerID, hidden)
+	local changed = {}
+	for _, pin in pairs(PlayerConfigurations[playerID]:GetMapPins() or {}) do
+		if IsOurs(pin) and pin:IsVisible(playerID) == hidden then
+			pin:SetVisibility(hidden and ChatTargetTypes.NO_CHATTARGET or playerID)
+			table.insert(changed, pin)
+		end
+	end
+	if #changed == 0 then return 0 end
+
+	local refused = hidden and changed[1]:IsVisible(playerID)
+	if refused then
+		for _, pin in ipairs(changed) do pin:SetVisibility(playerID) end
+	end
+	Network.BroadcastPlayerInfo()
+	return not refused and #changed or nil
+end
+
 function DISO_Tacks.Clear(playerID)
 	local removed = DeleteOurs(PlayerConfigurations[playerID])
 	SaveCenters(playerID, {})

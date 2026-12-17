@@ -9,6 +9,7 @@
         <Container Size="240,30"/>
         <Stack ID="PriorityStack" Anchor="C,T" StackGrowth="Bottom" StackPadding="1"/>
         <GridButton ID="ResetButton" Anchor="C,T" Size="240,24" String="LOC_DISO_RESET" Style="ButtonControl"/>
+        <GridButton ID="HideButton" Anchor="C,T" Size="240,24" String="LOC_DISO_HIDE_TACKS" Style="ButtonControl"/>
         <GridButton ID="ClearButton" Anchor="C,T" Size="240,24" String="LOC_DISO_CLEAR" Style="ButtonControl"/>
         <Container Size="240,25"/>
       </Stack>
