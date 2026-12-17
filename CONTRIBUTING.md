@@ -43,7 +43,7 @@ Everything the game loads is in `mod`. The Lua modules in `mod/ui` each have one
 | `diso_solver` | Searches for the best layout (pure) |
 | `diso_cities` | Collects founded and planned cities, and explains skipped City Center tacks |
 | `diso_planner` | Turns all of that into a solver problem and a plan |
-| `diso_tacks` | Creates, finds and removes map tacks, and tells Detailed Map Tacks about them |
+| `diso_tacks` | Creates, finds, hides and removes map tacks, and tells Detailed Map Tacks about them |
 | `diso_settings`, `diso_panel` | Stores and edits yield priorities |
 | `diso_validator` | Compares our numbers with the game's |
 

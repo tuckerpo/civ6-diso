@@ -43,7 +43,8 @@ The mod adds a button with a Campus icon to the row of buttons above the minimap
 | Do this | To |
 | --- | --- |
 | Left-click the button, or press **Ctrl+D** | Mark the best spots with map tacks |
-| Right-click the button | Set your priorities, or remove the tacks |
+| Right-click the button | Set your priorities, or hide or remove the tacks |
+| Press **Ctrl+H** | Hide the tacks, or show them again |
 
 Run it again whenever something changes, such as a new city, a new belief, a newly revealed resource or more explored land. The old suggestions are replaced.
 
