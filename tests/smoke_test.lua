@@ -221,7 +221,7 @@ GameConfiguration = { GetRuleSet = Returns("RULESET_STANDARD"), GetValue = funct
 	end,
 	SetValue = function(key, value) stored[key] = value end }
 Game = { GetReligion = Returns({ GetReligions = Returns({ { Religion = 2, Beliefs = { 1 } } }) }), GetNationalParks = Returns({ IsNationalPark = Returns(false) }), GetLocalPlayer = Returns(0), GetCurrentGameTurn = Returns(1) }
-Locale = { Lookup = function(text) return text end }
+Locale = { Lookup = function(text, ...) return table.concat({ text, ... }, " ") end }
 
 local handlers = {}
 Events = setmetatable({}, { __index = function(_, name) return { Add = function(f) handlers[name] = f end, Remove = function() end } end })
