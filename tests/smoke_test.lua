@@ -555,6 +555,7 @@ end
 local actual = table.concat(names, " ")
 assert(actual == "CAMPUS:Canal+Carnival+Copacabana+Dam+Mountain+Plaza LAVRA:PATH+STAVE CARNIVAL: COPACABANA: PLAZA: DAM: CANAL:", actual)
 assert(output:find("CHECK turn 1 City: 7 districts", 1, true), output)
+assert(output:find("PLACEMENT City IMPROVEMENT_PYRAMID: %d+ ours, the engine cannot be asked"), "improvements were not diagnosed")
 assert(output:find("UNIQUE OTHER_CIV: ", 1, true) and not output:find("UNIQUE LAVRA", 1, true), output)
 
 for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
@@ -640,6 +641,11 @@ assert(DiagnoseDistrict(true, false):find(" 0 near inactive tiles", 1, true), "a
 assert(not DiagnoseDistrict(false, false):find(" 0 near inactive tiles", 1, true), "an unfinished district was missed")
 local pillaged = DiagnoseDistrict(true, true)
 assert(not pillaged:find(" 0 near inactive tiles", 1, true) and pillaged:find("complete true, pillaged true", 1, true), "a pillaged district was missed")
+ImprovementBuilder, player.GetTeam = { CanHaveImprovement = Returns(false) }, Returns(0)
+local compared = DiagnoseDistrict(true, false)
+assert(compared:find("PLACEMENT City IMPROVEMENT_PYRAMID: %d+ agree, %d+ only ours, 0 only engine"), compared)
+ImprovementBuilder = nil
+
 local function PlaceTacks(...)
 	local plan = {}
 	for _, index in ipairs({ ... }) do

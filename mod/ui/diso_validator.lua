@@ -92,25 +92,49 @@ local function LogExamples(label, plots, view)
 	for i = 1, math.min(3, #plots) do print("    " .. label .. " " .. DescribeSurroundings(view, plots[i])) end
 end
 
+-- ours, engine: functions of a plot
+local function ComparePlacement(view, city, typeName, ours, engine)
+	local agreed, onlyOurs, onlyEngine = 0, {}, {}
+	for _, plot in ipairs(view:GetCityPlots(city)) do
+		local fits = ours(plot)
+		if fits == engine(plot) then
+			agreed = agreed + 1
+		else
+			table.insert(fits and onlyOurs or onlyEngine, plot)
+		end
+	end
+	print(string.format("PLACEMENT %s %s: %d agree, %d only ours, %d only engine", Locale.Lookup(city:GetName()),
+		typeName, agreed, #onlyOurs, #onlyEngine))
+	LogExamples("only ours", onlyOurs, view)
+	LogExamples("only engine", onlyEngine, view)
+end
+
 -- Disagreements are expected for districts that are not unlocked yet.
 local function CheckPlacement(player, city, view)
 	for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
-		local agreed, onlyOurs, onlyEngine = 0, {}, {}
-		for _, plot in ipairs(view:GetCityPlots(city)) do
-			local ours = DISO_Placement.CanPlace(view, district, plot, city)
-			local engine = plot:CanHaveDistrict(district.info.Index, player:GetID(), city:GetID())
-			if ours == engine then
-				agreed = agreed + 1
-			elseif ours then
-				table.insert(onlyOurs, plot)
-			else
-				table.insert(onlyEngine, plot)
+		ComparePlacement(view, city, district.info.DistrictType,
+			function(plot) return DISO_Placement.CanPlace(view, district, plot, city) end,
+			function(plot) return plot:CanHaveDistrict(district.info.Index, player:GetID(), city:GetID()) end)
+	end
+end
+
+-- Official interface scripts do not use this check, so it may be missing.
+local function CheckImprovements(player, city, view)
+	local canHave = ImprovementBuilder and ImprovementBuilder.CanHaveImprovement
+	for _, improvement in ipairs(DISO_Rules.GetImprovements(player)) do
+		local function Fits(plot) return DISO_Placement.CanImprove(view, improvement, plot, city) end
+		if canHave then
+			ComparePlacement(view, city, improvement.info.ImprovementType, Fits,
+				function(plot) return canHave(plot, improvement.info.Index, player:GetTeam()) end)
+		else
+			local tiles = {}
+			for _, plot in ipairs(view:GetCityPlots(city)) do
+				if Fits(plot) then table.insert(tiles, plot) end
 			end
+			print(string.format("PLACEMENT %s %s: %d ours, the engine cannot be asked", Locale.Lookup(city:GetName()),
+				improvement.info.ImprovementType, #tiles))
+			LogExamples("ours", tiles, view)
 		end
-		print(string.format("PLACEMENT %s %s: %d agree, %d only ours, %d only engine", Locale.Lookup(city:GetName()),
-			district.info.DistrictType, agreed, #onlyOurs, #onlyEngine))
-		LogExamples("only ours", onlyOurs, view)
-		LogExamples("only engine", onlyEngine, view)
 	end
 end
 
@@ -214,6 +238,7 @@ function DISO_Validator.Run(player, view)
 		LogDistricts(city, view)
 		CheckCity(player, city, view)
 		CheckPlacement(player, city, view)
+		CheckImprovements(player, city, view)
 	end
 
 	CheckOtherUniques(player, view)
