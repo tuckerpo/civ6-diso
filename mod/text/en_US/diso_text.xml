@@ -65,7 +65,7 @@
       <Text>High</Text>
     </Row>
     <Row Tag="LOC_DISO_RESET">
-      <Text>Reset priorities and districts</Text>
+      <Text>Reset priorities and types</Text>
     </Row>
     <Row Tag="LOC_DISO_CLEAR">
       <Text>Remove tacks</Text>

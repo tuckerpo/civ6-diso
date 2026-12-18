@@ -529,6 +529,14 @@ handlers.InputActionTriggered(7)
 assert(select(3, Pyramids()) <= 1, "a built improvement did not count toward the limit")
 plots[builtIndex], Cities.GetPlotPurchaseCity = unbuilt, purchaseCity
 
+-- An improvement can be turned off like a district.
+clicks[Mouse.eRClick]()
+toggles.IMPROVEMENT_PYRAMID.Button.clicks[Mouse.eLClick]()
+assert(select(3, Pyramids()) + select(4, Pyramids()) == 0 and stored.DISO_DISTRICT_OFF_IMPROVEMENT_PYRAMID == 1,
+	"an improvement turned off was planned")
+Controls.ResetButton.clicks[Mouse.eLClick]()
+assert(select(3, Pyramids()) > 0, "reset left an improvement off")
+clicks[Mouse.eRClick]()
 pyramid.source, pyramid.target = source, target
 for index, plot in pairs(iron) do plots[index] = plot end
 

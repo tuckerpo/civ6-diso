@@ -1,4 +1,4 @@
--- The flyout with a priority button per yield, and a switch per district type.
+-- The flyout with a priority button per yield, and a switch per type of district or improvement.
 DISO_Panel = {}
 
 local m_rows, m_actions = {}, nil

@@ -119,6 +119,9 @@ local function ListTypes()
 		end
 		break
 	end
+	for _, improvement in ipairs(DISO_Rules.GetImprovements(player)) do
+		table.insert(types, { type = improvement.info.ImprovementType, name = improvement.info.Name, instance = "ImprovementToggle" })
+	end
 	return types
 end
 
