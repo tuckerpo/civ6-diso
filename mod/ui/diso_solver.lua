@@ -11,7 +11,7 @@
 -- slot.kept               a fixed district not built yet, such as one planned earlier
 -- Sets slot.position (nil when the district adds nothing), slot.bonus (its own adjacency)
 -- and slot.support (adjacency it gives to neighbors),
--- both unweighted; returns the weighted total.
+-- both unweighted, and problem.developed, the tiles once all districts stand; returns the weighted total.
 DISO_Solver = {}
 
 local MIN_RESTARTS, MAX_RESTARTS = 2, 24
@@ -30,7 +30,7 @@ end
 
 local function CreateBoard(problem)
 	local tiles, neighbors = {}, problem.neighbors
-	local board = { occupants = {}, claims = {} }
+	local board = { tiles = tiles, occupants = {}, claims = {} }
 	for index, tile in pairs(problem.tiles) do tiles[index] = tile end
 
 	local adjacent = {} -- Reused: scoring is the hot path.
@@ -275,5 +275,6 @@ function DISO_Solver.Solve(problem)
 			board.Place(slot, index)
 		end
 	end
+	problem.developed = board.tiles
 	return bestTotal
 end
