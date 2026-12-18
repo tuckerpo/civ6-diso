@@ -203,6 +203,27 @@ Expect(Places(PEDRO, CANAL, GRASS, { G, W, W, G, W, W }), true, "canal between t
 Expect(Places(PEDRO, CANAL, GRASS, { W, C, W, G, G, G }), false, "canal around a city center")
 Expect(Places(PEDRO, CANAL, HILLS, { W, G, G, W, G, G }), false, "canal on hills")
 
+local function Improvements(leader)
+	Load(leader, leaders[leader])
+	local names = {}
+	for _, improvement in ipairs(DISO_Rules.GetImprovements(player)) do
+		table.insert(names, improvement.info.ImprovementType:sub(13) .. ":" .. #improvement.rules)
+	end
+	return table.concat(names, " ")
+end
+Expect(Improvements("LEADER_AMANITORE"), "PYRAMID:7", "Nubia's improvements")
+Expect(Improvements("LEADER_PHILIP_II"), "MISSION:2", "Spain's improvements")
+Expect(Improvements("LEADER_CYRUS"), "PAIRIDAEZA:4", "Persia's improvements")
+Expect(Improvements("LEADER_TOMYRIS"), "KURGAN:1", "Scythia's improvements")
+Expect(Improvements("LEADER_PEDRO"), "", "Brazil's improvements")
+Expect(Improvements("LEADER_QIN"), "", "the Great Wall, which is built in a line")
+Expect(Improvements("LEADER_PACHACUTI"), "", "Terrace Farms, which boost each other")
+
+local planned = {}
+for leader in pairs(leaders) do
+	for name in Improvements(leader):gmatch("[%u_]+") do planned[name] = true end
+end
+
 local earned = {}
 for yield in pairs(DISO_Rules.GetEarnedYields()) do table.insert(earned, GameInfo.Yields[yield].YieldType) end
 table.sort(earned)
@@ -212,6 +233,10 @@ local names = {}
 for name, rules in pairs(uniques) do table.insert(names, string.format("%s (%d rules)", name:sub(10), rules)) end
 table.sort(names)
 print("Unique districts: " .. table.concat(names, ", "))
+names = {}
+for name in pairs(planned) do table.insert(names, name) end
+table.sort(names)
+print("Unique improvements: " .. table.concat(names, ", "))
 for _, warning in ipairs(warnings) do print("WARNING: " .. warning) end
 for _, failure in ipairs(failures) do print("FAILED: " .. failure) end
 if #failures > 0 then os.exit(1) end

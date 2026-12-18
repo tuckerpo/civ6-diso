@@ -32,7 +32,19 @@ GameInfo = {
 	Yields = Table("YieldType", { { YieldType = "YIELD_SCIENCE", Name = "Science", IconString = "S" }, { YieldType = "YIELD_FAITH", Name = "Faith", IconString = "F" } }),
 	Terrains = Table("TerrainType", { { TerrainType = "GRASS" }, { TerrainType = "MOUNTAIN" }, { TerrainType = "TERRAIN_COAST" } }),
 	Features = Table("FeatureType", { { FeatureType = "JUNGLE", Removable = true } }),
-	Improvements = Table("ImprovementType", { { ImprovementType = "MINE" } }),
+	Improvements = Table("ImprovementType", {
+		{ ImprovementType = "MINE" },
+		{ ImprovementType = "IMPROVEMENT_PYRAMID", Name = "Pyramid", TraitType = "T_LAVRA", Buildable = true, Domain = "DOMAIN_LAND", SameAdjacentValid = false },
+		{ ImprovementType = "IMPROVEMENT_WALL", Name = "Wall", TraitType = "T_LAVRA", Buildable = true, Domain = "DOMAIN_LAND", BuildInLine = true },
+		{ ImprovementType = "IMPROVEMENT_FOREIGN", Name = "Foreign", TraitType = "T_OTHER", Buildable = true, Domain = "DOMAIN_LAND" },
+	}),
+	Improvement_Adjacencies = Table(nil, {
+		{ ImprovementType = "IMPROVEMENT_PYRAMID", YieldChangeId = "Campus" },
+		{ ImprovementType = "IMPROVEMENT_WALL", YieldChangeId = "Campus" },
+		{ ImprovementType = "IMPROVEMENT_FOREIGN", YieldChangeId = "Campus" },
+	}),
+	Improvement_ValidTerrains = Table(nil, { { ImprovementType = "IMPROVEMENT_PYRAMID", TerrainType = "GRASS" } }),
+	Improvement_ValidFeatures = Table(nil, {}),
 	Resources = Table("ResourceType", {
 		{ ResourceType = "IRON", ResourceClassType = "RESOURCECLASS_STRATEGIC" }, { ResourceType = "SHIPWRECK", ResourceClassType = "RESOURCECLASS_ARTIFACT" },
 		{ ResourceType = "WHEAT", ResourceClassType = "RESOURCECLASS_BONUS" },
@@ -69,6 +81,7 @@ GameInfo = {
 		Change("Dam", "YIELD_SCIENCE", 2, 1, { AdjacentDistrict = "DAM" }),
 		Change("Canal", "YIELD_SCIENCE", 2, 1, { AdjacentDistrict = "CANAL" }),
 		Change("Excluded", "YIELD_SCIENCE", 7, 1, { AdjacentTerrain = "MOUNTAIN" }),
+		Change("Campus", "YIELD_FAITH", 1, 1, { AdjacentDistrict = "CAMPUS" }),
 	}),
 	District_Adjacencies = Table(nil, {
 		{ DistrictType = "OTHER_CIV", YieldChangeId = "Mountain" },
@@ -482,6 +495,10 @@ assert(output:find("UNIQUE OTHER_CIV: ", 1, true) and not output:find("UNIQUE LA
 for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
 	assert(#district.copies == (district.info.DistrictType == "LAVRA" and 1 or 0), "wrong yield copies for " .. district.info.DistrictType)
 end
+
+local improvements = DISO_Rules.GetImprovements(player)
+assert(#improvements == 1 and improvements[1].info.ImprovementType == "IMPROVEMENT_PYRAMID" and improvements[1].rules[1].id == "Campus",
+	"the wrong improvements were offered")
 
 -- An Aqueduct needs fresh water other than a river running between it and its City Center.
 -- (5,4) borders the city at (4,4) on its west edge, which always has a river here.

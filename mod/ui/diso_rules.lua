@@ -57,9 +57,8 @@ local function FindRowSource(row)
 	return FindTypedSource(row, "column")
 end
 
-local function LoadTableRules()
-	local changes, byDistrict = {}, {}
-
+local function LoadYieldChanges()
+	local changes = {}
 	for row in GameInfo.Adjacency_YieldChanges() do
 		local source, target = FindRowSource(row)
 		if source then
@@ -79,12 +78,15 @@ local function LoadTableRules()
 			print("Unsupported adjacency rule: " .. row.ID)
 		end
 	end
-	for row in GameInfo.District_Adjacencies() do
-		if changes[row.YieldChangeId] then
-			Append(byDistrict, row.DistrictType, changes[row.YieldChangeId])
-		end
+	return changes
+end
+
+local function LoadTableRules(rows, typeColumn, changes)
+	local byType = {}
+	for row in rows() do
+		if changes[row.YieldChangeId] then Append(byType, row[typeColumn], changes[row.YieldChangeId]) end
 	end
-	return byDistrict
+	return byType
 end
 
 -- Abilities and beliefs that also grant a district's adjacency as another yield.
@@ -181,14 +183,16 @@ local function LoadSingleCityModifiers()
 	return singleCity
 end
 
+local m_improvementRules
 local m_tableRules, m_traitGrants, m_traitLimits, m_beliefGrants, m_buildingGrants, m_singleCity
 local m_traitCopies, m_beliefCopies
 local m_replaces, m_exclusions, m_excludedDistricts = {}, {}, {}
 
 function DISO_Rules.Initialize()
-	local modifierRules, copies = LoadModifierRules(), LoadCopies()
+	local modifierRules, copies, changes = LoadModifierRules(), LoadCopies(), LoadYieldChanges()
 
-	m_tableRules = LoadTableRules()
+	m_tableRules = LoadTableRules(GameInfo.District_Adjacencies, "DistrictType", changes)
+	m_improvementRules = LoadTableRules(GameInfo.Improvement_Adjacencies, "ImprovementType", changes)
 	m_traitGrants = LoadGrants(GameInfo.TraitModifiers, "TraitType", "ModifierId", modifierRules)
 	m_traitLimits = LoadGrants(GameInfo.TraitModifiers, "TraitType", "ModifierId", LoadModifiers(LIMIT_EFFECTS))
 	m_beliefGrants = LoadGrants(GameInfo.BeliefModifiers, "BeliefType", "ModifierID", modifierRules)
@@ -381,6 +385,33 @@ function DISO_Rules.GetDistricts(player, city)
 		end
 	end
 	return SelectRelevant(districts)
+end
+
+-- Whether we know every rule for placing the improvement, and it earns nothing from its own kind,
+-- so that tiles can be picked one at a time.
+local function IsPlannable(info, rules)
+	for _, rule in ipairs(rules) do
+		if rule.source == "improvement" and rule.target == info.Index then return false end
+	end
+	return info.Buildable and info.Domain == "DOMAIN_LAND"
+		and not (info.BuildInLine or info.BuildOnFrontier or info.MinimumAppeal)
+		and not (info.RequiresAdjacentBonusOrLuxury or info.RequiresAdjacentLuxury or info.NoAdjacentSpecialtyDistrict)
+		and (info.RequiresRiver or 0) == 0 and (info.ValidAdjacentTerrainAmount or 0) == 0
+end
+
+-- The player's unique improvements worth planning: { { info, rules }, ... }
+function DISO_Rules.GetImprovements(player)
+	local traits, improvements = GetTraits(player:GetID()), {}
+	for info in GameInfo.Improvements() do
+		local tableRules, rules = m_improvementRules[info.ImprovementType], {}
+		if tableRules and info.TraitType and traits[info.TraitType] and IsPlannable(info, tableRules) then
+			for _, rule in ipairs(tableRules) do
+				if IsUnlocked(player, rule) then table.insert(rules, rule) end
+			end
+			if #rules > 0 then table.insert(improvements, { info = info, rules = rules }) end
+		end
+	end
+	return improvements
 end
 
 -- Unique districts of other civilizations with their basic rules, to compare with the engine.
