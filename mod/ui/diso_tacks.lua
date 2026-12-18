@@ -10,6 +10,11 @@ local function IsOurs(pin)
 	return name ~= nil and name:sub(1, #PREFIX) == PREFIX
 end
 
+-- The type of district a tack stands for, from its icon.
+local function GetType(pin)
+	return (pin:GetIconName() or ""):sub(#"ICON_" + 1)
+end
+
 -- Plots holding the player's own tacks, as a set of plot indices.
 function DISO_Tacks.GetReservedPlots(playerID)
 	local reserved = {}
@@ -77,11 +82,20 @@ local function SaveCenters(playerID, centers)
 	GameConfiguration.SetValue(STORE_KEY .. playerID, table.concat(entries, ";"))
 end
 
--- The icon already shows the district.
-local function Label(cityName, bonus, support)
-	if bonus == 0 and support == 0 then return PREFIX .. cityName end
-	if bonus == 0 then return PREFIX .. Locale.Lookup("LOC_DISO_TACK_SUPPORT", cityName, support) end
-	return string.format("%s%s %+d", PREFIX, cityName, bonus)
+local function Describe(cityName, bonus, support)
+	if bonus == 0 and support == 0 then return cityName end
+	if bonus == 0 then return Locale.Lookup("LOC_DISO_TACK_SUPPORT", cityName, support) end
+	return string.format("%s %+d", cityName, bonus)
+end
+
+-- The icon already shows the district. Those that still need research are marked.
+-- entry: as kept in the store
+local function Label(playerID, cityName, entry, districtType, plot)
+	local text = Describe(cityName, entry[3], entry[4])
+	if not DISO_Placement.IsUnlocked(Players[playerID], districtType, plot) then
+		text = Locale.Lookup("LOC_DISO_TACK_LATER", text)
+	end
+	return PREFIX .. text
 end
 
 -- The player's founded city on the plot, else the planned one marked there.
@@ -94,16 +108,20 @@ local function FindCityName(playerID, x, y, sites, known)
 	end
 end
 
--- Names our tacks after their city again, as after founding or renaming the given city.
+-- Updates the labels of our tacks, as after research, or after founding or renaming the given city.
 -- Returns how many tacks changed, and the city centers they serve.
 function DISO_Tacks.Relabel(playerID, city)
-	local centers, sites, changed, served = LoadCenters(playerID), DISO_Tacks.GetCitySites(playerID), 0, {}
+	local centers = LoadCenters(playerID)
+	if not next(centers) then return 0, {} end
+
+	local sites, changed, served = DISO_Tacks.GetCitySites(playerID), 0, {}
 	for _, pin in pairs(PlayerConfigurations[playerID]:GetMapPins() or {}) do
 		local entry = IsOurs(pin) and centers[Key(pin:GetHexX(), pin:GetHexY())]
 		local name = entry and FindCityName(playerID, entry[1], entry[2], sites, city)
+		local label = name and Label(playerID, name, entry, GetType(pin), Map.GetPlot(pin:GetHexX(), pin:GetHexY()))
 		if entry then served[Key(entry[1], entry[2])] = true end
-		if name and pin:GetName() ~= Label(name, entry[3], entry[4]) then
-			pin:SetName(Label(name, entry[3], entry[4]))
+		if label and pin:GetName() ~= label then
+			pin:SetName(label)
 			changed = changed + 1
 		end
 	end
@@ -223,7 +241,7 @@ function DISO_Tacks.GetKept(playerID, center)
 	local kept, centers = {}, LoadCenters(playerID)
 	for _, pin in pairs(PlayerConfigurations[playerID]:GetMapPins() or {}) do
 		local entry = IsOurs(pin) and centers[Key(pin:GetHexX(), pin:GetHexY())]
-		local info = entry and GameInfo.Districts[(pin:GetIconName() or ""):sub(#"ICON_" + 1)]
+		local info = entry and GameInfo.Districts[GetType(pin)]
 		local city = entry and Key(entry[1], entry[2])
 		if info and city ~= center then
 			kept[city] = kept[city] or {}
@@ -250,10 +268,11 @@ function DISO_Tacks.Replace(playerID, plan, center)
 	for _, entry in ipairs(plan) do
 		local plot = Map.GetPlotByIndex(entry.position)
 		local pin = config:GetMapPin(plot:GetX(), plot:GetY()) -- Creates the tack when none exists.
-		pin:SetName(Label(Locale.Lookup(entry.city:GetName()), entry.bonus, entry.support))
+		local record = { entry.city:GetX(), entry.city:GetY(), entry.bonus, entry.support }
+		pin:SetName(Label(playerID, Locale.Lookup(entry.city:GetName()), record, entry.info.DistrictType, plot))
 		pin:SetIconName("ICON_" .. entry.info.DistrictType)
 		pin:SetVisibility(playerID)
-		centers[Key(plot:GetX(), plot:GetY())] = { entry.city:GetX(), entry.city:GetY(), entry.bonus, entry.support }
+		centers[Key(plot:GetX(), plot:GetY())] = record
 	end
 	SaveCenters(playerID, centers)
 	SaveHidden(playerID, {}) -- A new plan replaces hidden tacks too.

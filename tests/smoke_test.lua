@@ -54,6 +54,7 @@ GameInfo = {
 		{ DistrictType = "DAM", Name = "Dam", Coast = false, RequiresPlacement = true, OnePerCity = false },
 		{ DistrictType = "CANAL", Name = "Canal", Coast = false, RequiresPlacement = true, OnePerCity = false },
 		{ DistrictType = "DISTRICT_WONDER", RequiresPlacement = false },
+		{ DistrictType = "DISTRICT_TEST", Name = "Test", RequiresPlacement = false },
 	}),
 	Districts_XP2 = Table("DistrictType", {
 		{ DistrictType = "DAM", OnePerRiver = true, Canal = false }, { DistrictType = "CANAL", OnePerRiver = false, Canal = true },
@@ -560,7 +561,7 @@ assert(not pillaged:find(" 0 near inactive tiles", 1, true) and pillaged:find("c
 local function PlaceTacks(...)
 	local plan = {}
 	for _, index in ipairs({ ... }) do
-		table.insert(plan, { city = city, info = { DistrictType = "DISTRICT_TEST", Name = "Test" }, position = index, bonus = 1, support = 0 })
+		table.insert(plan, { city = city, info = GameInfo.Districts.DISTRICT_TEST, position = index, bonus = 1, support = 0 })
 	end
 	DISO_Tacks.Replace(0, plan)
 end
