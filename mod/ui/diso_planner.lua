@@ -1,7 +1,7 @@
 -- Turns the player's cities into a solver problem and returns the recommended districts.
 DISO_Planner = {}
 
-local MAX_IMPROVEMENTS = 2 -- Of each kind per city.
+local MAX_IMPROVEMENTS, MAX_PARTNERS = 2, 3 -- Of each kind per city; more if they boost each other, as some need two neighbors.
 
 local function CreateProblem(view)
 	local problem = { tiles = {}, neighbors = {}, slots = {} }
@@ -137,9 +137,11 @@ end
 -- The tiles where the city could build the improvement, and how many it may still get.
 local function CreateGroup(view, city, improvement, reserved)
 	local info = improvement.info
+	local limit = improvement.likesOwnKind and MAX_PARTNERS or MAX_IMPROVEMENTS
 	local group = {
 		city = city, type = info.ImprovementType, improvement = info.Index, rules = improvement.rules,
-		candidates = {}, keeps = {}, limit = info.OnePerCity and 1 or MAX_IMPROVEMENTS, apart = not info.SameAdjacentValid,
+		candidates = {}, keeps = {}, limit = info.OnePerCity and 1 or limit,
+		apart = not info.SameAdjacentValid, line = info.BuildInLine,
 	}
 	for _, plot in ipairs(view:GetCityPlots(city)) do
 		local feature = view:GetTile(plot).feature
@@ -202,7 +204,8 @@ function DISO_Planner.Plan(player, view, cities, options)
 		end
 	end
 	for _, entry in ipairs(PlanImprovements(problem, view, player, planned, off, reserved)) do
-		table.insert(plan, { city = entry.group.city, type = entry.group.type, position = entry.position, bonus = entry.bonus, support = 0 })
+		table.insert(plan, { city = entry.group.city, type = entry.group.type, position = entry.position,
+			bonus = entry.bonus, support = entry.support })
 		total = total + entry.bonus
 	end
 	return plan, total

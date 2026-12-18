@@ -35,12 +35,12 @@ GameInfo = {
 	Improvements = Table("ImprovementType", {
 		{ ImprovementType = "MINE" },
 		{ ImprovementType = "IMPROVEMENT_PYRAMID", Name = "Pyramid", TraitType = "T_LAVRA", Buildable = true, Domain = "DOMAIN_LAND", SameAdjacentValid = false },
-		{ ImprovementType = "IMPROVEMENT_WALL", Name = "Wall", TraitType = "T_LAVRA", Buildable = true, Domain = "DOMAIN_LAND", BuildInLine = true },
+		{ ImprovementType = "IMPROVEMENT_FORT", Name = "Fort", TraitType = "T_LAVRA", Buildable = true, Domain = "DOMAIN_SEA", OnlyOpenBorders = true },
 		{ ImprovementType = "IMPROVEMENT_FOREIGN", Name = "Foreign", TraitType = "T_OTHER", Buildable = true, Domain = "DOMAIN_LAND" },
 	}),
 	Improvement_Adjacencies = Table(nil, {
 		{ ImprovementType = "IMPROVEMENT_PYRAMID", YieldChangeId = "Campus" },
-		{ ImprovementType = "IMPROVEMENT_WALL", YieldChangeId = "Campus" },
+		{ ImprovementType = "IMPROVEMENT_FORT", YieldChangeId = "Campus" },
 		{ ImprovementType = "IMPROVEMENT_FOREIGN", YieldChangeId = "Campus" },
 	}),
 	Improvement_ValidAdjacentTerrains = Table(nil, {}),

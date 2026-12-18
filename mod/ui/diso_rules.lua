@@ -475,28 +475,31 @@ function DISO_Rules.GetDistricts(player, city)
 	return SelectRelevant(districts)
 end
 
--- Whether we know every rule for placing the improvement, and it earns nothing from its own kind,
--- so that tiles can be picked one at a time.
-local function IsPlannable(info, rules)
-	for _, rule in ipairs(rules) do
-		if rule.source == "improvement" and rule.target == info.Index then return false end
-	end
-	return info.Buildable and info.Domain == "DOMAIN_LAND"
-		and not (info.BuildInLine or info.BuildOnFrontier or info.MinimumAppeal)
-		and not (info.RequiresAdjacentBonusOrLuxury or info.RequiresAdjacentLuxury or info.NoAdjacentSpecialtyDistrict)
-		and (info.RequiresRiver or 0) == 0 and (info.ValidAdjacentTerrainAmount or 0) == 0
+-- Whether it can stand on the player's own land, by rules we know.
+local function IsPlannable(info)
+	return info.Buildable and not info.OnlyOpenBorders and not info.NoAdjacentSpecialtyDistrict
 end
 
--- The player's unique improvements worth planning: { { info, rules }, ... }
+-- Whether the rule applies by the time the player can build the improvement.
+local function AppliesOnceBuilt(player, rule, info)
+	return IsUnlocked(player, rule)
+		or rule.prereqTech ~= nil and rule.prereqTech == info.PrereqTech
+		or rule.prereqCivic ~= nil and rule.prereqCivic == info.PrereqCivic
+end
+
+-- The player's unique improvements whose yields depend on the tile: { { info, rules, likesOwnKind }, ... }
 function DISO_Rules.GetImprovements(player)
 	local traits, improvements = GetTraits(player:GetID()), {}
 	for info in GameInfo.Improvements() do
-		local tableRules, rules = m_improvementRules[info.ImprovementType], {}
-		if tableRules and info.TraitType and traits[info.TraitType] and IsPlannable(info, tableRules) then
-			for _, rule in ipairs(tableRules) do
-				if IsUnlocked(player, rule) then table.insert(rules, rule) end
+		if info.TraitType and traits[info.TraitType] and IsPlannable(info) then
+			local rules, likesOwnKind = {}, false
+			for _, rule in ipairs(m_improvementRules[info.ImprovementType] or {}) do
+				if AppliesOnceBuilt(player, rule, info) then
+					table.insert(rules, rule)
+					likesOwnKind = likesOwnKind or rule.source == "improvement" and rule.target == info.Index
+				end
 			end
-			if #rules > 0 then table.insert(improvements, { info = info, rules = rules }) end
+			if #rules > 0 then table.insert(improvements, { info = info, rules = rules, likesOwnKind = likesOwnKind }) end
 		end
 	end
 	return improvements
