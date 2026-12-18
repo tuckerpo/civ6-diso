@@ -133,7 +133,7 @@ local function Plot(x, y)
 	local constants = {
 		GetX = x, GetY = y, GetIndex = y * SIZE + x, GetTerrainType = (x + 1) % 2, GetFeatureType = y % 2 - 1,
 		GetImprovementType = -1, GetDistrictType = -1, GetWonderType = -1, GetResourceType = x % 3 - 2 < 0 and -1 or 0,
-		IsWonderComplete = false, IsImprovementPillaged = false, IsNaturalWonder = false, IsRiver = true, IsWOfRiver = true, IsNWOfRiver = false, IsNEOfRiver = false, IsWater = false, IsLake = false, GetAppeal = 0, CanHaveDistrict = true,
+		IsWonderComplete = false, IsImprovementPillaged = false, IsNaturalWonder = false, IsRiver = true, IsWOfRiver = true, IsNWOfRiver = false, IsNEOfRiver = false, IsWater = false, IsLake = false, GetAppeal = 0, GetContinentType = x < 4 and 1 or 2, IsFreshWater = false, CanHaveDistrict = true,
 		GetOwner = -1, IsImpassable = false, IsMountain = (x + 1) % 2 == 1,
 		GetAdjacencyYield = 1,
 	}
@@ -157,7 +157,7 @@ local player = {
 	GetID = Returns(0), GetTechs = Returns({ HasTech = Returns(false) }), GetCulture = Returns({ HasCivic = Returns(false) }),
 	GetReligion = Returns({ GetPantheon = Returns(0) }), GetResources = Returns({ IsResourceVisible = Returns(true) }),
 	GetDistricts = Returns({ Members = function() return ipairs({}) end }),
-	GetCities = Returns({ GetCount = Returns(1), Members = function() return ipairs({ city }) end,
+	GetCities = Returns({ GetCount = Returns(1), GetCapitalCity = Returns(city), Members = function() return ipairs({ city }) end,
 		FindID = function(_, id) return newCities[id] end }),
 }
 Players = { [0] = player }
@@ -600,6 +600,9 @@ assert(not IsUnlocked("CAMPUS", -1, WHEAT, false) and IsUnlocked("CAMPUS", -1, W
 local wonder = setmetatable({ GetDistrictType = Returns(GameInfo.Districts.DISTRICT_WONDER.Index) }, { __index = plots[0] })
 local wonderTile = DISO_Map.CreateView(player):GetTile(wonder)
 assert(wonderTile.occupied and not wonderTile.anyDistrict, "a wonder must block its tile without counting as a district")
+
+local home = DISO_Map.CreateView(player)
+assert(home:GetTile(plots[4]).homeContinent and not home:GetTile(plots[3]).homeContinent, "the capital's continent was mistaken")
 
 local function CountsAsSeaResource(resource)
 	local sea = setmetatable({ GetResourceType = Returns(GameInfo.Resources[resource].Index), IsWater = Returns(true) }, { __index = plots[0] })

@@ -37,7 +37,8 @@ function DISO_Map.GetRiverEdges(plot)
 	return edges
 end
 
-local function ReadTile(plot, playerID, resources)
+-- continent: the one of the player's capital, or nil without a capital
+local function ReadTile(plot, playerID, resources, continent)
 	local resourceType = plot:GetResourceType()
 	local resource = resourceType >= 0 and GameInfo.Resources[resourceType] or nil
 	local hasResource = resource ~= nil and resources:IsResourceVisible(resource.Hash)
@@ -55,6 +56,8 @@ local function ReadTile(plot, playerID, resources)
 		naturalWonder = plot:IsNaturalWonder(),
 		river         = plot:IsRiver(),
 		riverEdges    = plot:IsRiver() and #DISO_Map.GetRiverEdges(plot) or 0,
+		freshWater    = plot:IsRiver() or plot.IsFreshWater ~= nil and plot:IsFreshWater(),
+		homeContinent = continent == nil or plot:GetContinentType() == continent,
 		water         = plot:IsWater(),
 		lake          = plot:IsLake(),
 		mountain      = plot:IsMountain(),
@@ -70,6 +73,8 @@ function DISO_Map.CreateView(player)
 	local view = { tiles = {} }
 	local resources = player:GetResources()
 	local visibility = PlayersVisibility[player:GetID()]
+	local capital = player:GetCities():GetCapitalCity()
+	local continent = capital and Map.GetPlot(capital:GetX(), capital:GetY()):GetContinentType()
 
 	function view:IsRevealed(plot)
 		return visibility:IsRevealed(plot:GetX(), plot:GetY())
@@ -77,7 +82,7 @@ function DISO_Map.CreateView(player)
 
 	function view:GetTile(plot)
 		local index = plot:GetIndex()
-		self.tiles[index] = self.tiles[index] or ReadTile(plot, player:GetID(), resources)
+		self.tiles[index] = self.tiles[index] or ReadTile(plot, player:GetID(), resources, continent)
 		return self.tiles[index]
 	end
 
