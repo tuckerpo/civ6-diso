@@ -328,7 +328,6 @@ local function HasPrereqs(player, tech, civic)
 	return (not tech or player:GetTechs():HasTech(GameInfo.Technologies[tech].Index))
 		and (not civic or player:GetCulture():HasCivic(GameInfo.Civics[civic].Index))
 end
-DISO_Rules.HasPrereqs = HasPrereqs
 
 local function IsUnlocked(player, rule)
 	return HasPrereqs(player, rule.prereqTech, rule.prereqCivic)
@@ -413,12 +412,6 @@ local function GetLimits(info, traits)
 		end
 	end
 	return limits
-end
-
--- Whether a district can stand on the feature without clearing it, through an ability of the player.
-function DISO_Rules.KeepsFeature(player, info, feature)
-	local limits = GetLimits(info, GetTraits(player:GetID()))
-	return limits.extraFeatures[feature] or limits.features ~= nil and limits.features[feature] or false
 end
 
 -- Districts that earn adjacency themselves, boost a neighbor by type, or are unique to the player.

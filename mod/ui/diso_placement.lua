@@ -1,9 +1,8 @@
--- Decides where a district or improvement could eventually be built, ignoring research and population,
--- and whether research still stands in the way.
+-- Decides where a district or improvement could eventually be built, ignoring research and population.
 DISO_Placement = {}
 
 local m_validTerrains, m_requiredFeatures, m_openFeatures, m_springs = {}, {}, {}, {}
-local m_harvestTechs, m_improvementTerrains, m_improvementFeatures, m_adjacentTerrains = {}, {}, {}, {}
+local m_improvementTerrains, m_improvementFeatures, m_adjacentTerrains = {}, {}, {}
 local m_coast, m_cityCenter
 
 local MIN_DAM_RIVER_EDGES = 2
@@ -35,9 +34,6 @@ function DISO_Placement.Initialize()
 	for row in GameInfo.Features() do
 		m_openFeatures[row.Index] = row.Removable and not row.NaturalWonder
 		m_springs[row.Index] = row.AddsFreshWater
-	end
-	for row in GameInfo.Resource_Harvests() do
-		m_harvestTechs[GameInfo.Resources[row.ResourceType].Index] = row.PrereqTech
 	end
 	if GameInfo.Features_XP2 ~= nil then
 		for row in GameInfo.Features_XP2() do
@@ -176,20 +172,6 @@ function DISO_Placement.CanImprove(view, improvement, plot, city)
 		and (feature < 0 or DISO_Placement.ImprovementKeeps(info.ImprovementType, feature) or GameInfo.Features[feature].Removable)
 		and SuitsImprovement(view, info, plot, tile)
 		and (not info.BuildOnFrontier or IsOnBorder(view, plot))
-end
-
--- Whether the player knows everything needed to build the district or improvement on the plot, including to clear it.
-function DISO_Placement.IsUnlocked(player, typeName, plot)
-	local district, required, featureType = GameInfo.Districts[typeName], m_requiredFeatures[typeName], plot:GetFeatureType()
-	local info = district or GameInfo.Improvements[typeName]
-	local feature = featureType >= 0 and GameInfo.Features[featureType]
-	local clears = feature and feature.Removable and not (required and required[feature.Index])
-		and not DISO_Placement.ImprovementKeeps(typeName, feature.Index)
-		and not (district and DISO_Rules.KeepsFeature(player, district, feature.Index))
-
-	return DISO_Rules.HasPrereqs(player, info.PrereqTech, info.PrereqCivic)
-		and (not clears or DISO_Rules.HasPrereqs(player, feature.RemoveTech))
-		and DISO_Rules.HasPrereqs(player, m_harvestTechs[plot:GetResourceType()])
 end
 
 -- district: an entry of DISO_Rules.GetDistricts
