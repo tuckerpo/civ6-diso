@@ -12,7 +12,9 @@ It plans all your cities **together**, so neighboring cities help each other ins
 - **Knows your civilization:** its unique districts, your leader's abilities, and beliefs and buildings that change the bonuses.
 - **Plans ahead.** It includes districts you have not unlocked yet, and even cities you have not founded yet.
 - **Places helpful neighbors too,** such as Aqueducts, Dams, Canals and the Government Plaza, where they boost the districts around them.
-- **Follows your priorities,** if you care more about Science than Faith, for example, and leaves out district types you never build.
+- **Suggests unique improvements,** such as Nubia's Pyramids or Spain's Missions, around the planned districts.
+- **Shows what has to wait:** tacks say "later" until you have the technology or civic they need.
+- **Follows your priorities,** if you care more about Science than Faith, for example, and leaves out types you never build.
 - **Never spoils the map.** It only uses tiles and resources you have discovered.
 
 ## Installing
@@ -43,7 +45,7 @@ The mod adds a button with a Campus icon to the row of buttons above the minimap
 | Do this | To |
 | --- | --- |
 | Left-click the button, or press **Ctrl+D** | Mark the best spots with map tacks |
-| Right-click the button | Set your priorities, turn district types off, plan the selected city, or hide or remove the tacks |
+| Right-click the button | Set your priorities, turn types of districts and improvements off, plan the selected city, or hide or remove the tacks |
 | Press **Ctrl+H** | Hide the tacks, or show them again |
 | Select a city and press **Ctrl+K** | Plan that city alone, keeping the tacks of your other cities |
 
@@ -58,10 +60,29 @@ You can change the keys in the game's options, under **Optimize Districts**, **O
 | `DO: Babylon +4` | The district shown by the icon, for Babylon, would earn a bonus of +4 here |
 | `DO: Babylon (+3 to neighbors)` | The district earns nothing itself, such as an Aqueduct, but adds 3 to the districts around it |
 | `DO: Babylon` | A district without a bonus, such as a unique one, placed where it does no harm |
+| `DO: Babylon +4 (later)` | You cannot build this yet: you still need the technology or civic for it, or to clear its tile |
 
 The numbers assume that you build everything the mod suggests.
 
 Tacks you placed yourself are never moved or removed, and the mod leaves their tiles free. To keep one of its suggestions for good, rename the tack so it no longer starts with `DO: `.
+
+The "later" mark disappears by itself once your research is done. It looks at technologies and civics only, not at your population or whether you own the tile.
+
+### Unique improvements
+
+If your civilization has one of these improvements, the mod suggests up to two per city, on the tiles where they earn the most from their neighbors:
+
+| Improvement | Civilization |
+| --- | --- |
+| Golf Course (one per city) | Scotland |
+| Ice Hockey Rink (one per city) | Canada |
+| Kurgan | Scythia |
+| Mission | Spain |
+| Pairidaeza | Persia |
+| Pyramid | Nubia |
+| Rock-Hewn Church | Ethiopia |
+
+Districts come first: an improvement never takes a district's spot or lowers its bonus. Those you have already built count toward the limit. Don't want them? Turn them off in the right-click panel.
 
 ### Planning future cities
 
@@ -75,7 +96,7 @@ If no city can be founded on a spot, it is skipped. Point at the button to see w
 
 Mountains help both Campuses and Holy Sites, so which should get the best spot? Right-click the button and set each yield to **Ignore**, **Low**, **Normal** or **High**. The tacks update right away, and each saved game remembers its own choices.
 
-Below the yields is an icon for each district type you can plan. Click one to leave that type out, for example if you never build Neighborhoods or Dams. Districts you have already built still count as neighbors. **Reset** brings back the default priorities and every district type.
+Below the yields is an icon for each type of district and unique improvement you can plan. Click one to leave that type out, for example if you never build Neighborhoods or Dams. Districts you have already built still count as neighbors. **Reset** brings back the default priorities and every type.
 
 ## Using it with other mods
 
@@ -90,6 +111,9 @@ Some other mods change the buttons above the minimap, and ours may then be missi
 
 - It suggests at most one new Dam and one new Canal per city each time you run it.
 - It does not plan wonders or Neighborhoods.
+- It does not plan other unique improvements, such as the Sphinx, Château or Great Wall. They follow special rules.
+- The number on an improvement's tack is what it earns from its neighbors, without its basic yields or bonuses from being on another continent.
+- Kurgans are only suggested next to Pastures you have already built.
 - It ignores Golden Age bonuses, because they end while the district stays. It also cannot see bonuses from Great People.
 - Australia earns bonuses from a tile's appeal. The mod uses the appeal as it is now, not as it would be after you build.
 - The suggestions are very good, but a slightly better layout may occasionally exist.
