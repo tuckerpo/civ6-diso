@@ -1,7 +1,9 @@
--- Decides where a district could eventually be built, ignoring research and population.
+-- Decides where a district could eventually be built, ignoring research and population,
+-- and whether research still stands in the way.
 DISO_Placement = {}
 
 local m_validTerrains, m_requiredFeatures, m_openFeatures, m_springs = {}, {}, {}, {}
+local m_harvestTechs = {}
 local m_coast, m_cityCenter
 
 local MIN_DAM_RIVER_EDGES = 2
@@ -24,6 +26,9 @@ function DISO_Placement.Initialize()
 	for row in GameInfo.Features() do
 		m_openFeatures[row.Index] = row.Removable and not row.NaturalWonder
 		m_springs[row.Index] = row.AddsFreshWater
+	end
+	for row in GameInfo.Resource_Harvests() do
+		m_harvestTechs[GameInfo.Resources[row.ResourceType].Index] = row.PrereqTech
 	end
 	if GameInfo.Features_XP2 ~= nil then
 		for row in GameInfo.Features_XP2() do
@@ -108,6 +113,18 @@ local function SuitsDistrict(district, tile, neighbors, river)
 	return (touchesLand or not info.AdjacentToLand)
 		and not (touchesCity and (info.NoAdjacentCity or limits.awayFromCity))
 		and (not info.Aqueduct or (touchesCity and hasSource))
+end
+
+-- Whether the player knows everything needed to build the district on the plot, including to clear it.
+function DISO_Placement.IsUnlocked(player, districtType, plot)
+	local info, required, featureType = GameInfo.Districts[districtType], m_requiredFeatures[districtType], plot:GetFeatureType()
+	local feature = featureType >= 0 and GameInfo.Features[featureType]
+	local clears = feature and feature.Removable and not (required and required[feature.Index])
+		and not DISO_Rules.KeepsFeature(player, info, feature.Index)
+
+	return DISO_Rules.HasPrereqs(player, info.PrereqTech, info.PrereqCivic)
+		and (not clears or DISO_Rules.HasPrereqs(player, feature.RemoveTech))
+		and DISO_Rules.HasPrereqs(player, m_harvestTechs[plot:GetResourceType()])
 end
 
 -- district: an entry of DISO_Rules.GetDistricts

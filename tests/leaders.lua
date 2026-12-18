@@ -5,7 +5,7 @@ for _, name in ipairs({ "adjacency", "rules", "placement" }) do dofile(root .. "
 local KEYS = {
 	Yields = "YieldType", Terrains = "TerrainType", Features = "FeatureType", Improvements = "ImprovementType",
 	Technologies = "TechnologyType", Civics = "CivicType", Beliefs = "BeliefType", Buildings = "BuildingType",
-	Districts = "DistrictType", Districts_XP2 = "DistrictType",
+	Districts = "DistrictType", Districts_XP2 = "DistrictType", Resources = "ResourceType",
 }
 GameInfo = {}
 for name, rows in pairs(data) do

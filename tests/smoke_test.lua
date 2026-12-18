@@ -35,7 +35,9 @@ GameInfo = {
 	Improvements = Table("ImprovementType", { { ImprovementType = "MINE" } }),
 	Resources = Table("ResourceType", {
 		{ ResourceType = "IRON", ResourceClassType = "RESOURCECLASS_STRATEGIC" }, { ResourceType = "SHIPWRECK", ResourceClassType = "RESOURCECLASS_ARTIFACT" },
+		{ ResourceType = "WHEAT", ResourceClassType = "RESOURCECLASS_BONUS" },
 	}),
+	Resource_Harvests = Table(nil, { { ResourceType = "WHEAT", PrereqTech = "TECH_A" } }),
 	Technologies = Table("TechnologyType", { { TechnologyType = "TECH_A" } }),
 	Civics = Table("CivicType", { { CivicType = "CIVIC_A" } }),
 	Beliefs = Table("BeliefType", { { BeliefType = "SACRED_PATH" }, { BeliefType = "WORK_ETHIC" } }),
@@ -494,6 +496,22 @@ end
 assert(not AqueductFits(false, false), "an Aqueduct took its water from the river beside its City Center")
 assert(AqueductFits(true, false), "an Aqueduct ignored a river on another edge")
 assert(AqueductFits(false, true), "an Aqueduct ignored a mountain")
+
+-- Research still missing for the district, its feature or its resource makes it a district for later.
+local function IsUnlocked(districtType, feature, resource, known)
+	local info, jungle, techs = GameInfo.Districts[districtType], GameInfo.Features.JUNGLE, player.GetTechs
+	info.PrereqTech, jungle.RemoveTech = districtType == "PLAZA" and "TECH_A" or nil, "TECH_A"
+	player.GetTechs = Returns({ HasTech = Returns(known) })
+	local plot = { GetFeatureType = Returns(feature), GetResourceType = Returns(resource) }
+	local unlocked = DISO_Placement.IsUnlocked(player, districtType, plot)
+	info.PrereqTech, jungle.RemoveTech, player.GetTechs = nil, nil, techs
+	return unlocked
+end
+local WHEAT = GameInfo.Resources.WHEAT.Index
+assert(IsUnlocked("CAMPUS", -1, -1, false), "a district without requirements was locked")
+assert(not IsUnlocked("PLAZA", -1, -1, false) and IsUnlocked("PLAZA", -1, -1, true), "a district ignored its technology")
+assert(not IsUnlocked("CAMPUS", 0, -1, false) and IsUnlocked("CAMPUS", 0, -1, true), "a district ignored a feature it must clear")
+assert(not IsUnlocked("CAMPUS", -1, WHEAT, false) and IsUnlocked("CAMPUS", -1, WHEAT, true), "a district ignored a resource it must clear")
 
 local wonder = setmetatable({ GetDistrictType = Returns(GameInfo.Districts.DISTRICT_WONDER.Index) }, { __index = plots[0] })
 local wonderTile = DISO_Map.CreateView(player):GetTile(wonder)
