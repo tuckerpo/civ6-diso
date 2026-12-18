@@ -233,9 +233,9 @@ Controls = { PlanButton = button, PriorityPanel = panel, PriorityStack = FakeSta
 	CloseButton = FakeButton(), ResetButton = FakeButton(), PlanCityButton = FakeButton(), HideButton = FakeButton(),
 	ClearButton = FakeButton() }
 ContextPtr = { BuildInstanceForControl = function(_, name, row)
-		if name == "DistrictToggle" then
+		if name:find("Toggle$") then
 			row.Button, row.Icon = FakeButton(), FakeButton()
-			toggles[row.info.DistrictType] = row
+			toggles[row.type] = row
 		else
 			row.Button, row.Yield, row.Level = FakeButton(), FakeButton(), FakeButton()
 			table.insert(rows, row)
@@ -578,7 +578,7 @@ assert(not pillaged:find(" 0 near inactive tiles", 1, true) and pillaged:find("c
 local function PlaceTacks(...)
 	local plan = {}
 	for _, index in ipairs({ ... }) do
-		table.insert(plan, { city = city, info = GameInfo.Districts.DISTRICT_TEST, position = index, bonus = 1, support = 0 })
+		table.insert(plan, { city = city, type = "DISTRICT_TEST", position = index, bonus = 1, support = 0 })
 	end
 	DISO_Tacks.Replace(0, plan)
 end

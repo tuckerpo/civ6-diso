@@ -269,8 +269,8 @@ function DISO_Tacks.Replace(playerID, plan, center)
 		local plot = Map.GetPlotByIndex(entry.position)
 		local pin = config:GetMapPin(plot:GetX(), plot:GetY()) -- Creates the tack when none exists.
 		local record = { entry.city:GetX(), entry.city:GetY(), entry.bonus, entry.support }
-		pin:SetName(Label(playerID, Locale.Lookup(entry.city:GetName()), record, entry.info.DistrictType, plot))
-		pin:SetIconName("ICON_" .. entry.info.DistrictType)
+		pin:SetName(Label(playerID, Locale.Lookup(entry.city:GetName()), record, entry.type, plot))
+		pin:SetIconName("ICON_" .. entry.type)
 		pin:SetVisibility(playerID)
 		centers[Key(plot:GetX(), plot:GetY())] = record
 	end

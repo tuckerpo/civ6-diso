@@ -98,7 +98,8 @@ local function AddCity(problem, view, player, city, reserved, claimed, kept)
 	for _, plot in ipairs(plots) do problem:AddPlot(plot) end
 
 	for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
-		local slot = { city = city, info = district.info, district = district.info.Index, rules = district.rules }
+		local slot = { city = city, info = district.info, type = district.info.DistrictType,
+			district = district.info.Index, rules = district.rules }
 		slot.keepsFeature = district.limits.features ~= nil
 		local onePerRiver = DISO_Placement.IsOnePerRiver(district.info)
 		local built = FindBuilt(city, plots, slot.district)
@@ -132,13 +133,14 @@ end
 -- cities: founded or planned (see diso_cities)
 -- options.reserved: set of plot indices that must stay free
 -- options.weights: { [yield] = factor }
--- options.off: optional set of district indices not to plan; built ones still count
+-- options.off: optional set of types not to plan; built ones still count
 -- options.focus: optional { center = "x,y", kept = { ["x,y"] = { [district index] = plot index } } } plans only
 -- the city with that center, keeping the tacks of the others.
--- Returns { { city, info, position, bonus, support }, ... } for unbuilt districts, and their total bonus.
+-- Returns { { city, type, position, bonus, support }, ... } for unbuilt districts, and their total bonus.
 function DISO_Planner.Plan(player, view, cities, options)
-	local problem, claimed, focus = CreateProblem(view), FindClaimedTypes(player), options.focus
-	for index in pairs(options.off or {}) do claimed[index] = true end
+	local problem, focus, off = CreateProblem(view), options.focus, options.off or {}
+	local claimed = FindClaimedTypes(player)
+	for info in GameInfo.Districts() do claimed[info.Index] = claimed[info.Index] or off[info.DistrictType] end
 	problem.weights = options.weights
 	for _, city in ipairs(cities) do
 		local center = city:GetX() .. "," .. city:GetY()

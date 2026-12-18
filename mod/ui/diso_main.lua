@@ -62,7 +62,7 @@ local function PlanDistricts(only)
 
 	local plan, total = DISO_Planner.Plan(player, view, cities, {
 		reserved = DISO_Tacks.GetReservedPlots(playerID), weights = DISO_Settings.GetWeights(),
-		off = DISO_Settings.GetDistrictsOff(), focus = focus,
+		off = DISO_Settings.GetOff(), focus = focus,
 	})
 	local planned = Automation.GetTime()
 	DISO_Tacks.Replace(playerID, plan, focus and focus.center)
@@ -83,7 +83,7 @@ local function PlanDistricts(only)
 	for _, entry in ipairs(plan) do
 		local plot = Map.GetPlotByIndex(entry.position)
 		print(string.format("    %s %s at (%d,%d) %+d, gives %+d", Locale.Lookup(entry.city:GetName()),
-			entry.info.DistrictType, plot:GetX(), plot:GetY(), entry.bonus, entry.support))
+			entry.type, plot:GetX(), plot:GetY(), entry.bonus, entry.support))
 	end
 end
 
@@ -107,16 +107,17 @@ local function PlanSelectedCity()
 	end
 end
 
--- The district types the player could plan, as offered to their first city.
-local function ListDistricts()
-	local player = Players[Game.GetLocalPlayer()]
-	if not player then return {} end
+-- The types the player could plan, with districts as offered to their first city.
+local function ListTypes()
+	local player, types = Players[Game.GetLocalPlayer()], {}
+	if not player then return types end
 	for _, city in player:GetCities():Members() do
-		local infos = {}
-		for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do table.insert(infos, district.info) end
-		return infos
+		for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
+			table.insert(types, { type = district.info.DistrictType, name = district.info.Name, instance = "DistrictToggle" })
+		end
+		break
 	end
-	return {}
+	return types
 end
 
 local function ClearTacks()
@@ -218,7 +219,7 @@ end
 DISO_Rules.Initialize()
 DISO_Placement.Initialize()
 DISO_Panel.Initialize(DISO_Rules.GetEarnedYields(),
-	{ change = PlanAll, districts = ListDistricts, planCity = PlanSelectedCity, clear = ClearTacks, toggle = ToggleTacks, hidden = AreTacksHidden })
+	{ change = PlanAll, types = ListTypes, planCity = PlanSelectedCity, clear = ClearTacks, toggle = ToggleTacks, hidden = AreTacksHidden })
 Controls.PlanButton:RegisterCallback(Mouse.eLClick, PlanAll)
 Controls.PlanButton:RegisterCallback(Mouse.eRClick, DISO_Panel.Toggle)
 Controls.PlanButton:RegisterCallback(Mouse.eMouseEnter, function() UI.PlaySound("Main_Menu_Mouse_Over") end)
