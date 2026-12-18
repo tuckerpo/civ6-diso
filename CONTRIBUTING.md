@@ -41,7 +41,7 @@ Everything the game loads is in `mod`. The Lua modules in `mod/ui` each have one
 | `diso_placement` | Decides where a district or improvement could be built, and whether research still stands in the way |
 | `diso_adjacency` | Calculates adjacency (pure) |
 | `diso_solver` | Searches for the best district layout (pure) |
-| `diso_improver` | Picks tiles for unique improvements around the finished layout (pure) |
+| `diso_improver` | Places unique improvements around the finished layout (pure) |
 | `diso_cities` | Collects founded and planned cities, and explains skipped City Center tacks |
 | `diso_planner` | Turns all of that into a solver problem and a plan |
 | `diso_tacks` | Creates, finds, hides and removes map tacks, and tells Detailed Map Tacks about them |
@@ -74,9 +74,15 @@ Trying every layout is not feasible, so the solver uses local search. It places 
 
 ## How improvements are placed
 
-No unique improvement feeds a district's adjacency, so improvements do not need to be solved together with districts. `diso_improver` runs once the districts stand: it ranks every free tile by what the improvement would earn there and takes the best ones, up to the limit per city. It skips a tile if improving it would cost a neighboring district adjacency, for example by clearing woods next to a Holy Site.
+No unique improvement feeds a district's adjacency, so `diso_improver` runs once the districts stand. It hands the solver a second problem: the districts stay fixed, and each city gets a few slots per improvement. District adjacency weighs so much there that no improvement is worth lowering it, for example by clearing woods next to a Holy Site. Improvements that boost their own kind need a partner, so every slot earns a tiny extra amount that lets a first one be placed before the next. Any that end up earning and giving nothing are dropped.
 
-`IsPlannable` in `diso_rules` picks the improvements from the game's data, not by name. It leaves out those with placement rules we do not model (built in a line or on the border, at sea, needing a resource or appeal nearby), and those that earn adjacency from their own kind, as ranking tiles one at a time does not suit them. Bonuses granted through `ImprovementModifiers`, such as the Mission's on another continent, are not counted.
+`GetImprovements` in `diso_rules` picks them from the game's data, not by name: every unique improvement with a yield that depends on its tile. Those yields come from three places:
+
+- the `Improvement_Adjacencies` table
+- `ImprovementModifiers` that adjust a plot's yield. `CONDITIONS` lists the requirements we understand; others are logged as `Unsupported improvement modifier`
+- `YieldFromAppeal`
+
+`CanImprove` in `diso_placement` covers the placement columns. The database does not explain `BuildInLine` and `BuildOnFrontier`, which only the Great Wall uses among the improvements we plan. We follow its description, "in a line along the borders of your empire": each segment is on owned land next to a tile that is not ours, and touches at most two others, without three in a bunch.
 
 ## Tests
 

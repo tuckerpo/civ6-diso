@@ -58,7 +58,7 @@ You can change the keys in the game's options, under **Optimize Districts**, **O
 | Tack | Meaning |
 | --- | --- |
 | `DO: Babylon +4` | The district shown by the icon, for Babylon, would earn a bonus of +4 here |
-| `DO: Babylon (+3 to neighbors)` | The district earns nothing itself, such as an Aqueduct, but adds 3 to the districts around it |
+| `DO: Babylon (+3 to neighbors)` | The district or improvement earns nothing itself, such as an Aqueduct, but adds 3 to the districts around it |
 | `DO: Babylon` | A district without a bonus, such as a unique one, placed where it does no harm |
 | `DO: Babylon +4 (later)` | You cannot build this yet: you still need the technology or civic for it, or to clear its tile |
 
@@ -70,19 +70,33 @@ The "later" mark disappears by itself once your research is done. It looks at te
 
 ### Unique improvements
 
-If your civilization has one of these improvements, the mod suggests up to two per city, on the tiles where they earn the most from their neighbors:
+If your civilization has one of these improvements, the mod suggests tiles where it earns the most:
 
-| Improvement | Civilization |
-| --- | --- |
-| Golf Course (one per city) | Scotland |
-| Ice Hockey Rink (one per city) | Canada |
-| Kurgan | Scythia |
-| Mission | Spain |
-| Pairidaeza | Persia |
-| Pyramid | Nubia |
-| Rock-Hewn Church | Ethiopia |
+| Improvement | Civilization | Looks for |
+| --- | --- | --- |
+| Château | France | Rivers and wonders |
+| Chemamull | Mapuche | High appeal |
+| Golf Course | Scotland | City Centers and Entertainment Complexes |
+| Great Wall | China | Other segments, along your border |
+| Hacienda | Gran Colombia | Plantations and other Haciendas |
+| Ice Hockey Rink | Canada | Tundra and snow |
+| Kampung | Indonesia | Fishing Boats |
+| Kurgan | Scythia | Pastures |
+| Mekewap | Cree | Bonus and luxury resources |
+| Mission | Spain | Campuses, Holy Sites and other continents |
+| Outback Station | Australia | Pastures and other Outback Stations |
+| Pairidaeza | Persia | City Centers and several districts |
+| Polder | Netherlands | Other Polders |
+| Pyramid | Nubia | City Centers and most districts |
+| Rock-Hewn Church | Ethiopia | Mountains and hills |
+| Sphinx | Egypt | Wonders and floodplains |
+| Stepwell | India | Farms and Holy Sites |
+| Terrace Farm | Inca | Mountains, fresh water, Aqueducts and other Terrace Farms |
+| Ziggurat | Sumeria | Rivers |
 
-Districts come first: an improvement never takes a district's spot or lowers its bonus. Those you have already built count toward the limit. Don't want them? Turn them off in the right-click panel.
+Each city gets up to two of them, or up to three of a kind that boosts itself. Golf Courses and Ice Hockey Rinks are limited to one per city by the game. Those you have already built count toward the limit.
+
+Districts come first: an improvement never takes a district's spot or lowers its bonus. Don't want them? Turn them off in the right-click panel.
 
 ### Planning future cities
 
@@ -111,9 +125,10 @@ Some other mods change the buttons above the minimap, and ours may then be missi
 
 - It suggests at most one new Dam and one new Canal per city each time you run it.
 - It does not plan wonders or Neighborhoods.
-- It does not plan other unique improvements, such as the Sphinx, Château or Great Wall. They follow special rules.
-- The number on an improvement's tack is what it earns from its neighbors, without its basic yields or bonuses from being on another continent.
-- Kurgans are only suggested next to Pastures you have already built.
+- It does not suggest the Feitoria, Māori Pā, Open-Air Museum or Qhapaq Ñan, whose yields do not depend on a tile in your land, or the improvements you get from city-states.
+- The number on an improvement's tack is what it earns because of where it stands. The yields it has everywhere are not included, and neither is the Ice Hockey Rink's bonus from a Stadium.
+- Improvements count only the wonders, Farms, Pastures, Plantations and Fishing Boats you have already built.
+- The Great Wall follows your borders as they are now. Run the mod again when they grow.
 - It ignores Golden Age bonuses, because they end while the district stays. It also cannot see bonuses from Great People.
 - Australia earns bonuses from a tile's appeal. The mod uses the appeal as it is now, not as it would be after you build.
 - The suggestions are very good, but a slightly better layout may occasionally exist.
