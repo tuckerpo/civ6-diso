@@ -1,84 +1,101 @@
--- Picks tiles for improvements around a solved district layout. Pure: no game access.
+-- Places improvements around a solved district layout. Pure: no game access.
 -- problem: as left by DISO_Solver.Solve; problem.developed is updated with the chosen improvements.
 DISO_Improver = {}
 
 local EPSILON = 1e-6
+local DISTRICT_WEIGHT = 50 -- No improvement is worth costing a district adjacency.
+local SEED = { yield = "seed", amount = 0.01, tilesRequired = 1, source = "self" } -- Lets the first of a kind wait for a second.
 
-local function Improve(tile, group)
-	return {
-		terrain = tile.terrain, river = tile.river, appeal = tile.appeal,
-		feature = group.keeps[tile.feature] and tile.feature or -1, improvement = group.improvement,
-		district = -1, anyDistrict = false,
-	}
+local function Scale(rules, factor)
+	local scaled = {}
+	for i, rule in ipairs(rules) do
+		local copy = {}
+		for key, value in pairs(rule) do copy[key] = value end
+		copy.amount = rule.amount * factor
+		scaled[i] = copy
+	end
+	return scaled
 end
 
--- groups: { { improvement, rules, candidates, keeps, limit, apart }, ... }
--- keeps: set of features that stay on the tile; apart: two of the kind cannot touch
--- Returns { { group, position, bonus }, ... }, best first. A tile is skipped if improving it costs a district adjacency.
-function DISO_Improver.Place(problem, groups)
-	local tiles, weights = problem.developed, problem.weights
-	local occupants, options, counts, placed = {}, {}, {}, {}
+local function CreateSlots(problem, groups)
+	local slots = {}
 	for _, slot in ipairs(problem.slots) do
-		if slot.position then occupants[slot.position] = slot end
-	end
-
-	local function Neighbors(index)
-		local list = {}
-		for i, neighbor in ipairs(problem.neighbors[index]) do list[i] = tiles[neighbor] end
-		return list
-	end
-
-	local function DistrictValue(index)
-		local total = 0
-		for _, neighbor in ipairs(problem.neighbors[index]) do
-			local slot = occupants[neighbor]
-			if slot then
-				total = total + (DISO_Adjacency.Score(slot.rules, tiles[neighbor], Neighbors(neighbor), slot.weights or weights))
-			end
+		if slot.position then
+			table.insert(slots, { fixed = slot.position, district = slot.district,
+				rules = Scale(slot.rules, DISTRICT_WEIGHT), weights = slot.weights })
 		end
-		return total
 	end
-
-	local function TouchesOwnKind(group, index)
-		for _, neighbor in ipairs(problem.neighbors[index]) do
-			if tiles[neighbor].improvement == group.improvement then return true end
-		end
-		return false
-	end
-
-	local function Harms(group, index)
-		local tile, before = tiles[index], DistrictValue(index)
-		tiles[index] = Improve(tile, group)
-		local after = DistrictValue(index)
-		tiles[index] = tile
-		return after < before - EPSILON
-	end
-
 	for _, group in ipairs(groups) do
-		counts[group] = 0
-		for _, index in ipairs(group.candidates) do
-			local value = occupants[index] and 0
-				or (DISO_Adjacency.Score(group.rules, Improve(tiles[index], group), Neighbors(index), weights))
-			if value > EPSILON then
-				table.insert(options, { group = group, index = index, value = value, order = #options })
+		local rules = { SEED }
+		for _, rule in ipairs(group.rules) do table.insert(rules, rule) end
+		for _ = 1, group.limit do
+			table.insert(slots, { group = group, improvement = group.improvement, keeps = group.keeps, rules = rules,
+				candidates = group.candidates, apart = group.apart, line = group.line })
+		end
+	end
+	return slots
+end
+
+-- groups: { { improvement, rules, candidates, keeps, limit, apart, line }, ... }, with slots as in DISO_Solver
+-- Returns { { group, position, bonus, support }, ... }, best first.
+function DISO_Improver.Place(problem, groups)
+	local layout = { tiles = problem.developed, neighbors = problem.neighbors, weights = problem.weights,
+		slots = CreateSlots(problem, groups) }
+	DISO_Solver.Solve(layout)
+
+	local tiles, occupants, placed = layout.developed, {}, {}
+	for _, slot in ipairs(layout.slots) do
+		if slot.group and slot.position then
+			occupants[slot.position] = slot
+			table.insert(placed, slot)
+		end
+	end
+
+	local function Score(index, weights)
+		local neighbors = {}
+		for i, neighbor in ipairs(problem.neighbors[index]) do neighbors[i] = tiles[neighbor] end
+		return (DISO_Adjacency.Score(occupants[index].group.rules, tiles[index], neighbors, weights))
+	end
+
+	-- What the improvements around a tile earn because of the one on it.
+	local function Support(index, weights)
+		local function Around()
+			local total = 0
+			for _, neighbor in ipairs(problem.neighbors[index]) do
+				if occupants[neighbor] then total = total + Score(neighbor, weights) end
+			end
+			return total
+		end
+		local tile, with = tiles[index], Around()
+		tiles[index] = problem.developed[index]
+		local without = Around()
+		tiles[index] = tile
+		return with - without
+	end
+
+	-- Dropping one that earns nothing may leave another without a partner.
+	local dropped
+	repeat
+		dropped = false
+		for i = #placed, 1, -1 do
+			local index = placed[i].position
+			if Score(index, problem.weights) + Support(index, problem.weights) <= EPSILON then
+				tiles[index], occupants[index] = problem.developed[index], nil
+				table.remove(placed, i)
+				dropped = true
 			end
 		end
-	end
-	table.sort(options, function(a, b)
-		if a.value ~= b.value then return a.value > b.value end
-		return a.order < b.order
-	end)
+	until not dropped
 
-	for _, option in ipairs(options) do
-		local group, index = option.group, option.index
-		if counts[group] < group.limit and not occupants[index]
-			and not (group.apart and TouchesOwnKind(group, index)) and not Harms(group, index) then
-			tiles[index] = Improve(tiles[index], group)
-			occupants[index] = { rules = {} }
-			counts[group] = counts[group] + 1
-			table.insert(placed, { group = group, position = index,
-				bonus = (DISO_Adjacency.Score(group.rules, tiles[index], Neighbors(index))) })
-		end
+	local result = {}
+	for _, slot in ipairs(placed) do
+		table.insert(result, { group = slot.group, position = slot.position,
+			bonus = Score(slot.position), support = Support(slot.position) })
 	end
-	return placed
+	table.sort(result, function(a, b)
+		if a.bonus ~= b.bonus then return a.bonus > b.bonus end
+		return a.position < b.position
+	end)
+	problem.developed = tiles
+	return result
 end
