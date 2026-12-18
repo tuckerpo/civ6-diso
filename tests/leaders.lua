@@ -219,6 +219,21 @@ Expect(Improvements("LEADER_PEDRO"), "", "Brazil's improvements")
 Expect(Improvements("LEADER_QIN"), "", "the Great Wall, which is built in a line")
 Expect(Improvements("LEADER_PACHACUTI"), "", "Terrace Farms, which boost each other")
 
+local function Improves(leader, tile)
+	Load(leader, leaders[leader])
+	return DISO_Placement.CanImprove({ GetTile = Returns(tile) }, DISO_Rules.GetImprovements(player)[1], plot, city)
+end
+local NUBIA, SPAIN = "LEADER_AMANITORE", "LEADER_PHILIP_II"
+Expect(Improves(NUBIA, Tile("TERRAIN_DESERT")), true, "Pyramid in the desert")
+Expect(Improves(NUBIA, GRASS), false, "Pyramid on grassland")
+Expect(Improves(NUBIA, Tile("TERRAIN_DESERT", "FEATURE_FLOODPLAINS")), true, "Pyramid on floodplains")
+Expect(Improves(NUBIA, Tile("TERRAIN_DESERT", "FEATURE_OASIS")), false, "Pyramid on an oasis")
+Expect(Improves(NUBIA, Tile("TERRAIN_DESERT", nil, { resourceClass = "RESOURCECLASS_LUXURY" })), false, "Pyramid on a resource")
+Expect(Improves(SPAIN, FOREST), true, "Mission in woods, which are cleared")
+Expect(Improves(SPAIN, Tile("TERRAIN_GRASS", "FEATURE_FLOODPLAINS_GRASSLAND")), false, "Mission on floodplains")
+Expect(Improves(SPAIN, Tile("TERRAIN_GRASS", nil, { occupied = true })), false, "Mission on a district")
+Expect(Improves("LEADER_TOMYRIS", HILLS), false, "Kurgan on hills")
+
 local planned = {}
 for leader in pairs(leaders) do
 	for name in Improvements(leader):gmatch("[%u_]+") do planned[name] = true end
