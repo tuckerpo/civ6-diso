@@ -200,7 +200,8 @@ LuaEvents = {
 		for key, icon in pairs(announced) do before[key] = icon end
 		for _, subject in ipairs(subjects) do
 			local key = subject.X .. "," .. subject.Y
-			announced[key] = subject.Type == "DISTRICT" and "ICON_" .. subject.Key or nil
+			announced[key] = subject.Type ~= "UNKNOWN" and "ICON_" .. subject.Key or nil
+			assert(subject.Type == "UNKNOWN" or subject.Key:find("^" .. subject.Type .. "_"), "a tack was announced as the wrong kind")
 			seen[key] = before
 		end
 	end,
@@ -394,7 +395,8 @@ assert(pins[101] and pins[102] and pins[103], "city tacks were removed")
 local expected = {}
 for _, pin in pairs(pins) do expected[pin:GetHexX() .. "," .. pin:GetHexY()] = pin.icon end
 for spot, icon in pairs(expected) do
-	assert(announced[spot] == (icon:find("^ICON_DISTRICT_") and icon or nil), "other mods were not told about a tack")
+	assert(announced[spot] == ((icon:find("^ICON_DISTRICT_") or icon:find("^ICON_IMPROVEMENT_")) and icon or nil),
+		"other mods were not told about a tack")
 end
 for spot in pairs(announced) do assert(expected[spot], "other mods still see a removed tack") end
 assert(table.concat(log, "\n"):find("SKIPPED LOC_DISO_PLANNED_CITY 2 at (1,7): LOC_DISO_SKIPPED_TOO_CLOSE LOC_DISO_PLANNED_CITY 1", 1, true), "the skipped tack was not explained")
