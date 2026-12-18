@@ -1,6 +1,7 @@
 local root = (arg[1] or "mod") .. "/ui/"
 dofile(root .. "diso_adjacency.lua")
 dofile(root .. "diso_solver.lua")
+dofile(root .. "diso_improver.lua")
 
 local JUNGLE, MOUNTAIN = 5, 2
 local function Rule(amount, tilesRequired, source, target)
@@ -198,6 +199,28 @@ end
 local centers = {}
 for i = 0, 11 do table.insert(centers, { 4 + (i % 4) * 5, 4 + math.floor(i / 4) * 5 }) end
 local start = os.clock()
-DISO_Solver.Solve(RandomProblem(centers, 3, #DISTRICTS, 24))
+local empire = RandomProblem(centers, 3, #DISTRICTS, 24)
+DISO_Solver.Solve(empire)
 print(string.format("12 cities, %d districts: %.2fs", 12 * #DISTRICTS, os.clock() - start))
+
+-- Improvements that boost each other are the slowest to place. They must not cost any district adjacency.
+local function DistrictTotal()
+	local total = 0
+	for _, slot in ipairs(empire.slots) do
+		local neighbors = {}
+		for i, index in ipairs(slot.position and empire.neighbors[slot.position] or {}) do neighbors[i] = empire.developed[index] end
+		if slot.position then total = total + (DISO_Adjacency.Score(slot.rules, empire.developed[slot.position], neighbors)) end
+	end
+	return total
+end
+local FARM, groups = 9, {}
+for city = 1, 12 do
+	table.insert(groups, { improvement = FARM, rules = { Rule(1, 1, "terrain", MOUNTAIN), Rule(1, 2, "improvement", FARM) },
+		candidates = empire.slots[(city - 1) * #DISTRICTS + 1].candidates, keeps = {}, limit = 3 })
+end
+local before = DistrictTotal()
+start = os.clock()
+local improvements = DISO_Improver.Place(empire, groups)
+print(string.format("12 cities, %d improvements: %.2fs", #improvements, os.clock() - start))
+assert(#improvements > 0 and DistrictTotal() >= before, "improvements cost the districts adjacency")
 print("OK: solver tests passed")
