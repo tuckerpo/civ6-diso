@@ -203,21 +203,11 @@ local function OnCityChanged(playerID, cityID)
 	end
 end
 
--- Research may unlock a district, or let the player clear its tile.
-local function OnResearched(playerID)
-	if playerID ~= Game.GetLocalPlayer() or not Players[playerID] then return end
-
-	local changed = DISO_Tacks.Relabel(playerID)
-	if changed > 0 then print(string.format("UNLOCK turn %d: %d tacks relabeled", Game.GetCurrentGameTurn(), changed)) end
-end
-
 local function OnShutdown()
 	Events.LoadGameViewStateDone.Remove(OnLoadGameViewStateDone)
 	Events.InputActionTriggered.Remove(OnInputActionTriggered)
 	Events.CityAddedToMap.Remove(OnCityChanged)
 	Events.CityNameChanged.Remove(OnCityChanged)
-	Events.ResearchCompleted.Remove(OnResearched)
-	Events.CivicCompleted.Remove(OnResearched)
 	MoveButton(false)
 end
 
@@ -232,7 +222,5 @@ Events.LoadGameViewStateDone.Add(OnLoadGameViewStateDone)
 Events.InputActionTriggered.Add(OnInputActionTriggered)
 Events.CityAddedToMap.Add(OnCityChanged)
 Events.CityNameChanged.Add(OnCityChanged)
-Events.ResearchCompleted.Add(OnResearched)
-Events.CivicCompleted.Add(OnResearched)
 ContextPtr:SetInitHandler(OnInit)
 ContextPtr:SetShutdown(OnShutdown)

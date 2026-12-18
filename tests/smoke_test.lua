@@ -672,23 +672,6 @@ assert(seen["0,0"]["2,0"] and seen["2,0"]["0,0"], "new tacks could not see each 
 PlaceTacks(1, 3)
 assert(calls == 4 and announced["1,0"] and announced["3,0"] and not announced["0,0"] and not announced["2,0"], "old tacks were not forgotten")
 assert(seen["1,0"]["3,0"] and not seen["1,0"]["0,0"], "a tack saw a removed one")
--- A tack says when its district still needs research, and stops once the research is done.
-local test = GameInfo.Districts.DISTRICT_TEST
-test.PrereqTech = "TECH_A"
-PlaceTacks(1, 3)
-local locked = At(1, 0).name
-assert(locked:find("^DO: LOC_DISO_TACK_LATER "), "a locked district was not marked: " .. locked)
-local techs, sent = player.GetTechs, broadcasts
-player.GetTechs = Returns({ HasTech = Returns(true) })
-handlers.ResearchCompleted(1, 0)
-assert(At(1, 0).name == locked, "another player's research changed our tacks")
-handlers.ResearchCompleted(0, 0)
-assert(At(1, 0).name == "DO: City +1" and broadcasts == sent + 1, "research did not unlock the tack")
-handlers.CivicCompleted(0, 0)
-assert(broadcasts == sent + 1, "tacks were announced without a change")
-player.GetTechs, test.PrereqTech = techs, nil
-calls = 4
-
 DISO_Tacks.Clear(0)
 assert(calls == 6 and not announced["1,0"] and not announced["3,0"], "cleared tacks were not forgotten")
 print("OK: smoke test passed")
