@@ -93,7 +93,6 @@ Some other mods change the buttons above the minimap, and ours may then be missi
 - It ignores Golden Age bonuses, because they end while the district stays. It also cannot see bonuses from Great People.
 - Australia earns bonuses from a tile's appeal. The mod uses the appeal as it is now, not as it would be after you build.
 - The suggestions are very good, but a slightly better layout may occasionally exist.
-- The Work Ethic belief is supported, but has not been tried in a real game yet.
 - It has not been tested in multiplayer or without Gathering Storm, and is available in English only.
 
 ## Something wrong?

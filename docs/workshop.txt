@@ -32,7 +32,6 @@ Tested together with [b]Detailed Map Tacks[/b], which then shows its own yield n
 [list]
 [*]It does not plan wonders or Neighborhoods.
 [*]It suggests at most one new Dam and one new Canal per city each time you run it.
-[*]The Work Ethic belief is supported, but has not been tried in a real game yet.
 [*]It has not been tested in multiplayer, and is available in English only.
 [/list]
 
