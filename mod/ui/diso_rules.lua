@@ -172,6 +172,93 @@ local function LoadCopies()
 	return copies
 end
 
+-- Conditions of improvement bonuses. Those with an argument name what they look for.
+local CONDITIONS = {
+	REQUIREMENT_PLOT_ADJACENT_TO_RIVER = { source = "river" },
+	REQUIREMENT_PLOT_IS_FRESH_WATER = { source = "freshWater" },
+	REQUIREMENT_PLOT_IS_OWNER_CAPITAL_CONTINENT = { source = "homeContinent" },
+	REQUIREMENT_PLOT_ADJACENT_TO_WONDER = { source = "wonder", target = true },
+	REQUIREMENT_PLOT_FEATURE_TAG_MATCHES = { source = "ownFeature", argument = "Tag" },
+	REQUIREMENT_PLOT_ADJACENT_RESOURCE_CLASS_TYPE_MATCHES = { source = "resourceClass", argument = "ResourceClassType" },
+	REQUIREMENT_PLOT_ADJACENT_IMPROVEMENT_TYPE_MATCHES = { source = "improvement", argument = "ImprovementType", info = "Improvements" },
+	REQUIREMENT_PLOT_ADJACENT_DISTRICT_TYPE_MATCHES = { source = "district", argument = "DistrictType", info = "Districts" },
+}
+
+local function FindTaggedFeatures(tag)
+	local features = {}
+	for row in GameInfo.TypeTags() do
+		local feature = row.Tag == tag and GameInfo.Features[row.Type]
+		if feature then features[feature.Index] = true end
+	end
+	return features
+end
+
+-- { [requirement ID] = condition } for the requirements we understand
+local function LoadConditions()
+	local conditions, arguments = {}, {}
+	for row in GameInfo.RequirementArguments() do
+		arguments[row.RequirementId] = arguments[row.RequirementId] or {}
+		arguments[row.RequirementId][row.Name] = row.Value
+	end
+	for row in GameInfo.Requirements() do
+		local known = CONDITIONS[row.RequirementType]
+		if known then
+			local target, value = known.target, known.argument and (arguments[row.RequirementId] or {})[known.argument]
+			if known.argument == "Tag" then target = FindTaggedFeatures(value)
+			elseif known.info then target = GameInfo[known.info][value] and GameInfo[known.info][value].Index
+			elseif known.argument then target = value end
+			conditions[row.RequirementId] = { source = known.source, target = target, inverse = row.Inverse }
+		end
+	end
+	return conditions
+end
+
+-- { [set ID] = { condition, ... } }, or false for sets with a requirement we do not understand
+local function LoadConditionSets()
+	local conditions, sets, matchesAny = LoadConditions(), {}, {}
+	for row in GameInfo.RequirementSets() do
+		matchesAny[row.RequirementSetId] = row.RequirementSetType ~= "REQUIREMENTSET_TEST_ALL"
+	end
+	for row in GameInfo.RequirementSetRequirements() do
+		local id, condition = row.RequirementSetId, conditions[row.RequirementId]
+		if not condition or matchesAny[id] then
+			sets[id] = false
+		elseif sets[id] ~= false then
+			Append(sets, id, condition)
+		end
+	end
+	return sets
+end
+
+local PLOT_YIELD_EFFECTS = { EFFECT_ADJUST_PLOT_YIELD = "plotYield" }
+
+-- Adds bonuses that depend on the tile but are granted through modifiers, or come from its appeal.
+local function AddImprovementBonuses(byType)
+	local modifiers, sets, conditions = LoadModifiers(PLOT_YIELD_EFFECTS), LoadConditionSets(), {}
+	for row in GameInfo.Modifiers() do conditions[row.ModifierId] = sets[row.SubjectRequirementSetId or ""] end
+
+	for row in GameInfo.ImprovementModifiers() do
+		local id, values = row.ModifierID, modifiers[row.ModifierID]
+		local yield = values and GameInfo.Yields[values.YieldType]
+		if yield and conditions[id] then
+			Append(byType, row.ImprovementType, {
+				id = id, yield = yield.Index, amount = tonumber(values.Amount), tilesRequired = 1,
+				source = "all", conditions = conditions[id],
+			})
+		elseif values then
+			print("Unsupported improvement modifier: " .. id)
+		end
+	end
+	for row in GameInfo.Improvements() do
+		if row.YieldFromAppeal then
+			Append(byType, row.ImprovementType, {
+				id = row.ImprovementType .. "_APPEAL", yield = GameInfo.Yields[row.YieldFromAppeal].Index, amount = 1,
+				tilesRequired = 1, source = "appealPercent", target = row.YieldFromAppealPercent,
+			})
+		end
+	end
+end
+
 local function LoadSingleCityModifiers()
 	local ownerOnly, singleCity = {}, {}
 	for row in GameInfo.DynamicModifiers() do
@@ -193,6 +280,7 @@ function DISO_Rules.Initialize()
 
 	m_tableRules = LoadTableRules(GameInfo.District_Adjacencies, "DistrictType", changes)
 	m_improvementRules = LoadTableRules(GameInfo.Improvement_Adjacencies, "ImprovementType", changes)
+	AddImprovementBonuses(m_improvementRules)
 	m_traitGrants = LoadGrants(GameInfo.TraitModifiers, "TraitType", "ModifierId", modifierRules)
 	m_traitLimits = LoadGrants(GameInfo.TraitModifiers, "TraitType", "ModifierId", LoadModifiers(LIMIT_EFFECTS))
 	m_beliefGrants = LoadGrants(GameInfo.BeliefModifiers, "BeliefType", "ModifierID", modifierRules)

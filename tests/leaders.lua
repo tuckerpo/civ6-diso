@@ -212,7 +212,7 @@ local function Improvements(leader)
 	return table.concat(names, " ")
 end
 Expect(Improvements("LEADER_AMANITORE"), "PYRAMID:7", "Nubia's improvements")
-Expect(Improvements("LEADER_PHILIP_II"), "MISSION:2", "Spain's improvements")
+Expect(Improvements("LEADER_PHILIP_II"), "MISSION:5", "Spain's improvements")
 Expect(Improvements("LEADER_CYRUS"), "PAIRIDAEZA:4", "Persia's improvements")
 Expect(Improvements("LEADER_TOMYRIS"), "KURGAN:1", "Scythia's improvements")
 Expect(Improvements("LEADER_PEDRO"), "", "Brazil's improvements")
