@@ -38,7 +38,7 @@ Everything the game loads is in `mod`. The Lua modules in `mod/ui` each have one
 | `diso_main` | Button, hotkeys and overall flow |
 | `diso_map` | Reads the map as the player knows it |
 | `diso_rules` | Builds adjacency rules and build limits for a player |
-| `diso_placement` | Decides where a district or improvement could be built, and whether research still stands in the way |
+| `diso_placement` | Decides where a district or improvement could be built |
 | `diso_adjacency` | Calculates adjacency (pure) |
 | `diso_solver` | Searches for the best district layout (pure) |
 | `diso_improver` | Places unique improvements around the finished layout (pure) |
@@ -107,7 +107,6 @@ Press **Ctrl+L** to plan and also compare our numbers with the game's. The resul
 | `PLAN` | The suggested layout, and how long it took. `PLAN turn 9 for Babylon` when only one city was planned |
 | `SKIPPED` | A City Center tack where no city can be founded, and why |
 | `RELABEL` | A city you founded or renamed, how many tacks took its name, and which city centers the tacks serve |
-| `UNLOCK` | How many tacks changed after research, usually losing their "later" mark |
 | `DISTRICT` | Who owns each district near our cities, and whether it is finished or pillaged |
 | `CHECK` | How many adjacency values were compared, how many differ, and how many of those are unexplained |
 | `MISMATCH` | A value that differs, with the rules and neighbors involved |

@@ -10,7 +10,6 @@ Districts earn bonus yields from the tiles and districts next to them. This mod 
 [*][b]Plans ahead.[/b] It includes districts you have not unlocked yet. Place a City Center tack to plan a city you have not founded yet. Its suggestions are labeled with the city, and follow its name once you found it.
 [*][b]Places helpful neighbors too,[/b] such as Aqueducts, Dams, Canals and the Government Plaza.
 [*][b]Suggests unique improvements[/b] around the planned districts, from Sphinxes and Châteaux to Polders and the Great Wall: 19 in all.
-[*][b]Shows what has to wait.[/b] Tacks say "later" until you have the technology or civic they need.
 [*][b]Follows your priorities,[/b] if you care more about Science than Faith, for example, and leaves out types you never build.
 [*][b]Never spoils the map.[/b] It only uses tiles and resources you have discovered.
 [/list]
