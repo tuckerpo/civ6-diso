@@ -271,6 +271,15 @@ assert(button.parent == ContextPtr and layouts == 2, "unloading left the button 
 lifecycle.init(true)
 assert(button.parent == toolbar and layouts == 3, "reloading did not attach the button again")
 
+-- The oldest tack that fits: table order differs between Lua versions, so the first one found is not always the same.
+local function FindPin(fits)
+	local found
+	for id, pin in pairs(pins) do
+		if fits(pin) and (not found or id < found) then found = id end
+	end
+	return found and pins[found], found
+end
+
 local function Describe()
 	local list, own = {}, 0
 	for _, pin in pairs(pins) do
@@ -301,7 +310,7 @@ handlers.InputActionTriggered(8)
 assert(Describe() == first and table.concat(log, "\n"):find("CHECK turn 1", 1, true), "diagnostics did not run")
 
 -- A tack the player renamed is theirs: keep it and plan around it.
-local _, mine = next(pins)
+local mine = FindPin(function(pin) return pin.icon == "ICON_LAVRA" end)
 mine.name = "My spot"
 clicks[Mouse.eLClick]()
 local _, replanned, own = Describe()
@@ -334,10 +343,7 @@ assert(Describe():find("ICON_CAMPUS", 1, true) and toggles.CAMPUS.Icon.alpha == 
 
 -- Hiding takes our tacks off the map and keeps them with the game; showing puts them back as they were.
 local layout, count = Describe()
-local spot
-for _, pin in pairs(pins) do
-	if pin.name:sub(1, 4) == "DO: " then spot = pin break end
-end
+local spot = FindPin(function(pin) return pin.name:sub(1, 4) == "DO: " end)
 local sx, sy = spot:GetHexX(), spot:GetHexY()
 assert(Controls.HideButton.text == "LOC_DISO_HIDE_TACKS", "the hide button is mislabeled")
 local told, listen = {}, LuaEvents.DMT_UpdatePinYields
@@ -456,9 +462,9 @@ UI.GetHeadSelectedCity = function() return city end
 local cityTacks, otherTacks, cityCount, otherCount = Split()
 assert(cityCount > 0 and otherCount > 0, "the test needs tacks for two cities")
 local function Drop(prefix)
-	for id, pin in pairs(pins) do
-		if pin.name:find(prefix, 1, true) == 1 then PlayerConfigurations[0]:DeleteMapPin(id) return pin end
-	end
+	local pin, id = FindPin(function(pin) return pin.name:find(prefix, 1, true) == 1 end)
+	PlayerConfigurations[0]:DeleteMapPin(id)
+	return pin
 end
 local lost = (Drop("DO: City") and Drop("DO: LOC_DISO_PLANNED_CITY 1"))
 Controls.PlanCityButton.clicks[Mouse.eLClick]()
