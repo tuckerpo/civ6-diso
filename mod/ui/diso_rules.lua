@@ -232,15 +232,16 @@ local function GetTraits(playerID)
 	return traits
 end
 
-local function IsUnlocked(player, rule)
-	local techs, culture = player:GetTechs(), player:GetCulture()
-	local function HasTech(name) return techs:HasTech(GameInfo.Technologies[name].Index) end
-	local function HasCivic(name) return culture:HasCivic(GameInfo.Civics[name].Index) end
+local function HasPrereqs(player, tech, civic)
+	return (not tech or player:GetTechs():HasTech(GameInfo.Technologies[tech].Index))
+		and (not civic or player:GetCulture():HasCivic(GameInfo.Civics[civic].Index))
+end
+DISO_Rules.HasPrereqs = HasPrereqs
 
-	return (not rule.prereqTech or HasTech(rule.prereqTech))
-		and (not rule.prereqCivic or HasCivic(rule.prereqCivic))
-		and not (rule.obsoleteTech and HasTech(rule.obsoleteTech))
-		and not (rule.obsoleteCivic and HasCivic(rule.obsoleteCivic))
+local function IsUnlocked(player, rule)
+	return HasPrereqs(player, rule.prereqTech, rule.prereqCivic)
+		and not (rule.obsoleteTech and HasPrereqs(player, rule.obsoleteTech))
+		and not (rule.obsoleteCivic and HasPrereqs(player, nil, rule.obsoleteCivic))
 end
 
 local function CollectGrants(player, city, traits)
