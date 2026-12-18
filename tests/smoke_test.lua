@@ -477,6 +477,61 @@ handlers.InputActionTriggered(10)
 assert(select(4, Split()) == otherCount - 1 and Controls.HideButton.text == "LOC_DISO_HIDE_TACKS", "planning one city lost hidden tacks")
 handlers.InputActionTriggered(7)
 assert(select(4, Split()) == otherCount, "planning every city kept the old tacks")
+
+-- Unique improvements are planned around the districts: at most two per city, never touching their own kind.
+local pyramid = DISO_Rules.GetImprovements(player)[1].rules[1]
+local source, target, iron = pyramid.source, pyramid.target, {}
+for y = 0, SIZE - 1 do -- Room for improvements where the iron was.
+	local index = y * SIZE + 5
+	iron[index] = plots[index]
+	plots[index] = setmetatable({ GetResourceType = Returns(-1) }, { __index = iron[index] })
+end
+handlers.InputActionTriggered(7)
+local districtsBefore = Describe():gsub("ICON_IMPROVEMENT%S+", "")
+pyramid.source, pyramid.target = "terrain", GameInfo.Terrains.MOUNTAIN.Index
+local function Pyramids()
+	local ours, others, spots = {}, {}, {}
+	for _, pin in pairs(pins) do
+		if pin.icon == "ICON_IMPROVEMENT_PYRAMID" then
+			local x, y = pin:GetHexX(), pin:GetHexY()
+			table.insert(pin.name:find("^DO: City") and ours or others, x .. "," .. y)
+			spots[y * SIZE + x] = true
+		end
+	end
+	for index in pairs(spots) do
+		for d = 0, 5 do
+			local neighbor = Map.GetAdjacentPlot(index % SIZE, index // SIZE, d)
+			assert(not (neighbor and spots[neighbor:GetIndex()]), "two improvements of a kind touch")
+		end
+	end
+	table.sort(ours)
+	table.sort(others)
+	return table.concat(ours, " "), table.concat(others, " "), #ours, #others
+end
+handlers.InputActionTriggered(7)
+local _, othersPyramids, ourCount, otherPyramidCount = Pyramids()
+assert(ourCount > 0 and ourCount <= 2 and otherPyramidCount > 0 and otherPyramidCount <= 2, "the wrong number of improvements was planned")
+for tack in districtsBefore:gmatch("ICON_%u+@%d,%d") do
+	assert(Describe():find(tack, 1, true), "improvements moved a district: " .. tack)
+end
+
+-- Planning one city keeps the other's improvements.
+Controls.PlanCityButton.clicks[Mouse.eLClick]()
+assert(select(2, Pyramids()) == othersPyramids and select(3, Pyramids()) > 0, "planning one city moved another city's improvements")
+
+-- One that is already built counts toward the limit.
+local purchaseCity = Cities.GetPlotPurchaseCity
+local builtIndex = 4 * SIZE + 5
+local unbuilt = plots[builtIndex]
+plots[builtIndex] = setmetatable({ GetImprovementType = Returns(GameInfo.Improvements.IMPROVEMENT_PYRAMID.Index) }, { __index = unbuilt })
+Cities.GetPlotPurchaseCity = function(plot) return plot == plots[builtIndex] and city or nil end
+handlers.InputActionTriggered(7)
+assert(select(3, Pyramids()) <= 1, "a built improvement did not count toward the limit")
+plots[builtIndex], Cities.GetPlotPurchaseCity = unbuilt, purchaseCity
+
+pyramid.source, pyramid.target = source, target
+for index, plot in pairs(iron) do plots[index] = plot end
+
 UI.GetHeadSelectedCity = function() end
 print = realPrint
 

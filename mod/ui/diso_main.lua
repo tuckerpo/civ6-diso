@@ -3,6 +3,7 @@ include("diso_rules")
 include("diso_map")
 include("diso_placement")
 include("diso_solver")
+include("diso_improver")
 include("diso_cities")
 include("diso_planner")
 include("diso_tacks")
@@ -48,7 +49,8 @@ local function PlanDistricts(only)
 	if only then
 		if DISO_Tacks.AreHidden(playerID) then DISO_Tacks.SetHidden(playerID, false) end
 		local center = only:GetX() .. "," .. only:GetY()
-		focus = { center = center, kept = DISO_Tacks.GetKept(playerID, center) }
+		local kept, improvements = DISO_Tacks.GetKept(playerID, center)
+		focus = { center = center, kept = kept, improvements = improvements }
 	end
 
 	local started = Automation.GetTime()

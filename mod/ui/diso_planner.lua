@@ -1,6 +1,8 @@
 -- Turns the player's cities into a solver problem and returns the recommended districts.
 DISO_Planner = {}
 
+local MAX_IMPROVEMENTS = 2 -- Of each kind per city.
+
 local function CreateProblem(view)
 	local problem = { tiles = {}, neighbors = {}, slots = {} }
 
@@ -23,12 +25,14 @@ local function CreateProblem(view)
 	return problem
 end
 
+local function BelongsTo(plot, city)
+	local owner = Cities.GetPlotPurchaseCity(plot)
+	return owner ~= nil and owner:GetOwner() == city:GetOwner() and owner:GetID() == city:GetID()
+end
+
 local function FindBuilt(city, plots, districtIndex)
 	for _, plot in ipairs(plots) do
-		if plot:GetDistrictType() == districtIndex then
-			local owner = Cities.GetPlotPurchaseCity(plot)
-			if owner and owner:GetOwner() == city:GetOwner() and owner:GetID() == city:GetID() then return plot end
-		end
+		if plot:GetDistrictType() == districtIndex and BelongsTo(plot, city) then return plot end
 	end
 end
 
@@ -130,22 +134,62 @@ local function AddCity(problem, view, player, city, reserved, claimed, kept)
 	end
 end
 
+-- The tiles where the city could build the improvement, and how many it may still get.
+local function CreateGroup(view, city, improvement, reserved)
+	local info = improvement.info
+	local group = {
+		city = city, type = info.ImprovementType, improvement = info.Index, rules = improvement.rules,
+		candidates = {}, keeps = {}, limit = info.OnePerCity and 1 or MAX_IMPROVEMENTS, apart = not info.SameAdjacentValid,
+	}
+	for _, plot in ipairs(view:GetCityPlots(city)) do
+		local feature = view:GetTile(plot).feature
+		if plot:GetImprovementType() == info.Index and BelongsTo(plot, city) then
+			group.limit = group.limit - 1
+		elseif not reserved[plot:GetIndex()] and DISO_Placement.CanImprove(view, improvement, plot, city) then
+			table.insert(group.candidates, plot:GetIndex())
+			group.keeps[feature] = DISO_Placement.ImprovementKeeps(info.ImprovementType, feature)
+		end
+	end
+	return group
+end
+
+-- Improvements never raise a district's adjacency, so they are placed around the finished districts.
+local function PlanImprovements(problem, view, player, cities, off, reserved)
+	local groups = {}
+	for _, improvement in ipairs(DISO_Rules.GetImprovements(player)) do
+		if not off[improvement.info.ImprovementType] then
+			for _, city in ipairs(cities) do table.insert(groups, CreateGroup(view, city, improvement, reserved)) end
+		end
+	end
+	return DISO_Improver.Place(problem, groups)
+end
+
+local function CenterOf(city) return city:GetX() .. "," .. city:GetY() end
+
 -- cities: founded or planned (see diso_cities)
 -- options.reserved: set of plot indices that must stay free
 -- options.weights: { [yield] = factor }
 -- options.off: optional set of types not to plan; built ones still count
--- options.focus: optional { center = "x,y", kept = { ["x,y"] = { [district index] = plot index } } } plans only
--- the city with that center, keeping the tacks of the others.
--- Returns { { city, type, position, bonus, support }, ... } for unbuilt districts, and their total bonus.
+-- options.focus: optional { center = "x,y", kept = { ["x,y"] = { [district index] = plot index } },
+-- improvements = { [plot index] = improvement index } } plans only the city with that center, keeping the tacks of the others.
+-- Returns { { city, type, position, bonus, support }, ... } for unbuilt districts and improvements, and their total bonus.
 function DISO_Planner.Plan(player, view, cities, options)
 	local problem, focus, off = CreateProblem(view), options.focus, options.off or {}
 	local claimed = FindClaimedTypes(player)
 	for info in GameInfo.Districts() do claimed[info.Index] = claimed[info.Index] or off[info.DistrictType] end
+	local reserved, planned = {}, {}
+	for index in pairs(options.reserved) do reserved[index] = true end
+	for index, improvement in pairs(focus and focus.improvements or {}) do
+		reserved[index] = true
+		view:GetTile(Map.GetPlotByIndex(index)).improvement = improvement
+	end
+
 	problem.weights = options.weights
 	for _, city in ipairs(cities) do
-		local center = city:GetX() .. "," .. city:GetY()
+		local center = CenterOf(city)
 		local kept = focus and center ~= focus.center and (focus.kept[center] or {})
-		AddCity(problem, view, player, city, options.reserved, claimed, kept)
+		if not kept then table.insert(planned, city) end
+		AddCity(problem, view, player, city, reserved, claimed, kept)
 	end
 	problem.slots = ApplyConflicts(problem.slots)
 	DISO_Solver.Solve(problem)
@@ -156,6 +200,10 @@ function DISO_Planner.Plan(player, view, cities, options)
 			table.insert(plan, slot)
 			total = total + slot.bonus
 		end
+	end
+	for _, entry in ipairs(PlanImprovements(problem, view, player, planned, off, reserved)) do
+		table.insert(plan, { city = entry.group.city, type = entry.group.type, position = entry.position, bonus = entry.bonus, support = 0 })
+		total = total + entry.bonus
 	end
 	return plan, total
 end
