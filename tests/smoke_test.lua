@@ -43,6 +43,7 @@ GameInfo = {
 		{ ImprovementType = "IMPROVEMENT_WALL", YieldChangeId = "Campus" },
 		{ ImprovementType = "IMPROVEMENT_FOREIGN", YieldChangeId = "Campus" },
 	}),
+	Improvement_ValidAdjacentTerrains = Table(nil, {}),
 	ImprovementModifiers = Table(nil, {}),
 	Requirements = Table("RequirementId", {}),
 	RequirementSets = Table("RequirementSetId", {}),

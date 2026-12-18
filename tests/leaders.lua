@@ -219,9 +219,10 @@ Expect(Improvements("LEADER_PEDRO"), "", "Brazil's improvements")
 Expect(Improvements("LEADER_QIN"), "", "the Great Wall, which is built in a line")
 Expect(Improvements("LEADER_PACHACUTI"), "", "Terrace Farms, which boost each other")
 
-local function Improves(leader, tile)
+local function Improves(leader, tile, neighbors)
 	Load(leader, leaders[leader])
-	return DISO_Placement.CanImprove({ GetTile = Returns(tile) }, DISO_Rules.GetImprovements(player)[1], plot, city)
+	local view = { GetTile = Returns(tile), GetNeighborTiles = Returns(neighbors or Surround()) }
+	return DISO_Placement.CanImprove(view, DISO_Rules.GetImprovements(player)[1], plot, city)
 end
 local NUBIA, SPAIN = "LEADER_AMANITORE", "LEADER_PHILIP_II"
 Expect(Improves(NUBIA, Tile("TERRAIN_DESERT")), true, "Pyramid in the desert")
