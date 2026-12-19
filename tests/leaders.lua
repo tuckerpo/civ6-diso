@@ -5,7 +5,7 @@ for _, name in ipairs({ "adjacency", "rules", "placement" }) do dofile(root .. "
 local KEYS = {
 	Yields = "YieldType", Terrains = "TerrainType", Features = "FeatureType", Improvements = "ImprovementType",
 	Technologies = "TechnologyType", Civics = "CivicType", Beliefs = "BeliefType", Buildings = "BuildingType",
-	Districts = "DistrictType", Districts_XP2 = "DistrictType",
+	Districts = "DistrictType", Districts_XP2 = "DistrictType", Resources = "ResourceType",
 }
 GameInfo = {}
 for name, rows in pairs(data) do
@@ -203,6 +203,80 @@ Expect(Places(PEDRO, CANAL, GRASS, { G, W, W, G, W, W }), true, "canal between t
 Expect(Places(PEDRO, CANAL, GRASS, { W, C, W, G, G, G }), false, "canal around a city center")
 Expect(Places(PEDRO, CANAL, HILLS, { W, G, G, W, G, G }), false, "canal on hills")
 
+local function Improvements(leader)
+	Load(leader, leaders[leader])
+	local names = {}
+	for _, improvement in ipairs(DISO_Rules.GetImprovements(player)) do
+		table.insert(names, improvement.info.ImprovementType:sub(13) .. ":" .. #improvement.rules)
+	end
+	return table.concat(names, " ")
+end
+Expect(Improvements("LEADER_AMANITORE"), "PYRAMID:7", "Nubia's improvements")
+Expect(Improvements("LEADER_PHILIP_II"), "MISSION:5", "Spain's improvements")
+Expect(Improvements("LEADER_CYRUS"), "PAIRIDAEZA:4", "Persia's improvements")
+Expect(Improvements("LEADER_TOMYRIS"), "KURGAN:1", "Scythia's improvements")
+Expect(Improvements("LEADER_PEDRO"), "", "Brazil's improvements")
+Expect(Improvements("LEADER_QIN"), "GREAT_WALL:1", "China's improvements")
+Expect(Improvements("LEADER_PACHACUTI"), "TERRACE_FARM:7", "the Inca's improvements, without their tunnel")
+Expect(Improvements("LEADER_JOAO_III"), "", "Portugal's improvements, which need foreign land")
+
+local function Improves(leader, tile, neighbors)
+	Load(leader, leaders[leader])
+	local view = { GetTile = Returns(tile), GetNeighborTiles = Returns(neighbors or Surround()) }
+	return DISO_Placement.CanImprove(view, DISO_Rules.GetImprovements(player)[1], plot, city)
+end
+local NUBIA, SPAIN = "LEADER_AMANITORE", "LEADER_PHILIP_II"
+Expect(Improves(NUBIA, Tile("TERRAIN_DESERT")), true, "Pyramid in the desert")
+Expect(Improves(NUBIA, GRASS), false, "Pyramid on grassland")
+Expect(Improves(NUBIA, Tile("TERRAIN_DESERT", "FEATURE_FLOODPLAINS")), true, "Pyramid on floodplains")
+Expect(Improves(NUBIA, Tile("TERRAIN_DESERT", "FEATURE_OASIS")), false, "Pyramid on an oasis")
+Expect(Improves(NUBIA, Tile("TERRAIN_DESERT", nil, { resourceClass = "RESOURCECLASS_LUXURY" })), false, "Pyramid on a resource")
+Expect(Improves(SPAIN, FOREST), true, "Mission in woods, which are cleared")
+Expect(Improves(SPAIN, Tile("TERRAIN_GRASS", "FEATURE_FLOODPLAINS_GRASSLAND")), false, "Mission on floodplains")
+Expect(Improves(SPAIN, Tile("TERRAIN_GRASS", nil, { occupied = true })), false, "Mission on a district")
+Expect(Improves("LEADER_TOMYRIS", HILLS), false, "Kurgan on hills")
+
+local function Resource(class, sea) return Tile("TERRAIN_GRASS", nil, { resourceClass = class, seaResource = sea }) end
+local LUXURY, BONUS, STRATEGIC = Resource("RESOURCECLASS_LUXURY"), Resource("RESOURCECLASS_BONUS"), Resource("RESOURCECLASS_STRATEGIC")
+Expect(Improves("LEADER_CATHERINE_DE_MEDICI", GRASS, Surround(BONUS)), true, "Chateau by a bonus resource")
+Expect(Improves("LEADER_CATHERINE_DE_MEDICI", GRASS, Surround(LUXURY)), true, "Chateau by a luxury")
+Expect(Improves("LEADER_CATHERINE_DE_MEDICI", GRASS, Surround(STRATEGIC)), false, "Chateau by a strategic resource")
+Expect(Improves("LEADER_LAUTARO", Tile("TERRAIN_GRASS", nil, { appeal = 4 })), true, "Chemamull on a breathtaking tile")
+Expect(Improves("LEADER_LAUTARO", Tile("TERRAIN_GRASS", nil, { appeal = 3 })), false, "Chemamull on a charming tile")
+local COAST = Tile("TERRAIN_COAST")
+Expect(Improves("LEADER_WILHELMINA", COAST, { GRASS, GRASS, HILLS, COAST, COAST, COAST }), true, "Polder by three land tiles")
+Expect(Improves("LEADER_WILHELMINA", COAST, { GRASS, GRASS, MOUNTAIN, COAST, COAST, COAST }), false, "Polder by two and a mountain")
+Expect(Improves("LEADER_GITARJA", COAST, { COAST, Resource("RESOURCECLASS_BONUS", true) }), true, "Kampung by fish")
+Expect(Improves("LEADER_GITARJA", COAST, { COAST, GRASS }), false, "Kampung without fish")
+
+-- What an improvement earns once its requirements, but nothing else, are researched.
+local function Yields(leader, tile, neighbors)
+	Load(leader, leaders[leader])
+	return (DISO_Adjacency.Score(DISO_Rules.GetImprovements(player)[1].rules, tile, neighbors))
+end
+local EGYPT, PLAIN = "LEADER_CLEOPATRA", { homeContinent = true }
+local WONDER = Tile("TERRAIN_GRASS", nil, { wonder = true })
+local FARM = Tile("TERRAIN_GRASS", nil, { improvement = Index("Improvements", "IMPROVEMENT_FARM") })
+local HOLY_SITE = Tile("TERRAIN_GRASS", nil, { district = Index("Districts", "DISTRICT_HOLY_SITE"), anyDistrict = true })
+local AQUEDUCT = Tile("TERRAIN_GRASS", nil, { district = Index("Districts", "DISTRICT_AQUEDUCT"), anyDistrict = true })
+Expect(Yields(EGYPT, GRASS, Surround(WONDER, WONDER)), 2, "Sphinx by two wonders")
+Expect(Yields(EGYPT, Tile("TERRAIN_DESERT", "FEATURE_FLOODPLAINS"), Surround(WONDER)), 3, "Sphinx by a wonder on floodplains")
+Expect(Yields(EGYPT, GRASS, Surround()), 0, "Sphinx in the open")
+Expect(Yields("LEADER_GILGAMESH", Tile("TERRAIN_GRASS", nil, { river = true }), Surround()), 1, "Ziggurat by a river")
+Expect(Yields("LEADER_GANDHI", GRASS, Surround(FARM, FARM, HOLY_SITE)), 2, "Stepwell by two farms and a holy site")
+Expect(Yields("LEADER_CATHERINE_DE_MEDICI", Tile("TERRAIN_GRASS", nil, { river = true }), Surround(WONDER)), 3, "Chateau by a river and a wonder")
+Expect(Yields("LEADER_LAUTARO", Tile("TERRAIN_GRASS", nil, { appeal = 5 }), Surround()), 3, "Chemamull with five appeal")
+Expect(Yields(SPAIN, Tile("TERRAIN_GRASS", nil, PLAIN), Surround(CAMPUS_TILE)), 1, "Mission at home")
+Expect(Yields(SPAIN, GRASS, Surround(CAMPUS_TILE)), 5, "Mission abroad")
+local WET = Tile("TERRAIN_GRASS_HILLS", nil, { freshWater = true })
+Expect(Yields("LEADER_PACHACUTI", WET, Surround(MOUNTAIN)), 2, "Terrace Farm by a mountain and fresh water")
+Expect(Yields("LEADER_PACHACUTI", WET, Surround(AQUEDUCT)), 2, "Terrace Farm by an Aqueduct")
+
+local planned = {}
+for leader in pairs(leaders) do
+	for name in Improvements(leader):gmatch("[%u_]+") do planned[name] = true end
+end
+
 local earned = {}
 for yield in pairs(DISO_Rules.GetEarnedYields()) do table.insert(earned, GameInfo.Yields[yield].YieldType) end
 table.sort(earned)
@@ -212,6 +286,10 @@ local names = {}
 for name, rules in pairs(uniques) do table.insert(names, string.format("%s (%d rules)", name:sub(10), rules)) end
 table.sort(names)
 print("Unique districts: " .. table.concat(names, ", "))
+names = {}
+for name in pairs(planned) do table.insert(names, name) end
+table.sort(names)
+print("Unique improvements: " .. table.concat(names, ", "))
 for _, warning in ipairs(warnings) do print("WARNING: " .. warning) end
 for _, failure in ipairs(failures) do print("FAILED: " .. failure) end
 if #failures > 0 then os.exit(1) end

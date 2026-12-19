@@ -32,7 +32,24 @@ GameInfo = {
 	Yields = Table("YieldType", { { YieldType = "YIELD_SCIENCE", Name = "Science", IconString = "S" }, { YieldType = "YIELD_FAITH", Name = "Faith", IconString = "F" } }),
 	Terrains = Table("TerrainType", { { TerrainType = "GRASS" }, { TerrainType = "MOUNTAIN" }, { TerrainType = "TERRAIN_COAST" } }),
 	Features = Table("FeatureType", { { FeatureType = "JUNGLE", Removable = true } }),
-	Improvements = Table("ImprovementType", { { ImprovementType = "MINE" } }),
+	Improvements = Table("ImprovementType", {
+		{ ImprovementType = "MINE" },
+		{ ImprovementType = "IMPROVEMENT_PYRAMID", Name = "Pyramid", TraitType = "T_LAVRA", Buildable = true, Domain = "DOMAIN_LAND", SameAdjacentValid = false },
+		{ ImprovementType = "IMPROVEMENT_FORT", Name = "Fort", TraitType = "T_LAVRA", Buildable = true, Domain = "DOMAIN_SEA", OnlyOpenBorders = true },
+		{ ImprovementType = "IMPROVEMENT_FOREIGN", Name = "Foreign", TraitType = "T_OTHER", Buildable = true, Domain = "DOMAIN_LAND" },
+	}),
+	Improvement_Adjacencies = Table(nil, {
+		{ ImprovementType = "IMPROVEMENT_PYRAMID", YieldChangeId = "Campus" },
+		{ ImprovementType = "IMPROVEMENT_FORT", YieldChangeId = "Campus" },
+		{ ImprovementType = "IMPROVEMENT_FOREIGN", YieldChangeId = "Campus" },
+	}),
+	Improvement_ValidAdjacentTerrains = Table(nil, {}),
+	ImprovementModifiers = Table(nil, {}),
+	Requirements = Table("RequirementId", {}),
+	RequirementSets = Table("RequirementSetId", {}),
+	TypeTags = Table(nil, {}),
+	Improvement_ValidTerrains = Table(nil, { { ImprovementType = "IMPROVEMENT_PYRAMID", TerrainType = "GRASS" } }),
+	Improvement_ValidFeatures = Table(nil, {}),
 	Resources = Table("ResourceType", {
 		{ ResourceType = "IRON", ResourceClassType = "RESOURCECLASS_STRATEGIC" }, { ResourceType = "SHIPWRECK", ResourceClassType = "RESOURCECLASS_ARTIFACT" },
 	}),
@@ -66,6 +83,7 @@ GameInfo = {
 		Change("Dam", "YIELD_SCIENCE", 2, 1, { AdjacentDistrict = "DAM" }),
 		Change("Canal", "YIELD_SCIENCE", 2, 1, { AdjacentDistrict = "CANAL" }),
 		Change("Excluded", "YIELD_SCIENCE", 7, 1, { AdjacentTerrain = "MOUNTAIN" }),
+		Change("Campus", "YIELD_FAITH", 1, 1, { AdjacentDistrict = "CAMPUS" }),
 	}),
 	District_Adjacencies = Table(nil, {
 		{ DistrictType = "OTHER_CIV", YieldChangeId = "Mountain" },
@@ -117,7 +135,7 @@ local function Plot(x, y)
 	local constants = {
 		GetX = x, GetY = y, GetIndex = y * SIZE + x, GetTerrainType = (x + 1) % 2, GetFeatureType = y % 2 - 1,
 		GetImprovementType = -1, GetDistrictType = -1, GetWonderType = -1, GetResourceType = x % 3 - 2 < 0 and -1 or 0,
-		IsWonderComplete = false, IsImprovementPillaged = false, IsNaturalWonder = false, IsRiver = true, IsWOfRiver = true, IsNWOfRiver = false, IsNEOfRiver = false, IsWater = false, IsLake = false, GetAppeal = 0, CanHaveDistrict = true,
+		IsWonderComplete = false, IsImprovementPillaged = false, IsNaturalWonder = false, IsRiver = true, IsWOfRiver = true, IsNWOfRiver = false, IsNEOfRiver = false, IsWater = false, IsLake = false, GetAppeal = 0, GetContinentType = x < 4 and 1 or 2, IsFreshWater = false, CanHaveDistrict = true,
 		GetOwner = -1, IsImpassable = false, IsMountain = (x + 1) % 2 == 1,
 		GetAdjacencyYield = 1,
 	}
@@ -141,7 +159,7 @@ local player = {
 	GetID = Returns(0), GetTechs = Returns({ HasTech = Returns(false) }), GetCulture = Returns({ HasCivic = Returns(false) }),
 	GetReligion = Returns({ GetPantheon = Returns(0) }), GetResources = Returns({ IsResourceVisible = Returns(true) }),
 	GetDistricts = Returns({ Members = function() return ipairs({}) end }),
-	GetCities = Returns({ GetCount = Returns(1), Members = function() return ipairs({ city }) end,
+	GetCities = Returns({ GetCount = Returns(1), GetCapitalCity = Returns(city), Members = function() return ipairs({ city }) end,
 		FindID = function(_, id) return newCities[id] end }),
 }
 Players = { [0] = player }
@@ -184,7 +202,8 @@ LuaEvents = {
 		for key, icon in pairs(announced) do before[key] = icon end
 		for _, subject in ipairs(subjects) do
 			local key = subject.X .. "," .. subject.Y
-			announced[key] = subject.Type == "DISTRICT" and "ICON_" .. subject.Key or nil
+			announced[key] = subject.Type ~= "UNKNOWN" and "ICON_" .. subject.Key or nil
+			assert(subject.Type == "UNKNOWN" or subject.Key:find("^" .. subject.Type .. "_"), "a tack was announced as the wrong kind")
 			seen[key] = before
 		end
 	end,
@@ -217,9 +236,9 @@ Controls = { PlanButton = button, PriorityPanel = panel, PriorityStack = FakeSta
 	CloseButton = FakeButton(), ResetButton = FakeButton(), PlanCityButton = FakeButton(), HideButton = FakeButton(),
 	ClearButton = FakeButton() }
 ContextPtr = { BuildInstanceForControl = function(_, name, row)
-		if name == "DistrictToggle" then
+		if name:find("Toggle$") then
 			row.Button, row.Icon = FakeButton(), FakeButton()
-			toggles[row.info.DistrictType] = row
+			toggles[row.type] = row
 		else
 			row.Button, row.Yield, row.Level = FakeButton(), FakeButton(), FakeButton()
 			table.insert(rows, row)
@@ -252,6 +271,15 @@ assert(button.parent == ContextPtr and layouts == 2, "unloading left the button 
 lifecycle.init(true)
 assert(button.parent == toolbar and layouts == 3, "reloading did not attach the button again")
 
+-- The oldest tack that fits: table order differs between Lua versions, so the first one found is not always the same.
+local function FindPin(fits)
+	local found
+	for id, pin in pairs(pins) do
+		if fits(pin) and (not found or id < found) then found = id end
+	end
+	return found and pins[found], found
+end
+
 local function Describe()
 	local list, own = {}, 0
 	for _, pin in pairs(pins) do
@@ -282,7 +310,7 @@ handlers.InputActionTriggered(8)
 assert(Describe() == first and table.concat(log, "\n"):find("CHECK turn 1", 1, true), "diagnostics did not run")
 
 -- A tack the player renamed is theirs: keep it and plan around it.
-local _, mine = next(pins)
+local mine = FindPin(function(pin) return pin.icon == "ICON_LAVRA" end)
 mine.name = "My spot"
 clicks[Mouse.eLClick]()
 local _, replanned, own = Describe()
@@ -315,10 +343,7 @@ assert(Describe():find("ICON_CAMPUS", 1, true) and toggles.CAMPUS.Icon.alpha == 
 
 -- Hiding takes our tacks off the map and keeps them with the game; showing puts them back as they were.
 local layout, count = Describe()
-local spot
-for _, pin in pairs(pins) do
-	if pin.name:sub(1, 4) == "DO: " then spot = pin break end
-end
+local spot = FindPin(function(pin) return pin.name:sub(1, 4) == "DO: " end)
 local sx, sy = spot:GetHexX(), spot:GetHexY()
 assert(Controls.HideButton.text == "LOC_DISO_HIDE_TACKS", "the hide button is mislabeled")
 local told, listen = {}, LuaEvents.DMT_UpdatePinYields
@@ -378,7 +403,8 @@ assert(pins[101] and pins[102] and pins[103], "city tacks were removed")
 local expected = {}
 for _, pin in pairs(pins) do expected[pin:GetHexX() .. "," .. pin:GetHexY()] = pin.icon end
 for spot, icon in pairs(expected) do
-	assert(announced[spot] == (icon:find("^ICON_DISTRICT_") and icon or nil), "other mods were not told about a tack")
+	assert(announced[spot] == ((icon:find("^ICON_DISTRICT_") or icon:find("^ICON_IMPROVEMENT_")) and icon or nil),
+		"other mods were not told about a tack")
 end
 for spot in pairs(announced) do assert(expected[spot], "other mods still see a removed tack") end
 assert(table.concat(log, "\n"):find("SKIPPED LOC_DISO_PLANNED_CITY 2 at (1,7): LOC_DISO_SKIPPED_TOO_CLOSE LOC_DISO_PLANNED_CITY 1", 1, true), "the skipped tack was not explained")
@@ -436,9 +462,9 @@ UI.GetHeadSelectedCity = function() return city end
 local cityTacks, otherTacks, cityCount, otherCount = Split()
 assert(cityCount > 0 and otherCount > 0, "the test needs tacks for two cities")
 local function Drop(prefix)
-	for id, pin in pairs(pins) do
-		if pin.name:find(prefix, 1, true) == 1 then PlayerConfigurations[0]:DeleteMapPin(id) return pin end
-	end
+	local pin, id = FindPin(function(pin) return pin.name:find(prefix, 1, true) == 1 end)
+	PlayerConfigurations[0]:DeleteMapPin(id)
+	return pin
 end
 local lost = (Drop("DO: City") and Drop("DO: LOC_DISO_PLANNED_CITY 1"))
 Controls.PlanCityButton.clicks[Mouse.eLClick]()
@@ -459,6 +485,69 @@ handlers.InputActionTriggered(10)
 assert(select(4, Split()) == otherCount - 1 and Controls.HideButton.text == "LOC_DISO_HIDE_TACKS", "planning one city lost hidden tacks")
 handlers.InputActionTriggered(7)
 assert(select(4, Split()) == otherCount, "planning every city kept the old tacks")
+
+-- Unique improvements are planned around the districts: at most two per city, never touching their own kind.
+local pyramid = DISO_Rules.GetImprovements(player)[1].rules[1]
+local source, target, iron = pyramid.source, pyramid.target, {}
+for y = 0, SIZE - 1 do -- Room for improvements where the iron was.
+	local index = y * SIZE + 5
+	iron[index] = plots[index]
+	plots[index] = setmetatable({ GetResourceType = Returns(-1) }, { __index = iron[index] })
+end
+handlers.InputActionTriggered(7)
+local districtsBefore = Describe():gsub("ICON_IMPROVEMENT%S+", "")
+pyramid.source, pyramid.target = "terrain", GameInfo.Terrains.MOUNTAIN.Index
+local function Pyramids()
+	local ours, others, spots = {}, {}, {}
+	for _, pin in pairs(pins) do
+		if pin.icon == "ICON_IMPROVEMENT_PYRAMID" then
+			local x, y = pin:GetHexX(), pin:GetHexY()
+			table.insert(pin.name:find("^DO: City") and ours or others, x .. "," .. y)
+			spots[y * SIZE + x] = true
+		end
+	end
+	for index in pairs(spots) do
+		for d = 0, 5 do
+			local neighbor = Map.GetAdjacentPlot(index % SIZE, index // SIZE, d)
+			assert(not (neighbor and spots[neighbor:GetIndex()]), "two improvements of a kind touch")
+		end
+	end
+	table.sort(ours)
+	table.sort(others)
+	return table.concat(ours, " "), table.concat(others, " "), #ours, #others
+end
+handlers.InputActionTriggered(7)
+local _, othersPyramids, ourCount, otherPyramidCount = Pyramids()
+assert(ourCount > 0 and ourCount <= 2 and otherPyramidCount > 0 and otherPyramidCount <= 2, "the wrong number of improvements was planned")
+for tack in districtsBefore:gmatch("ICON_%u+@%d,%d") do
+	assert(Describe():find(tack, 1, true), "improvements moved a district: " .. tack)
+end
+
+-- Planning one city keeps the other's improvements.
+Controls.PlanCityButton.clicks[Mouse.eLClick]()
+assert(select(2, Pyramids()) == othersPyramids and select(3, Pyramids()) > 0, "planning one city moved another city's improvements")
+
+-- One that is already built counts toward the limit.
+local purchaseCity = Cities.GetPlotPurchaseCity
+local builtIndex = 4 * SIZE + 5
+local unbuilt = plots[builtIndex]
+plots[builtIndex] = setmetatable({ GetImprovementType = Returns(GameInfo.Improvements.IMPROVEMENT_PYRAMID.Index) }, { __index = unbuilt })
+Cities.GetPlotPurchaseCity = function(plot) return plot == plots[builtIndex] and city or nil end
+handlers.InputActionTriggered(7)
+assert(select(3, Pyramids()) <= 1, "a built improvement did not count toward the limit")
+plots[builtIndex], Cities.GetPlotPurchaseCity = unbuilt, purchaseCity
+
+-- An improvement can be turned off like a district.
+clicks[Mouse.eRClick]()
+toggles.IMPROVEMENT_PYRAMID.Button.clicks[Mouse.eLClick]()
+assert(select(3, Pyramids()) + select(4, Pyramids()) == 0 and stored.DISO_DISTRICT_OFF_IMPROVEMENT_PYRAMID == 1,
+	"an improvement turned off was planned")
+Controls.ResetButton.clicks[Mouse.eLClick]()
+assert(select(3, Pyramids()) > 0, "reset left an improvement off")
+clicks[Mouse.eRClick]()
+pyramid.source, pyramid.target = source, target
+for index, plot in pairs(iron) do plots[index] = plot end
+
 UI.GetHeadSelectedCity = function() end
 print = realPrint
 
@@ -474,11 +563,16 @@ end
 local actual = table.concat(names, " ")
 assert(actual == "CAMPUS:Canal+Carnival+Copacabana+Dam+Mountain+Plaza LAVRA:PATH+STAVE CARNIVAL: COPACABANA: PLAZA: DAM: CANAL:", actual)
 assert(output:find("CHECK turn 1 City: 7 districts", 1, true), output)
+assert(output:find("PLACEMENT City IMPROVEMENT_PYRAMID: %d+ ours, the engine cannot be asked"), "improvements were not diagnosed")
 assert(output:find("UNIQUE OTHER_CIV: ", 1, true) and not output:find("UNIQUE LAVRA", 1, true), output)
 
 for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
 	assert(#district.copies == (district.info.DistrictType == "LAVRA" and 1 or 0), "wrong yield copies for " .. district.info.DistrictType)
 end
+
+local improvements = DISO_Rules.GetImprovements(player)
+assert(#improvements == 1 and improvements[1].info.ImprovementType == "IMPROVEMENT_PYRAMID" and improvements[1].rules[1].id == "Campus",
+	"the wrong improvements were offered")
 
 -- An Aqueduct needs fresh water other than a river running between it and its City Center.
 -- (5,4) borders the city at (4,4) on its west edge, which always has a river here.
@@ -498,6 +592,9 @@ assert(AqueductFits(false, true), "an Aqueduct ignored a mountain")
 local wonder = setmetatable({ GetDistrictType = Returns(GameInfo.Districts.DISTRICT_WONDER.Index) }, { __index = plots[0] })
 local wonderTile = DISO_Map.CreateView(player):GetTile(wonder)
 assert(wonderTile.occupied and not wonderTile.anyDistrict, "a wonder must block its tile without counting as a district")
+
+local home = DISO_Map.CreateView(player)
+assert(home:GetTile(plots[4]).homeContinent and not home:GetTile(plots[3]).homeContinent, "the capital's continent was mistaken")
 
 local function CountsAsSeaResource(resource)
 	local sea = setmetatable({ GetResourceType = Returns(GameInfo.Resources[resource].Index), IsWater = Returns(true) }, { __index = plots[0] })
@@ -539,10 +636,15 @@ assert(DiagnoseDistrict(true, false):find(" 0 near inactive tiles", 1, true), "a
 assert(not DiagnoseDistrict(false, false):find(" 0 near inactive tiles", 1, true), "an unfinished district was missed")
 local pillaged = DiagnoseDistrict(true, true)
 assert(not pillaged:find(" 0 near inactive tiles", 1, true) and pillaged:find("complete true, pillaged true", 1, true), "a pillaged district was missed")
+ImprovementBuilder, player.GetTeam = { CanHaveImprovement = Returns(false) }, Returns(0)
+local compared = DiagnoseDistrict(true, false)
+assert(compared:find("PLACEMENT City IMPROVEMENT_PYRAMID: %d+ agree, %d+ only ours, 0 only engine"), compared)
+ImprovementBuilder = nil
+
 local function PlaceTacks(...)
 	local plan = {}
 	for _, index in ipairs({ ... }) do
-		table.insert(plan, { city = city, info = { DistrictType = "DISTRICT_TEST", Name = "Test" }, position = index, bonus = 1, support = 0 })
+		table.insert(plan, { city = city, type = "DISTRICT_TEST", position = index, bonus = 1, support = 0 })
 	end
 	DISO_Tacks.Replace(0, plan)
 end

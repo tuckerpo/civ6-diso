@@ -24,4 +24,14 @@ Check("half bonuses do not pool across rules", 0, campus, {}, { jungle, district
 Check("river uses own tile once", 2, { Rule("River", 2, 1, "river", true) }, { river = true }, { { river = true } })
 Check("neighboring river is ignored", 0, { Rule("River", 2, 1, "river", true) }, {}, { { river = true } })
 Check("negative adjacency", 2, seowon, {}, { district, district })
+
+local function All(...) return { { id = "All", yield = 1, amount = 2, tilesRequired = 1, source = "all", conditions = { ... } } } end
+local byMountain, dry = { source = "terrain", target = 2 }, { source = "freshWater", inverse = true }
+Check("a condition counts once", 2, All(byMountain), {}, { mountain, mountain })
+Check("a condition that fails", 0, All(byMountain), {}, { jungle })
+Check("every condition must hold", 0, All(byMountain, dry), { freshWater = true }, { mountain })
+Check("an inverse condition", 2, All(byMountain, dry), {}, { mountain })
+Check("a feature on the tile itself", 2, All({ source = "ownFeature", target = { [5] = true } }), jungle, {})
+Check("a share of the appeal", 3, { Rule("Appeal", 1, 1, "appealPercent", 75) }, { appeal = 5 }, {})
+Check("no yield from bad appeal", 0, { Rule("Appeal", 1, 1, "appealPercent", 75) }, { appeal = -3 }, {})
 print("OK: adjacency tests passed")

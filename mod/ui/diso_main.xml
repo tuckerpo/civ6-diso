@@ -30,4 +30,9 @@
       <Image ID="Icon" Anchor="C,C" Size="32,32" IconSize="32"/>
     </Button>
   </Instance>
+  <Instance Name="ImprovementToggle">
+    <Button ID="Button" Size="38,38">
+      <Image ID="Icon" Anchor="C,C" Size="38,38" IconSize="38"/>
+    </Button>
+  </Instance>
 </Context>

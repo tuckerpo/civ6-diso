@@ -1,4 +1,4 @@
--- The flyout with a priority button per yield, and a switch per district type.
+-- The flyout with a priority button per yield, and a switch per type of district or improvement.
 DISO_Panel = {}
 
 local m_rows, m_actions = {}, nil
@@ -27,39 +27,38 @@ end
 
 local OFF_ALPHA = 0.3
 
-local function ShowDistrict(entry)
-	local on = DISO_Settings.IsDistrictOn(entry.info.DistrictType)
+local function ShowType(entry)
+	local on = DISO_Settings.IsOn(entry.type)
 	entry.Icon:SetAlpha(on and 1 or OFF_ALPHA)
-	entry.Button:SetToolTipString(Locale.Lookup(entry.info.Name) .. "[NEWLINE]"
+	entry.Button:SetToolTipString(Locale.Lookup(entry.name) .. "[NEWLINE]"
 		.. Locale.Lookup(on and "LOC_DISO_DISTRICT_ON" or "LOC_DISO_DISTRICT_OFF"))
 end
 
 -- Rebuilt on opening, as new districts become worth planning during the game.
-local function BuildDistricts()
+local function BuildTypes()
 	Controls.DistrictStack:DestroyAllChildren()
-	for _, info in ipairs(m_actions.districts()) do
-		local entry = { info = info }
-		ContextPtr:BuildInstanceForControl("DistrictToggle", entry, Controls.DistrictStack)
-		entry.Icon:SetIcon("ICON_" .. info.DistrictType)
+	for _, entry in ipairs(m_actions.types()) do
+		ContextPtr:BuildInstanceForControl(entry.instance, entry, Controls.DistrictStack)
+		entry.Icon:SetIcon("ICON_" .. entry.type)
 		entry.Button:RegisterCallback(Mouse.eLClick, function()
-			DISO_Settings.ToggleDistrict(info.DistrictType)
-			ShowDistrict(entry)
+			DISO_Settings.Toggle(entry.type)
+			ShowType(entry)
 			m_actions.change()
 		end)
-		ShowDistrict(entry)
+		ShowType(entry)
 	end
 	Controls.DistrictStack:CalculateSize()
 	Controls.PanelStack:CalculateSize()
 end
 
 function DISO_Panel.Toggle()
-	if Controls.PriorityPanel:IsHidden() then BuildDistricts() end
+	if Controls.PriorityPanel:IsHidden() then BuildTypes() end
 	DISO_Panel.Refresh()
 	Controls.PriorityPanel:SetHide(not Controls.PriorityPanel:IsHidden())
 end
 
 -- yields: set of yield indices to offer
--- actions: change runs after every change, districts lists the district types to offer,
+-- actions: change runs after every change, types lists what to offer as { { type, name, instance }, ... },
 -- planCity plans the selected city alone, clear removes the tacks,
 -- toggle hides or shows them, and hidden tells whether they are hidden.
 function DISO_Panel.Initialize(yields, actions)
@@ -70,7 +69,7 @@ function DISO_Panel.Initialize(yields, actions)
 	Controls.CloseButton:RegisterCallback(Mouse.eLClick, DISO_Panel.Toggle)
 	Controls.ResetButton:RegisterCallback(Mouse.eLClick, function()
 		DISO_Settings.Reset()
-		BuildDistricts()
+		BuildTypes()
 		DISO_Panel.Refresh()
 		m_actions.change()
 	end)

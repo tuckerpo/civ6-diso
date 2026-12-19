@@ -1,13 +1,26 @@
 -- Pure calculation: no game access.
 -- rule: { id, yield, amount, tilesRequired, source, target }
 -- tile: { terrain, feature, river, anyDistrict, ... } keyed by rule source
+-- A rule with source "all" counts once if every one of its conditions holds:
+-- rule.conditions = { { source, target, inverse }, ... }
 DISO_Adjacency = {}
 
-local function CountMatches(rule, tile, neighbors)
+local OWN_FACTS = { river = true, freshWater = true, homeContinent = true }
+
+local CountMatches
+function CountMatches(rule, tile, neighbors)
 	local source, target = rule.source, rule.target
 	if source == "self" then return 1 end
-	if source == "river" then return tile.river and 1 or 0 end
+	if OWN_FACTS[source] then return tile[source] and 1 or 0 end
 	if source == "appeal" then return tile.appeal >= target and 1 or 0 end
+	if source == "appealPercent" then return math.max(0, math.floor(tile.appeal * target / 100)) end
+	if source == "ownFeature" then return target[tile.feature] and 1 or 0 end
+	if source == "all" then
+		for _, condition in ipairs(rule.conditions) do
+			if (CountMatches(condition, tile, neighbors) > 0) == (condition.inverse == true) then return 0 end
+		end
+		return 1
+	end
 
 	local count = 0
 	for i = 1, #neighbors do

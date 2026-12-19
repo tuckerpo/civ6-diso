@@ -8,7 +8,7 @@
       <Text>Places map tacks where your districts earn the most adjacency.</Text>
     </Row>
     <Row Tag="LOC_DISO_MOD_DESCRIPTION">
-      <Text>Adds a minimap button and a hotkey that find the best district layout for all of your current cities and mark it with map tacks. Spots you mark with a City Center tack are planned too, as if a city stood there. Run it again whenever new resources, beliefs or cities change the picture.</Text>
+      <Text>Adds a minimap button and a hotkey that find the best district layout for all of your current cities and mark it with map tacks. Unique improvements that gain from their neighbors are placed around the districts. Spots you mark with a City Center tack are planned too, as if a city stood there. Run it again whenever new resources, beliefs or cities change the picture.</Text>
     </Row>
     <Row Tag="LOC_DISO_HOTKEY_NAME">
       <Text>Optimize Districts</Text>
@@ -65,7 +65,7 @@
       <Text>High</Text>
     </Row>
     <Row Tag="LOC_DISO_RESET">
-      <Text>Reset priorities and districts</Text>
+      <Text>Reset priorities and types</Text>
     </Row>
     <Row Tag="LOC_DISO_CLEAR">
       <Text>Remove tacks</Text>

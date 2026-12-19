@@ -12,7 +12,8 @@ It plans all your cities **together**, so neighboring cities help each other ins
 - **Knows your civilization:** its unique districts, your leader's abilities, and beliefs and buildings that change the bonuses.
 - **Plans ahead.** It includes districts you have not unlocked yet, and even cities you have not founded yet.
 - **Places helpful neighbors too,** such as Aqueducts, Dams, Canals and the Government Plaza, where they boost the districts around them.
-- **Follows your priorities,** if you care more about Science than Faith, for example, and leaves out district types you never build.
+- **Suggests unique improvements,** such as Nubia's Pyramids or Spain's Missions, around the planned districts.
+- **Follows your priorities,** if you care more about Science than Faith, for example, and leaves out types you never build.
 - **Never spoils the map.** It only uses tiles and resources you have discovered.
 
 ## Installing
@@ -43,7 +44,7 @@ The mod adds a button with a Campus icon to the row of buttons above the minimap
 | Do this | To |
 | --- | --- |
 | Left-click the button, or press **Ctrl+D** | Mark the best spots with map tacks |
-| Right-click the button | Set your priorities, turn district types off, plan the selected city, or hide or remove the tacks |
+| Right-click the button | Set your priorities, turn types of districts and improvements off, plan the selected city, or hide or remove the tacks |
 | Press **Ctrl+H** | Hide the tacks, or show them again |
 | Select a city and press **Ctrl+K** | Plan that city alone, keeping the tacks of your other cities |
 
@@ -56,12 +57,42 @@ You can change the keys in the game's options, under **Optimize Districts**, **O
 | Tack | Meaning |
 | --- | --- |
 | `DO: Babylon +4` | The district shown by the icon, for Babylon, would earn a bonus of +4 here |
-| `DO: Babylon (+3 to neighbors)` | The district earns nothing itself, such as an Aqueduct, but adds 3 to the districts around it |
+| `DO: Babylon (+3 to neighbors)` | The district or improvement earns nothing itself, such as an Aqueduct, but adds 3 to the districts around it |
 | `DO: Babylon` | A district without a bonus, such as a unique one, placed where it does no harm |
 
 The numbers assume that you build everything the mod suggests.
 
 Tacks you placed yourself are never moved or removed, and the mod leaves their tiles free. To keep one of its suggestions for good, rename the tack so it no longer starts with `DO: `.
+
+### Unique improvements
+
+If your civilization has one of these improvements, the mod suggests tiles where it earns the most:
+
+| Improvement | Civilization | Looks for |
+| --- | --- | --- |
+| Château | France | Rivers and wonders |
+| Chemamull | Mapuche | High appeal |
+| Golf Course | Scotland | City Centers and Entertainment Complexes |
+| Great Wall | China | Other segments, along your border |
+| Hacienda | Gran Colombia | Plantations and other Haciendas |
+| Ice Hockey Rink | Canada | Tundra and snow |
+| Kampung | Indonesia | Fishing Boats |
+| Kurgan | Scythia | Pastures |
+| Mekewap | Cree | Bonus and luxury resources |
+| Mission | Spain | Campuses, Holy Sites and other continents |
+| Outback Station | Australia | Pastures and other Outback Stations |
+| Pairidaeza | Persia | City Centers and several districts |
+| Polder | Netherlands | Other Polders |
+| Pyramid | Nubia | City Centers and most districts |
+| Rock-Hewn Church | Ethiopia | Mountains and hills |
+| Sphinx | Egypt | Wonders and floodplains |
+| Stepwell | India | Farms and Holy Sites |
+| Terrace Farm | Inca | Mountains, fresh water, Aqueducts and other Terrace Farms |
+| Ziggurat | Sumeria | Rivers |
+
+Each city gets up to two of them, or up to three of a kind that boosts itself. Golf Courses and Ice Hockey Rinks are limited to one per city by the game. Those you have already built count toward the limit.
+
+Districts come first: an improvement never takes a district's spot or lowers its bonus. Don't want them? Turn them off in the right-click panel.
 
 ### Planning future cities
 
@@ -75,7 +106,7 @@ If no city can be founded on a spot, it is skipped. Point at the button to see w
 
 Mountains help both Campuses and Holy Sites, so which should get the best spot? Right-click the button and set each yield to **Ignore**, **Low**, **Normal** or **High**. The tacks update right away, and each saved game remembers its own choices.
 
-Below the yields is an icon for each district type you can plan. Click one to leave that type out, for example if you never build Neighborhoods or Dams. Districts you have already built still count as neighbors. **Reset** brings back the default priorities and every district type.
+Below the yields is an icon for each type of district and unique improvement you can plan. Click one to leave that type out, for example if you never build Neighborhoods or Dams. Districts you have already built still count as neighbors. **Reset** brings back the default priorities and every type.
 
 ## Using it with other mods
 
@@ -90,10 +121,13 @@ Some other mods change the buttons above the minimap, and ours may then be missi
 
 - It suggests at most one new Dam and one new Canal per city each time you run it.
 - It does not plan wonders or Neighborhoods.
+- It does not suggest the Feitoria, Māori Pā, Open-Air Museum or Qhapaq Ñan, whose yields do not depend on a tile in your land, or the improvements you get from city-states.
+- The number on an improvement's tack is what it earns because of where it stands. The yields it has everywhere are not included, and neither is the Ice Hockey Rink's bonus from a Stadium.
+- Improvements count only the wonders, Farms, Pastures, Plantations and Fishing Boats you have already built.
+- The Great Wall follows your borders as they are now. Run the mod again when they grow.
 - It ignores Golden Age bonuses, because they end while the district stays. It also cannot see bonuses from Great People.
 - Australia earns bonuses from a tile's appeal. The mod uses the appeal as it is now, not as it would be after you build.
 - The suggestions are very good, but a slightly better layout may occasionally exist.
-- The Work Ethic belief is supported, but has not been tried in a real game yet.
 - It has not been tested in multiplayer or without Gathering Storm, and is available in English only.
 
 ## Something wrong?

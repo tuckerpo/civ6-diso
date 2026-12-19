@@ -38,13 +38,14 @@ Everything the game loads is in `mod`. The Lua modules in `mod/ui` each have one
 | `diso_main` | Button, hotkeys and overall flow |
 | `diso_map` | Reads the map as the player knows it |
 | `diso_rules` | Builds adjacency rules and build limits for a player |
-| `diso_placement` | Decides where a district could be built |
+| `diso_placement` | Decides where a district or improvement could be built |
 | `diso_adjacency` | Calculates adjacency (pure) |
-| `diso_solver` | Searches for the best layout (pure) |
+| `diso_solver` | Searches for the best district layout (pure) |
+| `diso_improver` | Places unique improvements around the finished layout (pure) |
 | `diso_cities` | Collects founded and planned cities, and explains skipped City Center tacks |
 | `diso_planner` | Turns all of that into a solver problem and a plan |
 | `diso_tacks` | Creates, finds, hides and removes map tacks, and tells Detailed Map Tacks about them |
-| `diso_settings`, `diso_panel` | Stores and edits yield priorities |
+| `diso_settings`, `diso_panel` | Stores and edits yield priorities, and which types to plan |
 | `diso_validator` | Compares our numbers with the game's |
 
 The pure modules must not touch the game's API, which keeps them testable outside it.
@@ -71,12 +72,25 @@ Trying every layout is not feasible, so the solver uses local search. It places 
 
 `tests/solver_test.lua` compares it with brute force on small maps and with a much longer search on a full-size city. It also prints the time for a 12-city empire. The game freezes while the solver runs, so watch that number. In the game, the `PLAN` log entry includes the time taken: about 0.4 seconds for 18 cities.
 
+## How improvements are placed
+
+No unique improvement feeds a district's adjacency, so `diso_improver` runs once the districts stand. It hands the solver a second problem: the districts stay fixed, and each city gets a few slots per improvement. District adjacency weighs so much there that no improvement is worth lowering it, for example by clearing woods next to a Holy Site. Improvements that boost their own kind need a partner, so every slot earns a tiny extra amount that lets a first one be placed before the next. Any that end up earning and giving nothing are dropped.
+
+`GetImprovements` in `diso_rules` picks them from the game's data, not by name: every unique improvement with a yield that depends on its tile. Those yields come from three places:
+
+- the `Improvement_Adjacencies` table
+- `ImprovementModifiers` that adjust a plot's yield. `CONDITIONS` lists the requirements we understand; others are logged as `Unsupported improvement modifier`
+- `YieldFromAppeal`
+
+`CanImprove` in `diso_placement` covers the placement columns. The database does not explain `BuildInLine` and `BuildOnFrontier`, which only the Great Wall uses among the improvements we plan. We follow its description, "in a line along the borders of your empire": each segment is on owned land next to a tile that is not ours, and touches at most two others, without three in a bunch.
+
 ## Tests
 
 | File | Covers |
 | --- | --- |
 | `tests/adjacency_test.lua` | The adjacency calculation |
 | `tests/solver_test.lua` | Solver quality, constraints and speed |
+| `tests/improver_test.lua` | Picking tiles for improvements |
 | `tests/smoke_test.lua` | The whole mod running against a small fake game |
 | `tests/leaders.lua` | Every playable leader against real data, through `tools\audit.ps1` |
 
@@ -96,7 +110,7 @@ Press **Ctrl+L** to plan and also compare our numbers with the game's. The resul
 | `DISTRICT` | Who owns each district near our cities, and whether it is finished or pillaged |
 | `CHECK` | How many adjacency values were compared, how many differ, and how many of those are unexplained |
 | `MISMATCH` | A value that differs, with the rules and neighbors involved |
-| `PLACEMENT` | On how many tiles we and the game agree that a district fits, with up to three examples of each kind of difference |
+| `PLACEMENT` | On how many tiles we and the game agree that a district or improvement fits, with up to three examples of each kind of difference. If the game does not let interface scripts ask about improvements, only our own count is shown |
 | `UNIQUE` | The same comparison for other civilizations' unique districts, using only their basic rules |
 | `RULES` | The adjacency rules seen so far |
 

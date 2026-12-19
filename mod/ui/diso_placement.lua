@@ -1,7 +1,8 @@
--- Decides where a district could eventually be built, ignoring research and population.
+-- Decides where a district or improvement could eventually be built, ignoring research and population.
 DISO_Placement = {}
 
 local m_validTerrains, m_requiredFeatures, m_openFeatures, m_springs = {}, {}, {}, {}
+local m_improvementTerrains, m_improvementFeatures, m_adjacentTerrains = {}, {}, {}
 local m_coast, m_cityCenter
 
 local MIN_DAM_RIVER_EDGES = 2
@@ -21,6 +22,15 @@ function DISO_Placement.Initialize()
 	for row in GameInfo.District_RequiredFeatures() do
 		AddToSet(m_requiredFeatures, row.DistrictType, GameInfo.Features[row.FeatureType].Index)
 	end
+	for row in GameInfo.Improvement_ValidTerrains() do
+		AddToSet(m_improvementTerrains, row.ImprovementType, GameInfo.Terrains[row.TerrainType].Index)
+	end
+	for row in GameInfo.Improvement_ValidFeatures() do
+		AddToSet(m_improvementFeatures, row.ImprovementType, GameInfo.Features[row.FeatureType].Index)
+	end
+	for row in GameInfo.Improvement_ValidAdjacentTerrains() do
+		AddToSet(m_adjacentTerrains, row.ImprovementType, GameInfo.Terrains[row.TerrainType].Index)
+	end
 	for row in GameInfo.Features() do
 		m_openFeatures[row.Index] = row.Removable and not row.NaturalWonder
 		m_springs[row.Index] = row.AddsFreshWater
@@ -32,20 +42,23 @@ function DISO_Placement.Initialize()
 	end
 end
 
--- Own or unclaimed land that is not a park, wonder, mountain, district or visible key resource.
-local function IsTileAvailable(district, plot, tile, city)
+-- Own or unclaimed land that is not a park, wonder, mountain or district.
+local function IsTileOpen(plot, tile, city)
 	local owner = plot:GetOwner()
 	if owner ~= -1 then
 		local owningCity = Cities.GetPlotPurchaseCity(plot)
 		if owner ~= city:GetOwner() or not owningCity or owningCity:GetID() ~= city:GetID() then return false end
 	end
 
-	return not tile.occupied
+	return not tile.occupied and not tile.mountain and not plot:IsImpassable()
+		and not Game.GetNationalParks():IsNationalPark(plot:GetIndex())
+end
+
+-- An open tile without a visible key resource, or a feature that has to stay.
+local function IsTileAvailable(district, plot, tile, city)
+	return IsTileOpen(plot, tile, city)
 		and (tile.feature < 0 or m_openFeatures[tile.feature] == true or district.limits.extraFeatures[tile.feature] == true)
 		and (not tile.resourceClass or tile.resourceClass == "RESOURCECLASS_BONUS")
-		and not tile.mountain
-		and not plot:IsImpassable()
-		and not Game.GetNationalParks():IsNationalPark(plot:GetIndex())
 end
 
 -- A canal joins two waters, or water and a city center, with land on both sides of it:
@@ -108,6 +121,57 @@ local function SuitsDistrict(district, tile, neighbors, river)
 	return (touchesLand or not info.AdjacentToLand)
 		and not (touchesCity and (info.NoAdjacentCity or limits.awayFromCity))
 		and (not info.Aqueduct or (touchesCity and hasSource))
+end
+
+-- Whether the improvement leaves the feature in place rather than having it cleared first.
+function DISO_Placement.ImprovementKeeps(improvementType, feature)
+	local features = m_improvementFeatures[improvementType]
+	return features ~= nil and features[feature] == true
+end
+
+-- Whether the surroundings meet the improvement's demands.
+local function SuitsImprovement(view, info, plot, tile)
+	local terrains = m_adjacentTerrains[info.ImprovementType] or {}
+	local matching, luxury, bonus, seaResource, land = 0, false, false, false, false
+	for _, neighbor in ipairs((view:GetNeighborTiles(plot))) do
+		if terrains[neighbor.terrain] then matching = matching + 1 end
+		luxury = luxury or neighbor.resourceClass == "RESOURCECLASS_LUXURY"
+		bonus = bonus or neighbor.resourceClass == "RESOURCECLASS_BONUS"
+		seaResource = seaResource or neighbor.seaResource
+		land = land or not neighbor.water
+	end
+	return matching >= (info.ValidAdjacentTerrainAmount or 0)
+		and (luxury or bonus or not info.RequiresAdjacentBonusOrLuxury)
+		and (luxury or not info.RequiresAdjacentLuxury)
+		and (seaResource or not info.AdjacentSeaResource)
+		and (land or not info.AdjacentToLand)
+		and (tile.river or (info.RequiresRiver or 0) == 0)
+		and (not info.MinimumAppeal or tile.appeal >= info.MinimumAppeal)
+end
+
+-- Owned land next to a tile that is not.
+local function IsOnBorder(view, plot)
+	local owner = plot:GetOwner()
+	local neighbors, hidden = view:GetRevealedNeighbors(plot)
+	if owner == -1 then return false end
+	for _, neighbor in ipairs(neighbors) do
+		if neighbor:GetOwner() ~= owner then return true end
+	end
+	return hidden > 0
+end
+
+-- Resources are left to the improvements that use them.
+-- improvement: an entry of DISO_Rules.GetImprovements
+function DISO_Placement.CanImprove(view, improvement, plot, city)
+	local tile, info = view:GetTile(plot), improvement.info
+	local terrains, feature = m_improvementTerrains[info.ImprovementType], tile.feature
+	return IsTileOpen(plot, tile, city)
+		and not tile.resourceClass
+		and tile.improvement ~= info.Index
+		and terrains ~= nil and terrains[tile.terrain] == true
+		and (feature < 0 or DISO_Placement.ImprovementKeeps(info.ImprovementType, feature) or GameInfo.Features[feature].Removable)
+		and SuitsImprovement(view, info, plot, tile)
+		and (not info.BuildOnFrontier or IsOnBorder(view, plot))
 end
 
 -- district: an entry of DISO_Rules.GetDistricts

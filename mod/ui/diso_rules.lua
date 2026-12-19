@@ -57,9 +57,8 @@ local function FindRowSource(row)
 	return FindTypedSource(row, "column")
 end
 
-local function LoadTableRules()
-	local changes, byDistrict = {}, {}
-
+local function LoadYieldChanges()
+	local changes = {}
 	for row in GameInfo.Adjacency_YieldChanges() do
 		local source, target = FindRowSource(row)
 		if source then
@@ -79,12 +78,15 @@ local function LoadTableRules()
 			print("Unsupported adjacency rule: " .. row.ID)
 		end
 	end
-	for row in GameInfo.District_Adjacencies() do
-		if changes[row.YieldChangeId] then
-			Append(byDistrict, row.DistrictType, changes[row.YieldChangeId])
-		end
+	return changes
+end
+
+local function LoadTableRules(rows, typeColumn, changes)
+	local byType = {}
+	for row in rows() do
+		if changes[row.YieldChangeId] then Append(byType, row[typeColumn], changes[row.YieldChangeId]) end
 	end
-	return byDistrict
+	return byType
 end
 
 -- Abilities and beliefs that also grant a district's adjacency as another yield.
@@ -170,6 +172,93 @@ local function LoadCopies()
 	return copies
 end
 
+-- Conditions of improvement bonuses. Those with an argument name what they look for.
+local CONDITIONS = {
+	REQUIREMENT_PLOT_ADJACENT_TO_RIVER = { source = "river" },
+	REQUIREMENT_PLOT_IS_FRESH_WATER = { source = "freshWater" },
+	REQUIREMENT_PLOT_IS_OWNER_CAPITAL_CONTINENT = { source = "homeContinent" },
+	REQUIREMENT_PLOT_ADJACENT_TO_WONDER = { source = "wonder", target = true },
+	REQUIREMENT_PLOT_FEATURE_TAG_MATCHES = { source = "ownFeature", argument = "Tag" },
+	REQUIREMENT_PLOT_ADJACENT_RESOURCE_CLASS_TYPE_MATCHES = { source = "resourceClass", argument = "ResourceClassType" },
+	REQUIREMENT_PLOT_ADJACENT_IMPROVEMENT_TYPE_MATCHES = { source = "improvement", argument = "ImprovementType", info = "Improvements" },
+	REQUIREMENT_PLOT_ADJACENT_DISTRICT_TYPE_MATCHES = { source = "district", argument = "DistrictType", info = "Districts" },
+}
+
+local function FindTaggedFeatures(tag)
+	local features = {}
+	for row in GameInfo.TypeTags() do
+		local feature = row.Tag == tag and GameInfo.Features[row.Type]
+		if feature then features[feature.Index] = true end
+	end
+	return features
+end
+
+-- { [requirement ID] = condition } for the requirements we understand
+local function LoadConditions()
+	local conditions, arguments = {}, {}
+	for row in GameInfo.RequirementArguments() do
+		arguments[row.RequirementId] = arguments[row.RequirementId] or {}
+		arguments[row.RequirementId][row.Name] = row.Value
+	end
+	for row in GameInfo.Requirements() do
+		local known = CONDITIONS[row.RequirementType]
+		if known then
+			local target, value = known.target, known.argument and (arguments[row.RequirementId] or {})[known.argument]
+			if known.argument == "Tag" then target = FindTaggedFeatures(value)
+			elseif known.info then target = GameInfo[known.info][value] and GameInfo[known.info][value].Index
+			elseif known.argument then target = value end
+			conditions[row.RequirementId] = { source = known.source, target = target, inverse = row.Inverse }
+		end
+	end
+	return conditions
+end
+
+-- { [set ID] = { condition, ... } }, or false for sets with a requirement we do not understand
+local function LoadConditionSets()
+	local conditions, sets, matchesAny = LoadConditions(), {}, {}
+	for row in GameInfo.RequirementSets() do
+		matchesAny[row.RequirementSetId] = row.RequirementSetType ~= "REQUIREMENTSET_TEST_ALL"
+	end
+	for row in GameInfo.RequirementSetRequirements() do
+		local id, condition = row.RequirementSetId, conditions[row.RequirementId]
+		if not condition or matchesAny[id] then
+			sets[id] = false
+		elseif sets[id] ~= false then
+			Append(sets, id, condition)
+		end
+	end
+	return sets
+end
+
+local PLOT_YIELD_EFFECTS = { EFFECT_ADJUST_PLOT_YIELD = "plotYield" }
+
+-- Adds bonuses that depend on the tile but are granted through modifiers, or come from its appeal.
+local function AddImprovementBonuses(byType)
+	local modifiers, sets, conditions = LoadModifiers(PLOT_YIELD_EFFECTS), LoadConditionSets(), {}
+	for row in GameInfo.Modifiers() do conditions[row.ModifierId] = sets[row.SubjectRequirementSetId or ""] end
+
+	for row in GameInfo.ImprovementModifiers() do
+		local id, values = row.ModifierID, modifiers[row.ModifierID]
+		local yield = values and GameInfo.Yields[values.YieldType]
+		if yield and conditions[id] then
+			Append(byType, row.ImprovementType, {
+				id = id, yield = yield.Index, amount = tonumber(values.Amount), tilesRequired = 1,
+				source = "all", conditions = conditions[id],
+			})
+		elseif values then
+			print("Unsupported improvement modifier: " .. id)
+		end
+	end
+	for row in GameInfo.Improvements() do
+		if row.YieldFromAppeal then
+			Append(byType, row.ImprovementType, {
+				id = row.ImprovementType .. "_APPEAL", yield = GameInfo.Yields[row.YieldFromAppeal].Index, amount = 1,
+				tilesRequired = 1, source = "appealPercent", target = row.YieldFromAppealPercent,
+			})
+		end
+	end
+end
+
 local function LoadSingleCityModifiers()
 	local ownerOnly, singleCity = {}, {}
 	for row in GameInfo.DynamicModifiers() do
@@ -181,14 +270,17 @@ local function LoadSingleCityModifiers()
 	return singleCity
 end
 
+local m_improvementRules
 local m_tableRules, m_traitGrants, m_traitLimits, m_beliefGrants, m_buildingGrants, m_singleCity
 local m_traitCopies, m_beliefCopies
 local m_replaces, m_exclusions, m_excludedDistricts = {}, {}, {}
 
 function DISO_Rules.Initialize()
-	local modifierRules, copies = LoadModifierRules(), LoadCopies()
+	local modifierRules, copies, changes = LoadModifierRules(), LoadCopies(), LoadYieldChanges()
 
-	m_tableRules = LoadTableRules()
+	m_tableRules = LoadTableRules(GameInfo.District_Adjacencies, "DistrictType", changes)
+	m_improvementRules = LoadTableRules(GameInfo.Improvement_Adjacencies, "ImprovementType", changes)
+	AddImprovementBonuses(m_improvementRules)
 	m_traitGrants = LoadGrants(GameInfo.TraitModifiers, "TraitType", "ModifierId", modifierRules)
 	m_traitLimits = LoadGrants(GameInfo.TraitModifiers, "TraitType", "ModifierId", LoadModifiers(LIMIT_EFFECTS))
 	m_beliefGrants = LoadGrants(GameInfo.BeliefModifiers, "BeliefType", "ModifierID", modifierRules)
@@ -232,15 +324,15 @@ local function GetTraits(playerID)
 	return traits
 end
 
-local function IsUnlocked(player, rule)
-	local techs, culture = player:GetTechs(), player:GetCulture()
-	local function HasTech(name) return techs:HasTech(GameInfo.Technologies[name].Index) end
-	local function HasCivic(name) return culture:HasCivic(GameInfo.Civics[name].Index) end
+local function HasPrereqs(player, tech, civic)
+	return (not tech or player:GetTechs():HasTech(GameInfo.Technologies[tech].Index))
+		and (not civic or player:GetCulture():HasCivic(GameInfo.Civics[civic].Index))
+end
 
-	return (not rule.prereqTech or HasTech(rule.prereqTech))
-		and (not rule.prereqCivic or HasCivic(rule.prereqCivic))
-		and not (rule.obsoleteTech and HasTech(rule.obsoleteTech))
-		and not (rule.obsoleteCivic and HasCivic(rule.obsoleteCivic))
+local function IsUnlocked(player, rule)
+	return HasPrereqs(player, rule.prereqTech, rule.prereqCivic)
+		and not (rule.obsoleteTech and HasPrereqs(player, rule.obsoleteTech))
+		and not (rule.obsoleteCivic and HasPrereqs(player, nil, rule.obsoleteCivic))
 end
 
 local function CollectGrants(player, city, traits)
@@ -374,6 +466,36 @@ function DISO_Rules.GetDistricts(player, city)
 		end
 	end
 	return SelectRelevant(districts)
+end
+
+-- Whether it can stand on the player's own land, by rules we know.
+local function IsPlannable(info)
+	return info.Buildable and not info.OnlyOpenBorders and not info.NoAdjacentSpecialtyDistrict
+end
+
+-- Whether the rule applies by the time the player can build the improvement.
+local function AppliesOnceBuilt(player, rule, info)
+	return IsUnlocked(player, rule)
+		or rule.prereqTech ~= nil and rule.prereqTech == info.PrereqTech
+		or rule.prereqCivic ~= nil and rule.prereqCivic == info.PrereqCivic
+end
+
+-- The player's unique improvements whose yields depend on the tile: { { info, rules, likesOwnKind }, ... }
+function DISO_Rules.GetImprovements(player)
+	local traits, improvements = GetTraits(player:GetID()), {}
+	for info in GameInfo.Improvements() do
+		if info.TraitType and traits[info.TraitType] and IsPlannable(info) then
+			local rules, likesOwnKind = {}, false
+			for _, rule in ipairs(m_improvementRules[info.ImprovementType] or {}) do
+				if AppliesOnceBuilt(player, rule, info) then
+					table.insert(rules, rule)
+					likesOwnKind = likesOwnKind or rule.source == "improvement" and rule.target == info.Index
+				end
+			end
+			if #rules > 0 then table.insert(improvements, { info = info, rules = rules, likesOwnKind = likesOwnKind }) end
+		end
+	end
+	return improvements
 end
 
 -- Unique districts of other civilizations with their basic rules, to compare with the engine.

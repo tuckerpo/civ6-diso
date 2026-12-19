@@ -1,4 +1,4 @@
--- How much each yield matters to the player, and which districts to plan; stored with the game,
+-- How much each yield matters to the player, and which districts and improvements to plan; stored with the game,
 -- so every save has its own.
 DISO_Settings = {}
 
@@ -34,38 +34,40 @@ function DISO_Settings.Cycle(yieldType, step)
 	SetLevel(yieldType, (GetLevel(yieldType) - 1 + step) % #LEVELS + 1)
 end
 
-function DISO_Settings.IsDistrictOn(districtType)
-	local off = m_off[districtType]
+function DISO_Settings.IsOn(typeName)
+	local off = m_off[typeName]
 	if off == nil then
-		local stored = GameConfiguration.GetValue(OFF_PREFIX .. districtType)
+		local stored = GameConfiguration.GetValue(OFF_PREFIX .. typeName)
 		off = tonumber(stored) == 1
 	end
 	return not off
 end
 
-local function SetDistrictOn(districtType, on)
-	m_off[districtType] = not on
-	GameConfiguration.SetValue(OFF_PREFIX .. districtType, on and 0 or 1)
+local function SetOn(typeName, on)
+	m_off[typeName] = not on
+	GameConfiguration.SetValue(OFF_PREFIX .. typeName, on and 0 or 1)
 end
 
-function DISO_Settings.ToggleDistrict(districtType)
-	SetDistrictOn(districtType, not DISO_Settings.IsDistrictOn(districtType))
+function DISO_Settings.Toggle(typeName)
+	SetOn(typeName, not DISO_Settings.IsOn(typeName))
 end
 
--- District indices not to plan.
-function DISO_Settings.GetDistrictsOff()
-	local off = {}
-	for row in GameInfo.Districts() do
-		if not DISO_Settings.IsDistrictOn(row.DistrictType) then off[row.Index] = true end
+-- The types not to plan, as a set and in order.
+function DISO_Settings.GetOff()
+	local off, names = {}, {}
+	local function Collect(typeName)
+		if DISO_Settings.IsOn(typeName) then return end
+		off[typeName] = true
+		table.insert(names, typeName)
 	end
-	return off
+	for row in GameInfo.Districts() do Collect(row.DistrictType) end
+	for row in GameInfo.Improvements() do Collect(row.ImprovementType) end
+	return off, names
 end
 
 function DISO_Settings.Reset()
 	for row in GameInfo.Yields() do SetLevel(row.YieldType, DEFAULT_LEVEL) end
-	for row in GameInfo.Districts() do
-		if not DISO_Settings.IsDistrictOn(row.DistrictType) then SetDistrictOn(row.DistrictType, true) end
-	end
+	for typeName in pairs((DISO_Settings.GetOff())) do SetOn(typeName, true) end
 end
 
 function DISO_Settings.GetWeights()
@@ -75,12 +77,9 @@ function DISO_Settings.GetWeights()
 end
 
 function DISO_Settings.Describe()
-	local parts, off = {}, {}
+	local parts, _, off = {}, DISO_Settings.GetOff()
 	for row in GameInfo.Yields() do
 		table.insert(parts, row.YieldType .. "=" .. LEVELS[GetLevel(row.YieldType)].weight)
-	end
-	for row in GameInfo.Districts() do
-		if not DISO_Settings.IsDistrictOn(row.DistrictType) then table.insert(off, row.DistrictType) end
 	end
 	if #off > 0 then table.insert(parts, "off: " .. table.concat(off, " ")) end
 	return table.concat(parts, " ")

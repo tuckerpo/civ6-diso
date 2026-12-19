@@ -6,12 +6,14 @@
 -- slot.weights             optional, replaces problem.weights for this slot
 -- slot.conflicts           optional list of slots that cannot be used together with this one
 -- slot.groups              optional { [index] = key }: only one slot may use each key (dams on a river)
+-- slot.improvement         builds this improvement instead of a district; slot.keeps is the set of features it leaves
+-- slot.apart, slot.line    improvements of the kind cannot touch, or only as a line that never branches or bunches up
 -- slot.wanted              place it on a harmless tile even when it earns nothing
 -- slot.keepsFeature        building it leaves the woods, rainforest or marsh in place
 -- slot.kept               a fixed district not built yet, such as one planned earlier
 -- Sets slot.position (nil when the district adds nothing), slot.bonus (its own adjacency)
 -- and slot.support (adjacency it gives to neighbors),
--- both unweighted; returns the weighted total.
+-- both unweighted, and problem.developed, the tiles once all districts stand; returns the weighted total.
 DISO_Solver = {}
 
 local MIN_RESTARTS, MAX_RESTARTS = 2, 24
@@ -21,6 +23,14 @@ local EPSILON = 1e-6
 local ROUNDING_WEIGHT = 0.01 -- Breaks ties in favor of nearly completed half bonuses.
 
 local function DevelopedTile(tile, slot)
+	if slot.improvement then
+		return {
+			terrain = tile.terrain, river = tile.river, appeal = tile.appeal,
+			freshWater = tile.freshWater, homeContinent = tile.homeContinent,
+			feature = slot.keeps[tile.feature] and tile.feature or -1, improvement = slot.improvement,
+			district = -1, anyDistrict = false,
+		}
+	end
 	return {
 		terrain = tile.terrain, river = tile.river, appeal = tile.appeal,
 		feature = slot.keepsFeature and tile.feature or -1, improvement = -1,
@@ -30,7 +40,7 @@ end
 
 local function CreateBoard(problem)
 	local tiles, neighbors = {}, problem.neighbors
-	local board = { occupants = {}, claims = {} }
+	local board = { tiles = tiles, occupants = {}, claims = {} }
 	for index, tile in pairs(problem.tiles) do tiles[index] = tile end
 
 	local adjacent = {} -- Reused: scoring is the hot path.
@@ -66,9 +76,32 @@ local function CreateBoard(problem)
 
 	local function GroupOf(slot, index) return slot.groups and slot.groups[index] end
 
+	local function FindOwnKind(slot, index)
+		local touching = {}
+		for _, neighbor in ipairs(neighbors[index] or {}) do
+			if tiles[neighbor].improvement == slot.improvement then table.insert(touching, neighbor) end
+		end
+		return touching
+	end
+
+	local function SuitsOwnKind(slot, index)
+		if not (slot.apart or slot.line) then return true end
+
+		local touching = FindOwnKind(slot, index)
+		if slot.apart then return #touching == 0 end
+		for _, segment in ipairs(touching) do
+			local others = FindOwnKind(slot, segment)
+			if #others > 1 then return false end
+			for _, other in ipairs(others) do
+				if other == touching[1] or other == touching[2] then return false end
+			end
+		end
+		return #touching <= 2
+	end
+
 	function board.IsFree(slot, index)
 		local group = GroupOf(slot, index)
-		return not board.occupants[index] and not (group and board.claims[group])
+		return not board.occupants[index] and not (group and board.claims[group]) and SuitsOwnKind(slot, index)
 	end
 
 	-- Place and Lift return the change in value (with and without the tie-break).
@@ -275,5 +308,6 @@ function DISO_Solver.Solve(problem)
 			board.Place(slot, index)
 		end
 	end
+	problem.developed = board.tiles
 	return bestTotal
 end

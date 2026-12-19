@@ -10,6 +10,11 @@ local function IsOurs(pin)
 	return name ~= nil and name:sub(1, #PREFIX) == PREFIX
 end
 
+-- The type of district or improvement a tack stands for, from its icon.
+local function GetType(pin)
+	return (pin:GetIconName() or ""):sub(#"ICON_" + 1)
+end
+
 -- Plots holding the player's own tacks, as a set of plot indices.
 function DISO_Tacks.GetReservedPlots(playerID)
 	local reserved = {}
@@ -77,7 +82,7 @@ local function SaveCenters(playerID, centers)
 	GameConfiguration.SetValue(STORE_KEY .. playerID, table.concat(entries, ";"))
 end
 
--- The icon already shows the district.
+-- The icon already shows the district or improvement.
 local function Label(cityName, bonus, support)
 	if bonus == 0 and support == 0 then return PREFIX .. cityName end
 	if bonus == 0 then return PREFIX .. Locale.Lookup("LOC_DISO_TACK_SUPPORT", cityName, support) end
@@ -101,9 +106,10 @@ function DISO_Tacks.Relabel(playerID, city)
 	for _, pin in pairs(PlayerConfigurations[playerID]:GetMapPins() or {}) do
 		local entry = IsOurs(pin) and centers[Key(pin:GetHexX(), pin:GetHexY())]
 		local name = entry and FindCityName(playerID, entry[1], entry[2], sites, city)
+		local label = name and Label(name, entry[3], entry[4])
 		if entry then served[Key(entry[1], entry[2])] = true end
-		if name and pin:GetName() ~= Label(name, entry[3], entry[4]) then
-			pin:SetName(Label(name, entry[3], entry[4]))
+		if label and pin:GetName() ~= label then
+			pin:SetName(label)
 			changed = changed + 1
 		end
 	end
@@ -119,18 +125,19 @@ end
 -- It remembers each tile's contents for the length of one call, so the first call registers
 -- every tack and the second, with a fresh memory, lets them all see each other.
 local function NotifyDetailedMapTacks(playerID, removed)
-	local subjects, districts = {}, {}
+	local subjects, planned = {}, {}
 	for _, pin in pairs(PlayerConfigurations[playerID]:GetMapPins() or {}) do
-		local key = (pin:GetIconName() or ""):match("^ICON_(DISTRICT_.+)")
-		if key and key ~= "DISTRICT_WONDER" then
-			table.insert(districts, { Id = pin:GetID(), X = pin:GetHexX(), Y = pin:GetHexY(), Key = key, Type = "DISTRICT" })
+		local key = GetType(pin)
+		local kind = key:match("^DISTRICT") or key:match("^IMPROVEMENT")
+		if kind and key ~= "DISTRICT_WONDER" then
+			table.insert(planned, { Id = pin:GetID(), X = pin:GetHexX(), Y = pin:GetHexY(), Key = key, Type = kind })
 		end
 	end
 
 	for _, spot in ipairs(removed) do table.insert(subjects, { X = spot.x, Y = spot.y, Type = "UNKNOWN" }) end -- Forgets the tack.
-	for _, subject in ipairs(districts) do table.insert(subjects, subject) end
+	for _, subject in ipairs(planned) do table.insert(subjects, subject) end
 	LuaEvents.DMT_UpdatePinYields(playerID, subjects)
-	LuaEvents.DMT_UpdatePinYields(playerID, districts)
+	LuaEvents.DMT_UpdatePinYields(playerID, planned)
 end
 
 -- Deletes our tacks, or those the optional filter(pin) accepts.
@@ -218,19 +225,25 @@ function DISO_Tacks.Clear(playerID)
 	return #removed + hidden
 end
 
--- Our tacks that serve another city than the given center: { ["x,y"] = { [district index] = plot index } }
+-- Our tacks that serve another city than the given center: the districts as
+-- { ["x,y"] = { [district index] = plot index } } and the improvements as { [plot index] = improvement index }.
 function DISO_Tacks.GetKept(playerID, center)
-	local kept, centers = {}, LoadCenters(playerID)
+	local districts, improvements, centers = {}, {}, LoadCenters(playerID)
 	for _, pin in pairs(PlayerConfigurations[playerID]:GetMapPins() or {}) do
 		local entry = IsOurs(pin) and centers[Key(pin:GetHexX(), pin:GetHexY())]
-		local info = entry and GameInfo.Districts[(pin:GetIconName() or ""):sub(#"ICON_" + 1)]
 		local city = entry and Key(entry[1], entry[2])
-		if info and city ~= center then
-			kept[city] = kept[city] or {}
-			kept[city][info.Index] = Map.GetPlot(pin:GetHexX(), pin:GetHexY()):GetIndex()
+		if entry and city ~= center then
+			local plot, typeName = Map.GetPlot(pin:GetHexX(), pin:GetHexY()):GetIndex(), GetType(pin)
+			local district, improvement = GameInfo.Districts[typeName], GameInfo.Improvements[typeName]
+			if district then
+				districts[city] = districts[city] or {}
+				districts[city][district.Index] = plot
+			elseif improvement then
+				improvements[plot] = improvement.Index
+			end
 		end
 	end
-	return kept
+	return districts, improvements
 end
 
 -- center: optional "x,y" of the only city planned. The other cities' tacks stay, except those
@@ -251,7 +264,7 @@ function DISO_Tacks.Replace(playerID, plan, center)
 		local plot = Map.GetPlotByIndex(entry.position)
 		local pin = config:GetMapPin(plot:GetX(), plot:GetY()) -- Creates the tack when none exists.
 		pin:SetName(Label(Locale.Lookup(entry.city:GetName()), entry.bonus, entry.support))
-		pin:SetIconName("ICON_" .. entry.info.DistrictType)
+		pin:SetIconName("ICON_" .. entry.type)
 		pin:SetVisibility(playerID)
 		centers[Key(plot:GetX(), plot:GetY())] = { entry.city:GetX(), entry.city:GetY(), entry.bonus, entry.support }
 	end
