@@ -52,6 +52,7 @@ GameInfo = {
 	Improvement_ValidFeatures = Table(nil, {}),
 	Resources = Table("ResourceType", {
 		{ ResourceType = "IRON", ResourceClassType = "RESOURCECLASS_STRATEGIC" }, { ResourceType = "SHIPWRECK", ResourceClassType = "RESOURCECLASS_ARTIFACT" },
+		{ ResourceType = "CATTLE", Name = "Cattle", ResourceClassType = "RESOURCECLASS_BONUS" },
 	}),
 	Technologies = Table("TechnologyType", { { TechnologyType = "TECH_A" } }),
 	Civics = Table("CivicType", { { CivicType = "CIVIC_A" } }),
@@ -231,7 +232,7 @@ local button = { SetHide = function() end, ChangeParent = function(self, parent)
 	RegisterCallback = function(_, event, callback) clicks[event] = callback end,
 	SetToolTipString = function(_, text) tooltip = text end }
 local function FakeStack() return { CalculateSize = function() end, DestroyAllChildren = function() toggles = {} end } end
-Controls = { PlanButton = button, PriorityPanel = panel, PriorityStack = FakeStack(), DistrictStack = FakeStack(),
+Controls = { PlanButton = button, PriorityPanel = panel, PriorityStack = FakeStack(), DistrictStack = FakeStack(), ResourceStack = FakeStack(),
 	PanelStack = FakeStack(),
 	CloseButton = FakeButton(), ResetButton = FakeButton(), PlanCityButton = FakeButton(), HideButton = FakeButton(),
 	ClearButton = FakeButton() }
@@ -661,4 +662,22 @@ assert(calls == 4 and announced["1,0"] and announced["3,0"] and not announced["0
 assert(seen["1,0"]["3,0"] and not seen["1,0"]["0,0"], "a tack saw a removed one")
 DISO_Tacks.Clear(0)
 assert(calls == 6 and not announced["1,0"] and not announced["3,0"], "cleared tacks were not forgotten")
+
+-- A bonus resource switched off keeps districts away, and Reset lets them back.
+local cattle = toggles.CATTLE
+print = function() end
+assert(cattle and cattle.Icon.icon == "ICON_CATTLE" and cattle.Icon.alpha == 1 and not toggles.IRON, "the resource switches are wrong")
+for _, plot in pairs(plots) do
+	rawset(plot, "GetResourceType", function() return 2 end)
+end
+clicks[Mouse.eLClick]()
+assert(Describe():find("ICON_CAMPUS", 1, true), "a bonus resource blocked districts")
+cattle.Button.clicks[Mouse.eLClick]()
+local _, onCattle = Describe()
+assert(onCattle == 0 and cattle.Icon.alpha < 1 and cattle.Button.tooltip:find("LOC_DISO_RESOURCE_OFF", 1, true),
+	"a district was planned on a resource to keep")
+Controls.ResetButton.clicks[Mouse.eLClick]()
+assert(Describe():find("ICON_CAMPUS", 1, true) and toggles.CATTLE.Icon.alpha == 1, "reset kept a resource")
+print = realPrint
+
 print("OK: smoke test passed")
