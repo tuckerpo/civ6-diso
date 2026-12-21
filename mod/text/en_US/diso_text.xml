@@ -52,6 +52,15 @@
     <Row Tag="LOC_DISO_DISTRICT_OFF">
       <Text>Left out. Click to plan it again.</Text>
     </Row>
+    <Row Tag="LOC_DISO_RESOURCES">
+      <Text>Resources to build over</Text>
+    </Row>
+    <Row Tag="LOC_DISO_RESOURCE_ON">
+      <Text>Districts may replace it. Click to keep it.</Text>
+    </Row>
+    <Row Tag="LOC_DISO_RESOURCE_OFF">
+      <Text>Kept free of new districts. Click to allow building over it.</Text>
+    </Row>
     <Row Tag="LOC_DISO_PRIORITY_IGNORE">
       <Text>Ignore</Text>
     </Row>
@@ -65,7 +74,7 @@
       <Text>High</Text>
     </Row>
     <Row Tag="LOC_DISO_RESET">
-      <Text>Reset priorities and types</Text>
+      <Text>Reset all choices</Text>
     </Row>
     <Row Tag="LOC_DISO_CLEAR">
       <Text>Remove tacks</Text>

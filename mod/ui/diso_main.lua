@@ -109,18 +109,21 @@ local function PlanSelectedCity()
 	end
 end
 
--- The types the player could plan, with districts as offered to their first city.
+-- The types the player could plan, with districts as offered to their first city, and the resources to build over.
 local function ListTypes()
 	local player, types = Players[Game.GetLocalPlayer()], {}
 	if not player then return types end
 	for _, city in player:GetCities():Members() do
 		for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
-			table.insert(types, { type = district.info.DistrictType, name = district.info.Name, instance = "DistrictToggle" })
+			table.insert(types, { type = district.info.DistrictType, name = district.info.Name, kind = "district" })
 		end
 		break
 	end
 	for _, improvement in ipairs(DISO_Rules.GetImprovements(player)) do
-		table.insert(types, { type = improvement.info.ImprovementType, name = improvement.info.Name, instance = "ImprovementToggle" })
+		table.insert(types, { type = improvement.info.ImprovementType, name = improvement.info.Name, kind = "improvement" })
+	end
+	for _, resource in ipairs(DISO_Settings.GetReplaceable()) do
+		table.insert(types, { type = resource.ResourceType, name = resource.Name, kind = "resource" })
 	end
 	return types
 end
