@@ -13,7 +13,7 @@ It plans all your cities **together**, so neighboring cities help each other ins
 - **Plans ahead.** It includes districts you have not unlocked yet, and even cities you have not founded yet.
 - **Places helpful neighbors too,** such as Aqueducts, Dams, Canals and the Government Plaza, where they boost the districts around them.
 - **Suggests unique improvements,** such as Nubia's Pyramids or Spain's Missions, around the planned districts.
-- **Follows your priorities,** if you care more about Science than Faith, for example, and leaves out types you never build.
+- **Follows your priorities,** if you care more about Science than Faith, for example, leaves out types you never build, and keeps the resources you want to keep.
 - **Never spoils the map.** It only uses tiles and resources you have discovered.
 
 ## Installing
@@ -44,7 +44,7 @@ The mod adds a button with a Campus icon to the row of buttons above the minimap
 | Do this | To |
 | --- | --- |
 | Left-click the button, or press **Ctrl+D** | Mark the best spots with map tacks |
-| Right-click the button | Set your priorities, turn types of districts and improvements off, plan the selected city, or hide or remove the tacks |
+| Right-click the button | Set your priorities, turn types of districts and improvements off, choose which resources to keep, plan the selected city, or hide or remove the tacks |
 | Press **Ctrl+H** | Hide the tacks, or show them again |
 | Select a city and press **Ctrl+K** | Plan that city alone, keeping the tacks of your other cities |
 
@@ -106,7 +106,13 @@ If no city can be founded on a spot, it is skipped. Point at the button to see w
 
 Mountains help both Campuses and Holy Sites, so which should get the best spot? Right-click the button and set each yield to **Ignore**, **Low**, **Normal** or **High**. The tacks update right away, and each saved game remembers its own choices.
 
-Below the yields is an icon for each type of district and unique improvement you can plan. Click one to leave that type out, for example if you never build Neighborhoods or Dams. Districts you have already built still count as neighbors. **Reset** brings back the default priorities and every type.
+Below the yields is an icon for each type of district and unique improvement you can plan. Click one to leave that type out, for example if you never build Neighborhoods or Dams. Districts you have already built still count as neighbors. **Reset** brings back all the defaults.
+
+**Housing & Amenities** counts when they depend on where a district stands. With the River Goddess pantheon, for example, a Holy Site next to a river gives its city both. Each point counts as much as one point of a yield on **Normal**. They steer the plan, but are not part of the number on the tack, which only shows adjacency.
+
+### Keeping resources
+
+Districts can be built over bonus resources, such as Cattle or Stone, which removes them. If you would rather keep some, for example because your pantheon improves Pastures, click their icons under **Resources to build over**. No new district is suggested on a dimmed resource. Luxury and strategic resources you have discovered are always kept.
 
 ## Using it with other mods
 

@@ -45,7 +45,7 @@ Everything the game loads is in `mod`. The Lua modules in `mod/ui` each have one
 | `diso_cities` | Collects founded and planned cities, and explains skipped City Center tacks |
 | `diso_planner` | Turns all of that into a solver problem and a plan |
 | `diso_tacks` | Creates, finds, hides and removes map tacks, and tells Detailed Map Tacks about them |
-| `diso_settings`, `diso_panel` | Stores and edits yield priorities, and which types to plan |
+| `diso_settings`, `diso_panel` | Stores and edits yield priorities, which types to plan, and which resources to keep |
 | `diso_validator` | Compares our numbers with the game's |
 
 The pure modules must not touch the game's API, which keeps them testable outside it.
@@ -62,6 +62,7 @@ Most adjacency comes from the `Adjacency_YieldChanges` and `District_Adjacencies
 
 - `EFFECT_SOURCES` lists effects that grant adjacency.
 - `LIMIT_EFFECTS` lists effects that restrict or extend placement.
+- `COMFORT_EFFECTS` lists effects that grant Housing or Amenities. Only those that ask for a district on a certain tile are used, such as River Goddess and the Khmer's Holy Sites by rivers. They become rules with the made-up yield `COMFORT`, which has its own priority. The solver weighs them, but leaves them out of the reported adjacency.
 - `COPY_EFFECTS` lists effects that grant adjacency again as another yield, such as Work Ethic. They raise a district's value to the solver, not its reported adjacency.
 
 A new leader using a known effect needs no code. For a new effect, add it to the right table and add an expectation to `tests/leaders.lua`.
