@@ -392,15 +392,15 @@ assert(remaining == 0 and kept == 1, "clearing removed the wrong tacks")
 
 -- City Center tacks are planned like founded cities, unless they are on a mountain or too close to another one.
 for id, spot in ipairs({ { 1, 6 }, { 1, 7 }, { 4, 5 } }) do
-	local pin = Pin(100 + id, spot[1], spot[2])
+	local pin = Pin(1000 + id, spot[1], spot[2])
 	pin.icon, pin.name = "ICON_DISTRICT_CITY_CENTER", id == 3 and "Bastion" or ""
-	pins[100 + id] = pin
+	pins[1000 + id] = pin
 end
 clicks[Mouse.eLClick]()
 assert(log[#log] and table.concat(log, "\n"):find("2 cities, 2 skipped sites", 1, true), "city tacks were not planned")
 assert(table.concat(log, "\n"):find("LOC_DISO_PLANNED_CITY 1 LAVRA", 1, true), "planned city got no districts")
 assert(Describe():find("DO: LOC_DISO_PLANNED_CITY 1", 1, true), "a planned city's tack does not name it")
-assert(pins[101] and pins[102] and pins[103], "city tacks were removed")
+assert(pins[1001] and pins[1002] and pins[1003], "city tacks were removed")
 local expected = {}
 for _, pin in pairs(pins) do expected[pin:GetHexX() .. "," .. pin:GetHexY()] = pin.icon end
 for spot, icon in pairs(expected) do
@@ -415,7 +415,7 @@ handlers.InputActionTriggered(8)
 assert(tooltip:find("LOC_DISO_SKIPPED_TOO_CLOSE", 1, true) and tooltip:find("LOC_DISO_STATUS_DIAGNOSED", 1, true), "diagnostics hid the skipped tack")
 
 -- Unnamed City Center tacks get a number that sticks, and a new one takes the next free number.
-assert(pins[101].name == "LOC_DISO_PLANNED_CITY 1" and pins[102].name == "LOC_DISO_PLANNED_CITY 2" and pins[103].name == "Bastion",
+assert(pins[1001].name == "LOC_DISO_PLANNED_CITY 1" and pins[1002].name == "LOC_DISO_PLANNED_CITY 2" and pins[1003].name == "Bastion",
 	"City Center tacks were not numbered")
 
 -- Once founded, or renamed, a city's tacks carry its real name without planning again.
@@ -436,11 +436,11 @@ founded.GetName = Returns("Moscow")
 handlers.CityNameChanged(0, 5)
 assert(Describe():find("DO: Moscow", 1, true), "tacks forgot their city after loading")
 
-local extra = Pin(104, 7, 1)
+local extra = Pin(1004, 7, 1)
 extra.icon, extra.name = "ICON_DISTRICT_CITY_CENTER", ""
-pins[104] = extra
+pins[1004] = extra
 clicks[Mouse.eLClick]()
-assert(pins[101].name == "LOC_DISO_PLANNED_CITY 1" and pins[102].name == "LOC_DISO_PLANNED_CITY 2" and extra.name == "LOC_DISO_PLANNED_CITY 3",
+assert(pins[1001].name == "LOC_DISO_PLANNED_CITY 1" and pins[1002].name == "LOC_DISO_PLANNED_CITY 2" and extra.name == "LOC_DISO_PLANNED_CITY 3",
 	"City Center tack numbers were repeated or changed")
 
 -- Planning the selected city replaces its tacks only; the others stay, and so do their tiles.
