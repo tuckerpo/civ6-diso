@@ -11,6 +11,7 @@ Districts earn bonus yields from the tiles and districts next to them. This mod 
 [*][b]Places helpful neighbors too,[/b] such as Aqueducts, Dams, Canals and the Government Plaza.
 [*][b]Suggests unique improvements[/b] around the planned districts, from Sphinxes and Châteaux to Polders and the Great Wall: 19 in all.
 [*][b]Follows your priorities,[/b] if you care more about Science than Faith, for example, leaves out types you never build, and keeps the bonus resources you want to keep.
+[*][b]Counts Housing and Amenities[/b] that depend on where a district stands, such as a Holy Site by a river with the River Goddess pantheon. The tack shows what the city gets.
 [*][b]Never spoils the map.[/b] It only uses tiles and resources you have discovered.
 [/list]
 
