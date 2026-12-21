@@ -111,7 +111,8 @@ local function AddCity(problem, view, player, city, reserved, claimed, kept)
 
 	for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
 		local slot = { city = city, info = district.info, type = district.info.DistrictType,
-			district = district.info.Index, rules = Concat(district.rules, district.comforts) }
+			district = district.info.Index, rules = Concat(district.rules, district.comforts),
+			comforts = district.comforts }
 		slot.keepsFeature = district.limits.features ~= nil
 		local onePerRiver = DISO_Placement.IsOnePerRiver(district.info)
 		local built = FindBuilt(city, plots, slot.district)
@@ -175,6 +176,17 @@ local function PlanImprovements(problem, view, player, cities, off, reserved)
 	return DISO_Improver.Place(problem, groups)
 end
 
+-- The housing and amenities the city gets because of where the district stands.
+local function CountComforts(problem, slot)
+	local totals, neighbors = { housing = 0, amenities = 0 }, {}
+	for i, index in ipairs(problem.neighbors[slot.position]) do neighbors[i] = problem.developed[index] end
+	for _, rule in ipairs(slot.comforts) do
+		local amount = DISO_Adjacency.Score({ rule }, problem.developed[slot.position], neighbors)
+		totals[rule.grants] = totals[rule.grants] + amount
+	end
+	return totals.housing, totals.amenities
+end
+
 local function CenterOf(city) return city:GetX() .. "," .. city:GetY() end
 
 -- cities: founded or planned (see diso_cities)
@@ -184,7 +196,8 @@ local function CenterOf(city) return city:GetX() .. "," .. city:GetY() end
 -- and of resources not to build districts on
 -- options.focus: optional { center = "x,y", kept = { ["x,y"] = { [district index] = plot index } },
 -- improvements = { [plot index] = improvement index } } plans only the city with that center, keeping the tacks of the others.
--- Returns { { city, type, position, bonus, support }, ... } for unbuilt districts and improvements, and their total bonus.
+-- Returns { { city, type, position, bonus, support, housing, amenities }, ... } for unbuilt districts and improvements,
+-- and their total bonus.
 function DISO_Planner.Plan(player, view, cities, options)
 	local problem, focus, off = CreateProblem(view), options.focus, options.off or {}
 	local claimed = FindClaimedTypes(player)
@@ -210,13 +223,14 @@ function DISO_Planner.Plan(player, view, cities, options)
 	local plan, total = {}, 0
 	for _, slot in ipairs(problem.slots) do
 		if slot.position and not slot.fixed then
+			slot.housing, slot.amenities = CountComforts(problem, slot)
 			table.insert(plan, slot)
 			total = total + slot.bonus
 		end
 	end
 	for _, entry in ipairs(PlanImprovements(problem, view, player, planned, off, reserved)) do
 		table.insert(plan, { city = entry.group.city, type = entry.group.type, position = entry.position,
-			bonus = entry.bonus, support = entry.support })
+			bonus = entry.bonus, support = entry.support, housing = 0, amenities = 0 })
 		total = total + entry.bonus
 	end
 	return plan, total
