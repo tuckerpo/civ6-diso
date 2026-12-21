@@ -58,6 +58,7 @@ You can change the keys in the game's options, under **Optimize Districts**, **O
 | --- | --- |
 | `DO: Babylon +4` | The district shown by the icon, for Babylon, would earn a bonus of +4 here |
 | `DO: Babylon (+3 to neighbors)` | The district or improvement earns nothing itself, such as an Aqueduct, but adds 3 to the districts around it |
+| `DO: Babylon +3, +2 Housing, +2 Amenities` | The city also gets Housing and Amenities because the district stands here, as with the River Goddess pantheon |
 | `DO: Babylon` | A district without a bonus, such as a unique one, placed where it does no harm |
 
 The numbers assume that you build everything the mod suggests.
@@ -108,7 +109,7 @@ Mountains help both Campuses and Holy Sites, so which should get the best spot? 
 
 Below the yields is an icon for each type of district and unique improvement you can plan. Click one to leave that type out, for example if you never build Neighborhoods or Dams. Districts you have already built still count as neighbors. **Reset** brings back all the defaults.
 
-**Housing & Amenities** counts when they depend on where a district stands. With the River Goddess pantheon, for example, a Holy Site next to a river gives its city both. Each point counts as much as one point of a yield on **Normal**. They steer the plan, but are not part of the number on the tack, which only shows adjacency.
+**Housing & Amenities** counts when they depend on where a district stands. With the River Goddess pantheon, for example, a Holy Site next to a river gives its city both. Each point counts half as much as a point of a yield, so River Goddess is worth +2 on **Normal**. The tack lists them after the adjacency bonus.
 
 ### Keeping resources
 
