@@ -5,6 +5,7 @@ DISO_Settings = {}
 local KEY_PREFIX = "DISO_PRIORITY_"
 local OFF_PREFIX = "DISO_DISTRICT_OFF_"
 local DEFAULT_LEVEL = 3
+local COMFORT_VALUE = 0.5 -- Of a yield, for each point of housing or amenities.
 local LEVELS = {
 	{ weight = 0,   name = "LOC_DISO_PRIORITY_IGNORE" },
 	{ weight = 0.5, name = "LOC_DISO_PRIORITY_LOW" },
@@ -82,7 +83,7 @@ function DISO_Settings.Reset()
 end
 
 function DISO_Settings.GetWeights()
-	local weights = { [DISO_Rules.COMFORT] = LEVELS[GetLevel(DISO_Rules.COMFORT)].weight }
+	local weights = { [DISO_Rules.COMFORT] = LEVELS[GetLevel(DISO_Rules.COMFORT)].weight * COMFORT_VALUE }
 	for row in GameInfo.Yields() do weights[row.Index] = LEVELS[GetLevel(row.YieldType)].weight end
 	return weights
 end
@@ -92,7 +93,7 @@ function DISO_Settings.Describe()
 	for row in GameInfo.Yields() do
 		table.insert(parts, row.YieldType .. "=" .. LEVELS[GetLevel(row.YieldType)].weight)
 	end
-	table.insert(parts, DISO_Rules.COMFORT .. "=" .. LEVELS[GetLevel(DISO_Rules.COMFORT)].weight)
+	table.insert(parts, DISO_Rules.COMFORT .. "=" .. LEVELS[GetLevel(DISO_Rules.COMFORT)].weight * COMFORT_VALUE)
 	if #off > 0 then table.insert(parts, "off: " .. table.concat(off, " ")) end
 	return table.concat(parts, " ")
 end
