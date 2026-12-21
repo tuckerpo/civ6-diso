@@ -223,4 +223,20 @@ start = os.clock()
 local improvements = DISO_Improver.Place(empire, groups)
 print(string.format("12 cities, %d improvements: %.2fs", #improvements, os.clock() - start))
 assert(#improvements > 0 and DistrictTotal() >= before, "improvements cost the districts adjacency")
+-- Comfort steers a district but stays out of its reported bonus: 3 for a mountain loses to 4 for a river.
+local function PlanComfort(weight)
+	local problem = { tiles = {}, neighbors = {}, weights = { 1, comfort = weight }, reported = { comfort = 0 } }
+	for index = 1, 4 do
+		problem.tiles[index] = { terrain = index == 1 and MOUNTAIN or 0, feature = -1, river = index == 4, district = -1, improvement = -1 }
+	end
+	problem.neighbors = { { 2 }, { 1 }, { 4 }, { 3 } }
+	local comfort = { yield = "comfort", amount = 4, tilesRequired = 1, source = "all", conditions = { { source = "river" } } }
+	problem.slots = { { district = 1, rules = { Rule(3, 1, "terrain", MOUNTAIN), comfort }, candidates = { 2, 3, 4 } } }
+	DISO_Solver.Solve(problem)
+	return problem.slots[1].position, problem.slots[1].bonus
+end
+local position, bonus = PlanComfort(1)
+assert(position == 4 and bonus == 0, "comfort was ignored or reported")
+position, bonus = PlanComfort(0.5)
+assert(position == 2 and bonus == 3, "low comfort outweighed adjacency")
 print("OK: solver tests passed")
