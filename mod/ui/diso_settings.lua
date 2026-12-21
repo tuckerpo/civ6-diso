@@ -1,5 +1,5 @@
--- How much each yield matters to the player, and which districts and improvements to plan; stored with the game,
--- so every save has its own.
+-- How much each yield matters to the player, which districts and improvements to plan, and which resources
+-- to build over; stored with the game, so every save has its own.
 DISO_Settings = {}
 
 local KEY_PREFIX = "DISO_PRIORITY_"
@@ -52,7 +52,16 @@ function DISO_Settings.Toggle(typeName)
 	SetOn(typeName, not DISO_Settings.IsOn(typeName))
 end
 
--- The types not to plan, as a set and in order.
+-- The bonus resources, which are the only ones a district may replace.
+function DISO_Settings.GetReplaceable()
+	local resources = {}
+	for row in GameInfo.Resources() do
+		if row.ResourceClassType == "RESOURCECLASS_BONUS" then table.insert(resources, row) end
+	end
+	return resources
+end
+
+-- The types not to plan and the resources to keep, as a set and in order.
 function DISO_Settings.GetOff()
 	local off, names = {}, {}
 	local function Collect(typeName)
@@ -62,6 +71,7 @@ function DISO_Settings.GetOff()
 	end
 	for row in GameInfo.Districts() do Collect(row.DistrictType) end
 	for row in GameInfo.Improvements() do Collect(row.ImprovementType) end
+	for _, row in ipairs(DISO_Settings.GetReplaceable()) do Collect(row.ResourceType) end
 	return off, names
 end
 
