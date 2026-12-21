@@ -88,6 +88,14 @@ local function AddCopies(weights, copies)
 	return combined
 end
 
+local function Concat(a, b)
+	local all = {}
+	for _, list in ipairs({ a, b }) do
+		for _, item in ipairs(list) do table.insert(all, item) end
+	end
+	return all
+end
+
 local function IsIgnored(rules, weights)
 	for _, rule in ipairs(rules) do
 		if weights[rule.yield] > 0 then return false end
@@ -103,7 +111,8 @@ local function AddCity(problem, view, player, city, reserved, claimed, kept)
 
 	for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
 		local slot = { city = city, info = district.info, type = district.info.DistrictType,
-			district = district.info.Index, rules = district.rules }
+			district = district.info.Index, rules = Concat(district.rules, district.comforts),
+			comforts = district.comforts }
 		slot.keepsFeature = district.limits.features ~= nil
 		local onePerRiver = DISO_Placement.IsOnePerRiver(district.info)
 		local built = FindBuilt(city, plots, slot.district)
@@ -124,7 +133,8 @@ local function AddCity(problem, view, player, city, reserved, claimed, kept)
 			slot.candidates, slot.groups = {}, {}
 			for _, plot in ipairs(plots) do
 				local index = plot:GetIndex()
-				if not reserved[index] and DISO_Placement.CanPlace(view, district, plot, city) then
+				local keepsResource = problem.off[problem.tiles[index].resource]
+				if not reserved[index] and not keepsResource and DISO_Placement.CanPlace(view, district, plot, city) then
 					table.insert(slot.candidates, index)
 					if onePerRiver then slot.groups[index] = (view:GetFloodplainRiver(plot, slot.district)) end
 				end
@@ -166,15 +176,28 @@ local function PlanImprovements(problem, view, player, cities, off, reserved)
 	return DISO_Improver.Place(problem, groups)
 end
 
+-- The housing and amenities the city gets because of where the district stands.
+local function CountComforts(problem, slot)
+	local totals, neighbors = { housing = 0, amenities = 0 }, {}
+	for i, index in ipairs(problem.neighbors[slot.position]) do neighbors[i] = problem.developed[index] end
+	for _, rule in ipairs(slot.comforts) do
+		local amount = DISO_Adjacency.Score({ rule }, problem.developed[slot.position], neighbors)
+		totals[rule.grants] = totals[rule.grants] + amount
+	end
+	return totals.housing, totals.amenities
+end
+
 local function CenterOf(city) return city:GetX() .. "," .. city:GetY() end
 
 -- cities: founded or planned (see diso_cities)
 -- options.reserved: set of plot indices that must stay free
 -- options.weights: { [yield] = factor }
--- options.off: optional set of types not to plan; built ones still count
+-- options.off: optional set of district and improvement types not to plan, though built ones still count,
+-- and of resources not to build districts on
 -- options.focus: optional { center = "x,y", kept = { ["x,y"] = { [district index] = plot index } },
 -- improvements = { [plot index] = improvement index } } plans only the city with that center, keeping the tacks of the others.
--- Returns { { city, type, position, bonus, support }, ... } for unbuilt districts and improvements, and their total bonus.
+-- Returns { { city, type, position, bonus, support, housing, amenities }, ... } for unbuilt districts and improvements,
+-- and their total bonus.
 function DISO_Planner.Plan(player, view, cities, options)
 	local problem, focus, off = CreateProblem(view), options.focus, options.off or {}
 	local claimed = FindClaimedTypes(player)
@@ -186,7 +209,8 @@ function DISO_Planner.Plan(player, view, cities, options)
 		view:GetTile(Map.GetPlotByIndex(index)).improvement = improvement
 	end
 
-	problem.weights = options.weights
+	problem.weights, problem.off = options.weights, off
+	problem.reported = { [DISO_Rules.COMFORT] = 0 }
 	for _, city in ipairs(cities) do
 		local center = CenterOf(city)
 		local kept = focus and center ~= focus.center and (focus.kept[center] or {})
@@ -199,13 +223,14 @@ function DISO_Planner.Plan(player, view, cities, options)
 	local plan, total = {}, 0
 	for _, slot in ipairs(problem.slots) do
 		if slot.position and not slot.fixed then
+			slot.housing, slot.amenities = CountComforts(problem, slot)
 			table.insert(plan, slot)
 			total = total + slot.bonus
 		end
 	end
 	for _, entry in ipairs(PlanImprovements(problem, view, player, planned, off, reserved)) do
 		table.insert(plan, { city = entry.group.city, type = entry.group.type, position = entry.position,
-			bonus = entry.bonus, support = entry.support })
+			bonus = entry.bonus, support = entry.support, housing = 0, amenities = 0 })
 		total = total + entry.bonus
 	end
 	return plan, total

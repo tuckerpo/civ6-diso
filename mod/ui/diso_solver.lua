@@ -2,6 +2,7 @@
 -- problem.tiles[index]     tile facts (see diso_adjacency)
 -- problem.neighbors[index] list of adjacent tile indices
 -- problem.weights         optional { [yield] = factor } to favor some yields
+-- problem.reported        optional { [yield] = factor } for the unweighted results, to leave some yields out
 -- problem.slots            { { rules, district, candidates } or { rules, district, fixed }, ... }
 -- slot.weights             optional, replaces problem.weights for this slot
 -- slot.conflicts           optional list of slots that cannot be used together with this one
@@ -48,7 +49,7 @@ local function CreateBoard(problem)
 		local slot = board.occupants[index]
 		if not slot or #slot.rules == 0 then return 0, 0 end
 
-		local weights = weighted and (slot.weights or problem.weights) or nil
+		local weights = weighted and (slot.weights or problem.weights) or not weighted and problem.reported or nil
 		local around = neighbors[index]
 		for i = 1, 6 do adjacent[i] = around[i] and tiles[around[i]] end
 		return DISO_Adjacency.Score(slot.rules, tiles[index], adjacent, weights)

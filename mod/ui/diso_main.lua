@@ -11,7 +11,7 @@ include("diso_validator")
 include("diso_settings")
 include("diso_panel")
 
-local VERSION = "1.2.0"
+local VERSION = "1.3.0"
 local PLAN_ACTION = Input.GetActionId("DISO_PlanDistricts")
 local DIAGNOSE_ACTION = Input.GetActionId("DISO_Diagnose")
 local TOGGLE_ACTION = Input.GetActionId("DISO_ToggleTacks")
@@ -84,8 +84,8 @@ local function PlanDistricts(only)
 	print("    priorities " .. DISO_Settings.Describe())
 	for _, entry in ipairs(plan) do
 		local plot = Map.GetPlotByIndex(entry.position)
-		print(string.format("    %s %s at (%d,%d) %+d, gives %+d", Locale.Lookup(entry.city:GetName()),
-			entry.type, plot:GetX(), plot:GetY(), entry.bonus, entry.support))
+		print(string.format("    %s %s at (%d,%d) %+d, gives %+d, housing %+d, amenities %+d", Locale.Lookup(entry.city:GetName()),
+			entry.type, plot:GetX(), plot:GetY(), entry.bonus, entry.support, entry.housing, entry.amenities))
 	end
 end
 
@@ -109,18 +109,21 @@ local function PlanSelectedCity()
 	end
 end
 
--- The types the player could plan, with districts as offered to their first city.
+-- The types the player could plan, with districts as offered to their first city, and the resources to build over.
 local function ListTypes()
 	local player, types = Players[Game.GetLocalPlayer()], {}
 	if not player then return types end
 	for _, city in player:GetCities():Members() do
 		for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
-			table.insert(types, { type = district.info.DistrictType, name = district.info.Name, instance = "DistrictToggle" })
+			table.insert(types, { type = district.info.DistrictType, name = district.info.Name, kind = "district" })
 		end
 		break
 	end
 	for _, improvement in ipairs(DISO_Rules.GetImprovements(player)) do
-		table.insert(types, { type = improvement.info.ImprovementType, name = improvement.info.Name, instance = "ImprovementToggle" })
+		table.insert(types, { type = improvement.info.ImprovementType, name = improvement.info.Name, kind = "improvement" })
+	end
+	for _, resource in ipairs(DISO_Settings.GetReplaceable()) do
+		table.insert(types, { type = resource.ResourceType, name = resource.Name, kind = "resource" })
 	end
 	return types
 end

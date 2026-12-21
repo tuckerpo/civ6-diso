@@ -52,6 +52,7 @@ GameInfo = {
 	Improvement_ValidFeatures = Table(nil, {}),
 	Resources = Table("ResourceType", {
 		{ ResourceType = "IRON", ResourceClassType = "RESOURCECLASS_STRATEGIC" }, { ResourceType = "SHIPWRECK", ResourceClassType = "RESOURCECLASS_ARTIFACT" },
+		{ ResourceType = "CATTLE", Name = "Cattle", ResourceClassType = "RESOURCECLASS_BONUS" },
 	}),
 	Technologies = Table("TechnologyType", { { TechnologyType = "TECH_A" } }),
 	Civics = Table("CivicType", { { CivicType = "CIVIC_A" } }),
@@ -231,7 +232,7 @@ local button = { SetHide = function() end, ChangeParent = function(self, parent)
 	RegisterCallback = function(_, event, callback) clicks[event] = callback end,
 	SetToolTipString = function(_, text) tooltip = text end }
 local function FakeStack() return { CalculateSize = function() end, DestroyAllChildren = function() toggles = {} end } end
-Controls = { PlanButton = button, PriorityPanel = panel, PriorityStack = FakeStack(), DistrictStack = FakeStack(),
+Controls = { PlanButton = button, PriorityPanel = panel, PriorityStack = FakeStack(), DistrictStack = FakeStack(), ResourceStack = FakeStack(),
 	PanelStack = FakeStack(),
 	CloseButton = FakeButton(), ResetButton = FakeButton(), PlanCityButton = FakeButton(), HideButton = FakeButton(),
 	ClearButton = FakeButton() }
@@ -319,13 +320,17 @@ for _, pin in pairs(pins) do
 	assert(pin == mine or pin:GetHexX() ~= mine:GetHexX() or pin:GetHexY() ~= mine:GetHexY(), "planned onto a player tack")
 end
 clicks[Mouse.eRClick]()
-assert(not panel.hidden and #rows == 1 and rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL", "priority panel did not open")
+assert(not panel.hidden and #rows == 2 and rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL", "priority panel did not open")
 rows[1].Button.clicks[Mouse.eLClick]()
 assert(rows[1].Level.text == "LOC_DISO_PRIORITY_HIGH" and stored.DISO_PRIORITY_YIELD_SCIENCE == 4, "priority was not raised")
 rows[1].Button.clicks[Mouse.eLClick]()
 assert(rows[1].Level.text == "LOC_DISO_PRIORITY_IGNORE" and not Describe():find("ICON_CAMPUS", 1, true), "ignored yield was planned")
 Controls.ResetButton.clicks[Mouse.eLClick]()
 assert(rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL" and Describe():find("ICON_CAMPUS", 1, true), "reset failed")
+rows[2].Button.clicks[Mouse.eLClick]()
+assert(stored.DISO_PRIORITY_COMFORT == 4 and rows[2].Button.tooltip == "LOC_DISO_COMFORT_TOOLTIP", "comfort has no priority")
+Controls.ResetButton.clicks[Mouse.eLClick]()
+assert(stored.DISO_PRIORITY_COMFORT == 3, "reset left comfort raised")
 
 -- A district type turned off is not planned, and Reset turns it back on.
 local campus = toggles.CAMPUS
@@ -391,15 +396,15 @@ assert(remaining == 0 and kept == 1, "clearing removed the wrong tacks")
 
 -- City Center tacks are planned like founded cities, unless they are on a mountain or too close to another one.
 for id, spot in ipairs({ { 1, 6 }, { 1, 7 }, { 4, 5 } }) do
-	local pin = Pin(100 + id, spot[1], spot[2])
+	local pin = Pin(1000 + id, spot[1], spot[2])
 	pin.icon, pin.name = "ICON_DISTRICT_CITY_CENTER", id == 3 and "Bastion" or ""
-	pins[100 + id] = pin
+	pins[1000 + id] = pin
 end
 clicks[Mouse.eLClick]()
 assert(log[#log] and table.concat(log, "\n"):find("2 cities, 2 skipped sites", 1, true), "city tacks were not planned")
 assert(table.concat(log, "\n"):find("LOC_DISO_PLANNED_CITY 1 LAVRA", 1, true), "planned city got no districts")
 assert(Describe():find("DO: LOC_DISO_PLANNED_CITY 1", 1, true), "a planned city's tack does not name it")
-assert(pins[101] and pins[102] and pins[103], "city tacks were removed")
+assert(pins[1001] and pins[1002] and pins[1003], "city tacks were removed")
 local expected = {}
 for _, pin in pairs(pins) do expected[pin:GetHexX() .. "," .. pin:GetHexY()] = pin.icon end
 for spot, icon in pairs(expected) do
@@ -414,7 +419,7 @@ handlers.InputActionTriggered(8)
 assert(tooltip:find("LOC_DISO_SKIPPED_TOO_CLOSE", 1, true) and tooltip:find("LOC_DISO_STATUS_DIAGNOSED", 1, true), "diagnostics hid the skipped tack")
 
 -- Unnamed City Center tacks get a number that sticks, and a new one takes the next free number.
-assert(pins[101].name == "LOC_DISO_PLANNED_CITY 1" and pins[102].name == "LOC_DISO_PLANNED_CITY 2" and pins[103].name == "Bastion",
+assert(pins[1001].name == "LOC_DISO_PLANNED_CITY 1" and pins[1002].name == "LOC_DISO_PLANNED_CITY 2" and pins[1003].name == "Bastion",
 	"City Center tacks were not numbered")
 
 -- Once founded, or renamed, a city's tacks carry its real name without planning again.
@@ -435,11 +440,11 @@ founded.GetName = Returns("Moscow")
 handlers.CityNameChanged(0, 5)
 assert(Describe():find("DO: Moscow", 1, true), "tacks forgot their city after loading")
 
-local extra = Pin(104, 7, 1)
+local extra = Pin(1004, 7, 1)
 extra.icon, extra.name = "ICON_DISTRICT_CITY_CENTER", ""
-pins[104] = extra
+pins[1004] = extra
 clicks[Mouse.eLClick]()
-assert(pins[101].name == "LOC_DISO_PLANNED_CITY 1" and pins[102].name == "LOC_DISO_PLANNED_CITY 2" and extra.name == "LOC_DISO_PLANNED_CITY 3",
+assert(pins[1001].name == "LOC_DISO_PLANNED_CITY 1" and pins[1002].name == "LOC_DISO_PLANNED_CITY 2" and extra.name == "LOC_DISO_PLANNED_CITY 3",
 	"City Center tack numbers were repeated or changed")
 
 -- Planning the selected city replaces its tacks only; the others stay, and so do their tiles.
@@ -644,7 +649,7 @@ ImprovementBuilder = nil
 local function PlaceTacks(...)
 	local plan = {}
 	for _, index in ipairs({ ... }) do
-		table.insert(plan, { city = city, type = "DISTRICT_TEST", position = index, bonus = 1, support = 0 })
+		table.insert(plan, { city = city, type = "DISTRICT_TEST", position = index, bonus = 1, support = 0, housing = 0, amenities = 0 })
 	end
 	DISO_Tacks.Replace(0, plan)
 end
@@ -661,4 +666,44 @@ assert(calls == 4 and announced["1,0"] and announced["3,0"] and not announced["0
 assert(seen["1,0"]["3,0"] and not seen["1,0"]["0,0"], "a tack saw a removed one")
 DISO_Tacks.Clear(0)
 assert(calls == 6 and not announced["1,0"] and not announced["3,0"], "cleared tacks were not forgotten")
+
+-- A bonus resource switched off keeps districts away, and Reset lets them back.
+local cattle = toggles.CATTLE
+print = function() end
+assert(cattle and cattle.Icon.icon == "ICON_CATTLE" and cattle.Icon.alpha == 1 and not toggles.IRON, "the resource switches are wrong")
+for _, plot in pairs(plots) do
+	rawset(plot, "GetResourceType", function() return 2 end)
+end
+clicks[Mouse.eLClick]()
+assert(Describe():find("ICON_CAMPUS", 1, true), "a bonus resource blocked districts")
+cattle.Button.clicks[Mouse.eLClick]()
+local _, onCattle = Describe()
+assert(onCattle == 0 and cattle.Icon.alpha < 1 and cattle.Button.tooltip:find("LOC_DISO_RESOURCE_OFF", 1, true),
+	"a district was planned on a resource to keep")
+Controls.ResetButton.clicks[Mouse.eLClick]()
+assert(Describe():find("ICON_CAMPUS", 1, true) and toggles.CATTLE.Icon.alpha == 1, "reset kept a resource")
+-- Housing and amenities from the spot follow the adjacency on the tack, also after renaming the city.
+local getDistricts = DISO_Rules.GetDistricts
+DISO_Rules.GetDistricts = function(...)
+	local districts = getDistricts(...)
+	for _, district in ipairs(districts) do
+		if district.info.DistrictType == "LAVRA" then
+			for grants, amount in pairs({ housing = 2, amenities = 1 }) do
+				table.insert(district.comforts, { yield = DISO_Rules.COMFORT, grants = grants, amount = amount, tilesRequired = 1, source = "river" })
+			end
+		end
+	end
+	return districts
+end
+clicks[Mouse.eLClick]()
+local function LavraName() return (FindPin(function(pin) return pin.icon == "ICON_LAVRA" and pin.name:find("^DO: ") end)).name end
+local COMFORTS = " %+%d+, LOC_DISO_TACK_HOUSING 2, LOC_DISO_TACK_AMENITIES 1$"
+assert(LavraName():find("^DO: City" .. COMFORTS), "comforts are missing from the tack: " .. LavraName())
+city.GetName = Returns("Kiev")
+newCities[1] = city
+handlers.CityNameChanged(0, 1)
+assert(LavraName():find("^DO: Kiev" .. COMFORTS), "renaming lost the comforts: " .. LavraName())
+DISO_Rules.GetDistricts = getDistricts
+print = realPrint
+
 print("OK: smoke test passed")

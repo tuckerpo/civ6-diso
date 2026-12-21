@@ -1,4 +1,4 @@
--- The flyout with a priority button per yield, and a switch per type of district or improvement.
+-- The flyout with a priority button per yield, and a switch per type of district, improvement or bonus resource.
 DISO_Panel = {}
 
 local m_rows, m_actions = {}, nil
@@ -22,23 +22,31 @@ local function AddRow(yield)
 	row.Yield:SetText(yield.IconString .. " " .. Locale.Lookup(yield.Name))
 	row.Button:RegisterCallback(Mouse.eLClick, function() OnCycle(yield.YieldType, 1) end)
 	row.Button:RegisterCallback(Mouse.eRClick, function() OnCycle(yield.YieldType, -1) end)
+	if yield.ToolTip then row.Button:SetToolTipString(Locale.Lookup(yield.ToolTip)) end
 	m_rows[yield.YieldType] = row
 end
 
 local OFF_ALPHA = 0.3
+local KINDS = {
+	district    = { instance = "DistrictToggle",    stack = "DistrictStack", on = "LOC_DISO_DISTRICT_ON", off = "LOC_DISO_DISTRICT_OFF" },
+	improvement = { instance = "ImprovementToggle", stack = "DistrictStack", on = "LOC_DISO_DISTRICT_ON", off = "LOC_DISO_DISTRICT_OFF" },
+	resource    = { instance = "ImprovementToggle", stack = "ResourceStack", on = "LOC_DISO_RESOURCE_ON", off = "LOC_DISO_RESOURCE_OFF" },
+}
 
 local function ShowType(entry)
-	local on = DISO_Settings.IsOn(entry.type)
+	local on, kind = DISO_Settings.IsOn(entry.type), KINDS[entry.kind]
 	entry.Icon:SetAlpha(on and 1 or OFF_ALPHA)
 	entry.Button:SetToolTipString(Locale.Lookup(entry.name) .. "[NEWLINE]"
-		.. Locale.Lookup(on and "LOC_DISO_DISTRICT_ON" or "LOC_DISO_DISTRICT_OFF"))
+		.. Locale.Lookup(on and kind.on or kind.off))
 end
 
 -- Rebuilt on opening, as new districts become worth planning during the game.
 local function BuildTypes()
 	Controls.DistrictStack:DestroyAllChildren()
+	Controls.ResourceStack:DestroyAllChildren()
 	for _, entry in ipairs(m_actions.types()) do
-		ContextPtr:BuildInstanceForControl(entry.instance, entry, Controls.DistrictStack)
+		local kind = KINDS[entry.kind]
+		ContextPtr:BuildInstanceForControl(kind.instance, entry, Controls[kind.stack])
 		entry.Icon:SetIcon("ICON_" .. entry.type)
 		entry.Button:RegisterCallback(Mouse.eLClick, function()
 			DISO_Settings.Toggle(entry.type)
@@ -48,6 +56,7 @@ local function BuildTypes()
 		ShowType(entry)
 	end
 	Controls.DistrictStack:CalculateSize()
+	Controls.ResourceStack:CalculateSize()
 	Controls.PanelStack:CalculateSize()
 end
 
@@ -58,7 +67,7 @@ function DISO_Panel.Toggle()
 end
 
 -- yields: set of yield indices to offer
--- actions: change runs after every change, types lists what to offer as { { type, name, instance }, ... },
+-- actions: change runs after every change, types lists what to offer as { { type, name, kind }, ... },
 -- planCity plans the selected city alone, clear removes the tacks,
 -- toggle hides or shows them, and hidden tells whether they are hidden.
 function DISO_Panel.Initialize(yields, actions)
@@ -66,6 +75,7 @@ function DISO_Panel.Initialize(yields, actions)
 	for yield in GameInfo.Yields() do
 		if yields[yield.Index] then AddRow(yield) end
 	end
+	AddRow({ YieldType = DISO_Rules.COMFORT, IconString = "[ICON_Amenities]", Name = "LOC_DISO_COMFORT", ToolTip = "LOC_DISO_COMFORT_TOOLTIP" })
 	Controls.CloseButton:RegisterCallback(Mouse.eLClick, DISO_Panel.Toggle)
 	Controls.ResetButton:RegisterCallback(Mouse.eLClick, function()
 		DISO_Settings.Reset()

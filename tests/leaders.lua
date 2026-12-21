@@ -24,11 +24,11 @@ end
 local function Returns(value) return function() return value end end
 local function Index(name, key) return GameInfo[name][key].Index end
 
-local majority = -1
+local majority, pantheon = -1, -1
 local city = { GetID = Returns(1), GetOwner = Returns(0), GetReligion = Returns({ GetMajorityReligion = function() return majority end }) }
 local player = {
 	GetID = Returns(0), GetTechs = Returns({ HasTech = Returns(false) }), GetCulture = Returns({ HasCivic = Returns(false) }),
-	GetReligion = Returns({ GetPantheon = Returns(-1) }), GetCities = Returns({ Members = function() return ipairs({}) end }),
+	GetReligion = Returns({ GetPantheon = function() return pantheon end }), GetCities = Returns({ Members = function() return ipairs({}) end }),
 }
 local plot = { GetX = Returns(0), GetY = Returns(0), GetOwner = Returns(-1), GetIndex = Returns(0), IsImpassable = Returns(false) }
 local religions = { { Religion = 3, Beliefs = { Index("Beliefs", "BELIEF_WORK_ETHIC") } }, { Religion = 4, Beliefs = {} } }
@@ -172,6 +172,31 @@ Expect(Copies("LEADER_THEODORA", "DISTRICT_HOLY_SITE"), "FAITH>CULTURE FAITH>PRO
 majority = 4
 Expect(Copies("LEADER_PEDRO", "DISTRICT_HOLY_SITE"), "", "holy site under another religion")
 majority = -1
+
+local RIVERSIDE = Tile("TERRAIN_GRASS", nil, { river = true })
+local function Comfort(leader, name, tile, belief)
+	pantheon = belief and Index("Beliefs", belief) or -1
+	local comfort = DISO_Adjacency.Score(Load(leader, leaders[leader])[name].comforts, tile, Surround())
+	pantheon = -1
+	return comfort
+end
+Expect(Comfort("LEADER_PEDRO", "DISTRICT_HOLY_SITE", RIVERSIDE, "BELIEF_RIVER_GODDESS"), 4, "River Goddess by a river")
+Expect(Comfort("LEADER_PEDRO", "DISTRICT_HOLY_SITE", GRASS, "BELIEF_RIVER_GODDESS"), 0, "River Goddess away from a river")
+Expect(Comfort("LEADER_PEDRO", "DISTRICT_HOLY_SITE", RIVERSIDE), 0, "a river without River Goddess")
+Expect(Comfort("LEADER_PEDRO", "DISTRICT_CAMPUS", RIVERSIDE, "BELIEF_RIVER_GODDESS"), 0, "River Goddess on a campus")
+Expect(Comfort("LEADER_PETER_GREAT", "DISTRICT_LAVRA", RIVERSIDE, "BELIEF_RIVER_GODDESS"), 4, "River Goddess on a Lavra")
+Expect(Comfort("LEADER_JAYAVARMAN", "DISTRICT_HOLY_SITE", RIVERSIDE), 2, "Khmer holy site by a river")
+
+local function PantheonEarns(belief, neighbor)
+	pantheon = Index("Beliefs", belief)
+	local earned = Earns("LEADER_PEDRO", "DISTRICT_HOLY_SITE", GRASS, Surround(neighbor, neighbor))
+	pantheon = -1
+	return earned - Earns("LEADER_PEDRO", "DISTRICT_HOLY_SITE", GRASS, Surround(neighbor, neighbor))
+end
+Expect(PantheonEarns("BELIEF_DANCE_OF_THE_AURORA", Tile("TERRAIN_TUNDRA")), 2, "Dance of the Aurora")
+Expect(PantheonEarns("BELIEF_DESERT_FOLKLORE", Tile("TERRAIN_DESERT_HILLS")), 2, "Desert Folklore")
+Expect(PantheonEarns("BELIEF_SACRED_PATH", Tile("TERRAIN_GRASS", "FEATURE_JUNGLE")), 2, "Sacred Path")
+Expect(PantheonEarns("BELIEF_RIVER_GODDESS", GRASS), 0, "River Goddess adjacency")
 
 local function Others(leader)
 	Load(leader, leaders[leader])

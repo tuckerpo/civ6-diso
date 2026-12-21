@@ -1,10 +1,11 @@
--- How much each yield matters to the player, and which districts and improvements to plan; stored with the game,
--- so every save has its own.
+-- How much each yield matters to the player, which districts and improvements to plan, and which resources
+-- to build over; stored with the game, so every save has its own.
 DISO_Settings = {}
 
 local KEY_PREFIX = "DISO_PRIORITY_"
 local OFF_PREFIX = "DISO_DISTRICT_OFF_"
 local DEFAULT_LEVEL = 3
+local COMFORT_VALUE = 0.5 -- Of a yield, for each point of housing or amenities.
 local LEVELS = {
 	{ weight = 0,   name = "LOC_DISO_PRIORITY_IGNORE" },
 	{ weight = 0.5, name = "LOC_DISO_PRIORITY_LOW" },
@@ -52,7 +53,16 @@ function DISO_Settings.Toggle(typeName)
 	SetOn(typeName, not DISO_Settings.IsOn(typeName))
 end
 
--- The types not to plan, as a set and in order.
+-- The bonus resources, which are the only ones a district may replace.
+function DISO_Settings.GetReplaceable()
+	local resources = {}
+	for row in GameInfo.Resources() do
+		if row.ResourceClassType == "RESOURCECLASS_BONUS" then table.insert(resources, row) end
+	end
+	return resources
+end
+
+-- The types not to plan and the resources to keep, as a set and in order.
 function DISO_Settings.GetOff()
 	local off, names = {}, {}
 	local function Collect(typeName)
@@ -62,16 +72,18 @@ function DISO_Settings.GetOff()
 	end
 	for row in GameInfo.Districts() do Collect(row.DistrictType) end
 	for row in GameInfo.Improvements() do Collect(row.ImprovementType) end
+	for _, row in ipairs(DISO_Settings.GetReplaceable()) do Collect(row.ResourceType) end
 	return off, names
 end
 
 function DISO_Settings.Reset()
 	for row in GameInfo.Yields() do SetLevel(row.YieldType, DEFAULT_LEVEL) end
+	SetLevel(DISO_Rules.COMFORT, DEFAULT_LEVEL)
 	for typeName in pairs((DISO_Settings.GetOff())) do SetOn(typeName, true) end
 end
 
 function DISO_Settings.GetWeights()
-	local weights = {}
+	local weights = { [DISO_Rules.COMFORT] = LEVELS[GetLevel(DISO_Rules.COMFORT)].weight * COMFORT_VALUE }
 	for row in GameInfo.Yields() do weights[row.Index] = LEVELS[GetLevel(row.YieldType)].weight end
 	return weights
 end
@@ -81,6 +93,7 @@ function DISO_Settings.Describe()
 	for row in GameInfo.Yields() do
 		table.insert(parts, row.YieldType .. "=" .. LEVELS[GetLevel(row.YieldType)].weight)
 	end
+	table.insert(parts, DISO_Rules.COMFORT .. "=" .. LEVELS[GetLevel(DISO_Rules.COMFORT)].weight * COMFORT_VALUE)
 	if #off > 0 then table.insert(parts, "off: " .. table.concat(off, " ")) end
 	return table.concat(parts, " ")
 end
