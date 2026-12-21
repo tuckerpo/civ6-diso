@@ -136,9 +136,9 @@ end
 
 -- Housing and amenities for a district that stands on the right tile, such as a Holy Site by a river.
 local COMFORT_EFFECTS = {
-	EFFECT_ADJUST_DISTRICT_HOUSING = true,
-	EFFECT_ADJUST_DISTRICT_AMENITY = true,
-	EFFECT_ADJUST_CITY_AMENITIES_FROM_RELIGION = true,
+	EFFECT_ADJUST_DISTRICT_HOUSING = "housing",
+	EFFECT_ADJUST_DISTRICT_AMENITY = "amenities",
+	EFFECT_ADJUST_CITY_AMENITIES_FROM_RELIGION = "amenities",
 }
 
 -- Splits conditions into the district they ask for and those about its tile.
@@ -158,8 +158,8 @@ local function AddComfortRules(rules, sets)
 		local district, conditions = SplitConditions(values and sets[row.SubjectRequirementSetId or ""])
 		if district and #conditions > 0 then
 			rules[row.ModifierId] = {
-				id = row.ModifierId, district = district, yield = DISO_Rules.COMFORT, amount = tonumber(values.Amount),
-				tilesRequired = 1, source = "all", conditions = conditions,
+				id = row.ModifierId, district = district, yield = DISO_Rules.COMFORT, grants = values.effect,
+				amount = tonumber(values.Amount), tilesRequired = 1, source = "all", conditions = conditions,
 			}
 		end
 	end
@@ -473,7 +473,7 @@ local function SelectRelevant(available)
 end
 
 -- Districts worth planning for this player, built or not: { { info, rules, comforts, limits, copies }, ... }
--- comforts: rules for housing and amenities, apart from the adjacency in rules
+-- comforts: rules for housing and amenities, as named by rule.grants, apart from the adjacency in rules
 -- copies: { { from, to }, ... }, yields that the district's adjacency is also granted as
 function DISO_Rules.GetDistricts(player, city)
 	local traits = GetTraits(player:GetID())
