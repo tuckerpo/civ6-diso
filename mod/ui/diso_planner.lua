@@ -124,7 +124,8 @@ local function AddCity(problem, view, player, city, reserved, claimed, kept)
 			slot.candidates, slot.groups = {}, {}
 			for _, plot in ipairs(plots) do
 				local index = plot:GetIndex()
-				if not reserved[index] and DISO_Placement.CanPlace(view, district, plot, city) then
+				local keepsResource = problem.off[problem.tiles[index].resource]
+				if not reserved[index] and not keepsResource and DISO_Placement.CanPlace(view, district, plot, city) then
 					table.insert(slot.candidates, index)
 					if onePerRiver then slot.groups[index] = (view:GetFloodplainRiver(plot, slot.district)) end
 				end
@@ -171,7 +172,8 @@ local function CenterOf(city) return city:GetX() .. "," .. city:GetY() end
 -- cities: founded or planned (see diso_cities)
 -- options.reserved: set of plot indices that must stay free
 -- options.weights: { [yield] = factor }
--- options.off: optional set of types not to plan; built ones still count
+-- options.off: optional set of district and improvement types not to plan, though built ones still count,
+-- and of resources not to build districts on
 -- options.focus: optional { center = "x,y", kept = { ["x,y"] = { [district index] = plot index } },
 -- improvements = { [plot index] = improvement index } } plans only the city with that center, keeping the tacks of the others.
 -- Returns { { city, type, position, bonus, support }, ... } for unbuilt districts and improvements, and their total bonus.
@@ -186,7 +188,7 @@ function DISO_Planner.Plan(player, view, cities, options)
 		view:GetTile(Map.GetPlotByIndex(index)).improvement = improvement
 	end
 
-	problem.weights = options.weights
+	problem.weights, problem.off = options.weights, off
 	for _, city in ipairs(cities) do
 		local center = CenterOf(city)
 		local kept = focus and center ~= focus.center and (focus.kept[center] or {})

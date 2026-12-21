@@ -64,6 +64,7 @@ local function ReadTile(plot, playerID, resources, continent)
 		appeal        = plot:GetAppeal(),
 		anyResource   = countsAsResource,
 		seaResource   = countsAsResource and plot:IsWater(),
+		resource      = hasResource and resource.ResourceType or nil,
 		resourceClass = hasResource and resource.ResourceClassType or nil,
 	}
 end
