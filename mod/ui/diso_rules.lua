@@ -1,5 +1,5 @@
 -- Builds adjacency rules from the game database for a given player and city.
-DISO_Rules = {}
+DISO_Rules = { COMFORT = "COMFORT" } -- Housing and amenities, weighed like a yield but never reported as adjacency.
 
 local BOOLEAN_SOURCES = {
 	Self                  = "self",
@@ -134,6 +134,44 @@ local function LoadModifierRules()
 	return rules
 end
 
+-- Housing and amenities for a district that stands on the right tile, such as a Holy Site by a river.
+local COMFORT_EFFECTS = {
+	EFFECT_ADJUST_DISTRICT_HOUSING = true,
+	EFFECT_ADJUST_DISTRICT_AMENITY = true,
+	EFFECT_ADJUST_CITY_AMENITIES_FROM_RELIGION = true,
+}
+
+-- Splits conditions into the district they ask for and those about its tile.
+local function SplitConditions(conditions)
+	local district, tile = nil, {}
+	for _, condition in ipairs(conditions or {}) do
+		if condition.source == "ownDistrict" then district = condition.target else table.insert(tile, condition) end
+	end
+	return district, tile
+end
+
+-- Bonuses that do not depend on the tile are left out: they are the same everywhere.
+local function AddComfortRules(rules, sets)
+	local modifiers = LoadModifiers(COMFORT_EFFECTS)
+	for row in GameInfo.Modifiers() do
+		local values = modifiers[row.ModifierId]
+		local district, conditions = SplitConditions(values and sets[row.SubjectRequirementSetId or ""])
+		if district and #conditions > 0 then
+			rules[row.ModifierId] = {
+				id = row.ModifierId, district = district, yield = DISO_Rules.COMFORT, amount = tonumber(values.Amount),
+				tilesRequired = 1, source = "all", conditions = conditions,
+			}
+		end
+	end
+end
+
+-- Beliefs often grant a modifier that attaches the real one.
+local function FollowAttachments(rules)
+	for id, values in pairs(LoadModifiers({ EFFECT_ATTACH_MODIFIER = true })) do
+		rules[id] = rules[id] or rules[values.ModifierId]
+	end
+end
+
 local function LoadGrants(rows, ownerColumn, modifierColumn, modifierRules)
 	local grants = {}
 	for row in rows() do
@@ -172,8 +210,10 @@ local function LoadCopies()
 	return copies
 end
 
--- Conditions of improvement bonuses. Those with an argument name what they look for.
+-- Conditions of bonuses that depend on the tile. Those with an argument name what they look for.
 local CONDITIONS = {
+	REQUIREMENT_DISTRICT_TYPE_MATCHES = { source = "ownDistrict", argument = "DistrictType" },
+	REQUIREMENT_PLOT_DISTRICT_TYPE_MATCHES = { source = "ownDistrict", argument = "DistrictType" },
 	REQUIREMENT_PLOT_ADJACENT_TO_RIVER = { source = "river" },
 	REQUIREMENT_PLOT_IS_FRESH_WATER = { source = "freshWater" },
 	REQUIREMENT_PLOT_IS_OWNER_CAPITAL_CONTINENT = { source = "homeContinent" },
@@ -233,8 +273,8 @@ end
 local PLOT_YIELD_EFFECTS = { EFFECT_ADJUST_PLOT_YIELD = "plotYield" }
 
 -- Adds bonuses that depend on the tile but are granted through modifiers, or come from its appeal.
-local function AddImprovementBonuses(byType)
-	local modifiers, sets, conditions = LoadModifiers(PLOT_YIELD_EFFECTS), LoadConditionSets(), {}
+local function AddImprovementBonuses(byType, sets)
+	local modifiers, conditions = LoadModifiers(PLOT_YIELD_EFFECTS), {}
 	for row in GameInfo.Modifiers() do conditions[row.ModifierId] = sets[row.SubjectRequirementSetId or ""] end
 
 	for row in GameInfo.ImprovementModifiers() do
@@ -277,10 +317,13 @@ local m_replaces, m_exclusions, m_excludedDistricts = {}, {}, {}
 
 function DISO_Rules.Initialize()
 	local modifierRules, copies, changes = LoadModifierRules(), LoadCopies(), LoadYieldChanges()
+	local conditionSets = LoadConditionSets()
+	AddComfortRules(modifierRules, conditionSets)
+	FollowAttachments(modifierRules)
 
 	m_tableRules = LoadTableRules(GameInfo.District_Adjacencies, "DistrictType", changes)
 	m_improvementRules = LoadTableRules(GameInfo.Improvement_Adjacencies, "ImprovementType", changes)
-	AddImprovementBonuses(m_improvementRules)
+	AddImprovementBonuses(m_improvementRules, conditionSets)
 	m_traitGrants = LoadGrants(GameInfo.TraitModifiers, "TraitType", "ModifierId", modifierRules)
 	m_traitLimits = LoadGrants(GameInfo.TraitModifiers, "TraitType", "ModifierId", LoadModifiers(LIMIT_EFFECTS))
 	m_beliefGrants = LoadGrants(GameInfo.BeliefModifiers, "BeliefType", "ModifierID", modifierRules)
@@ -424,12 +467,13 @@ local function SelectRelevant(available)
 	end
 	for _, district in ipairs(available) do
 		local info = district.info
-		if #district.rules > 0 or boosters[info.Index] or info.TraitType then table.insert(relevant, district) end
+		if #district.rules > 0 or #district.comforts > 0 or boosters[info.Index] or info.TraitType then table.insert(relevant, district) end
 	end
 	return relevant
 end
 
--- Districts worth planning for this player, built or not: { { info, rules, limits, copies }, ... }
+-- Districts worth planning for this player, built or not: { { info, rules, comforts, limits, copies }, ... }
+-- comforts: rules for housing and amenities, apart from the adjacency in rules
 -- copies: { { from, to }, ... }, yields that the district's adjacency is also granted as
 function DISO_Rules.GetDistricts(player, city)
 	local traits = GetTraits(player:GetID())
@@ -450,17 +494,17 @@ function DISO_Rules.GetDistricts(player, city)
 			and (not info.TraitType or traits[info.TraitType])
 
 		if available then
-			local rules = {}
+			local rules, comforts = {}, {}
 			for _, rule in ipairs(m_tableRules[info.DistrictType] or {}) do
 				if not excluded[rule.id] and IsUnlocked(player, rule) then table.insert(rules, rule) end
 			end
 			for _, rule in pairs(granted) do
 				if rule.district == info.DistrictType or rule.district == m_replaces[info.DistrictType] then
-					table.insert(rules, rule)
+					table.insert(rule.yield == DISO_Rules.COMFORT and comforts or rules, rule)
 				end
 			end
 			table.insert(districts, {
-				info = info, rules = rules,
+				info = info, rules = rules, comforts = comforts,
 				limits = GetLimits(info, traits), copies = FilterCopies(copies, info),
 			})
 		end
