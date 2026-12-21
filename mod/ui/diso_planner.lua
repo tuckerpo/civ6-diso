@@ -88,6 +88,14 @@ local function AddCopies(weights, copies)
 	return combined
 end
 
+local function Concat(a, b)
+	local all = {}
+	for _, list in ipairs({ a, b }) do
+		for _, item in ipairs(list) do table.insert(all, item) end
+	end
+	return all
+end
+
 local function IsIgnored(rules, weights)
 	for _, rule in ipairs(rules) do
 		if weights[rule.yield] > 0 then return false end
@@ -103,7 +111,7 @@ local function AddCity(problem, view, player, city, reserved, claimed, kept)
 
 	for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
 		local slot = { city = city, info = district.info, type = district.info.DistrictType,
-			district = district.info.Index, rules = district.rules }
+			district = district.info.Index, rules = Concat(district.rules, district.comforts) }
 		slot.keepsFeature = district.limits.features ~= nil
 		local onePerRiver = DISO_Placement.IsOnePerRiver(district.info)
 		local built = FindBuilt(city, plots, slot.district)
@@ -189,6 +197,7 @@ function DISO_Planner.Plan(player, view, cities, options)
 	end
 
 	problem.weights, problem.off = options.weights, off
+	problem.reported = { [DISO_Rules.COMFORT] = 0 }
 	for _, city in ipairs(cities) do
 		local center = CenterOf(city)
 		local kept = focus and center ~= focus.center and (focus.kept[center] or {})
