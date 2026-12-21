@@ -46,6 +46,12 @@
     <Row Tag="LOC_DISO_PRIORITY_TOOLTIP">
       <Text>Click to change how much this yield matters. The tacks update right away.</Text>
     </Row>
+    <Row Tag="LOC_DISO_COMFORT">
+      <Text>Housing &amp; Amenities</Text>
+    </Row>
+    <Row Tag="LOC_DISO_COMFORT_TOOLTIP">
+      <Text>Click to change how much Housing and Amenities matter when they depend on where a district stands, such as with the River Goddess pantheon. The tacks update right away.</Text>
+    </Row>
     <Row Tag="LOC_DISO_DISTRICT_ON">
       <Text>Planned. Click to leave it out.</Text>
     </Row>

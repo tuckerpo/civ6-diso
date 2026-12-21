@@ -22,6 +22,7 @@ local function AddRow(yield)
 	row.Yield:SetText(yield.IconString .. " " .. Locale.Lookup(yield.Name))
 	row.Button:RegisterCallback(Mouse.eLClick, function() OnCycle(yield.YieldType, 1) end)
 	row.Button:RegisterCallback(Mouse.eRClick, function() OnCycle(yield.YieldType, -1) end)
+	if yield.ToolTip then row.Button:SetToolTipString(Locale.Lookup(yield.ToolTip)) end
 	m_rows[yield.YieldType] = row
 end
 
@@ -74,6 +75,7 @@ function DISO_Panel.Initialize(yields, actions)
 	for yield in GameInfo.Yields() do
 		if yields[yield.Index] then AddRow(yield) end
 	end
+	AddRow({ YieldType = DISO_Rules.COMFORT, IconString = "[ICON_Amenities]", Name = "LOC_DISO_COMFORT", ToolTip = "LOC_DISO_COMFORT_TOOLTIP" })
 	Controls.CloseButton:RegisterCallback(Mouse.eLClick, DISO_Panel.Toggle)
 	Controls.ResetButton:RegisterCallback(Mouse.eLClick, function()
 		DISO_Settings.Reset()

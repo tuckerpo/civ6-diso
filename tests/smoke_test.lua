@@ -320,13 +320,17 @@ for _, pin in pairs(pins) do
 	assert(pin == mine or pin:GetHexX() ~= mine:GetHexX() or pin:GetHexY() ~= mine:GetHexY(), "planned onto a player tack")
 end
 clicks[Mouse.eRClick]()
-assert(not panel.hidden and #rows == 1 and rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL", "priority panel did not open")
+assert(not panel.hidden and #rows == 2 and rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL", "priority panel did not open")
 rows[1].Button.clicks[Mouse.eLClick]()
 assert(rows[1].Level.text == "LOC_DISO_PRIORITY_HIGH" and stored.DISO_PRIORITY_YIELD_SCIENCE == 4, "priority was not raised")
 rows[1].Button.clicks[Mouse.eLClick]()
 assert(rows[1].Level.text == "LOC_DISO_PRIORITY_IGNORE" and not Describe():find("ICON_CAMPUS", 1, true), "ignored yield was planned")
 Controls.ResetButton.clicks[Mouse.eLClick]()
 assert(rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL" and Describe():find("ICON_CAMPUS", 1, true), "reset failed")
+rows[2].Button.clicks[Mouse.eLClick]()
+assert(stored.DISO_PRIORITY_COMFORT == 4 and rows[2].Button.tooltip == "LOC_DISO_COMFORT_TOOLTIP", "comfort has no priority")
+Controls.ResetButton.clicks[Mouse.eLClick]()
+assert(stored.DISO_PRIORITY_COMFORT == 3, "reset left comfort raised")
 
 -- A district type turned off is not planned, and Reset turns it back on.
 local campus = toggles.CAMPUS

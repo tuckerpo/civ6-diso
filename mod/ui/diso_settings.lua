@@ -77,11 +77,12 @@ end
 
 function DISO_Settings.Reset()
 	for row in GameInfo.Yields() do SetLevel(row.YieldType, DEFAULT_LEVEL) end
+	SetLevel(DISO_Rules.COMFORT, DEFAULT_LEVEL)
 	for typeName in pairs((DISO_Settings.GetOff())) do SetOn(typeName, true) end
 end
 
 function DISO_Settings.GetWeights()
-	local weights = {}
+	local weights = { [DISO_Rules.COMFORT] = LEVELS[GetLevel(DISO_Rules.COMFORT)].weight }
 	for row in GameInfo.Yields() do weights[row.Index] = LEVELS[GetLevel(row.YieldType)].weight end
 	return weights
 end
@@ -91,6 +92,7 @@ function DISO_Settings.Describe()
 	for row in GameInfo.Yields() do
 		table.insert(parts, row.YieldType .. "=" .. LEVELS[GetLevel(row.YieldType)].weight)
 	end
+	table.insert(parts, DISO_Rules.COMFORT .. "=" .. LEVELS[GetLevel(DISO_Rules.COMFORT)].weight)
 	if #off > 0 then table.insert(parts, "off: " .. table.concat(off, " ")) end
 	return table.concat(parts, " ")
 end
