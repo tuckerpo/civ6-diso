@@ -50,7 +50,7 @@
       <Text>Housing &amp; Amenities</Text>
     </Row>
     <Row Tag="LOC_DISO_COMFORT_TOOLTIP">
-      <Text>Click to change how much Housing and Amenities matter when they depend on where a district stands, such as with the River Goddess pantheon. The tacks update right away.</Text>
+      <Text>Click to change how much Housing and Amenities matter when they depend on where a district stands, such as with the River Goddess pantheon. A point of either counts half as much as a point of a yield. The tacks update right away.</Text>
     </Row>
     <Row Tag="LOC_DISO_DISTRICT_ON">
       <Text>Planned. Click to leave it out.</Text>
@@ -87,6 +87,12 @@
     </Row>
     <Row Tag="LOC_DISO_TACK_SUPPORT">
       <Text>{1_City} (+{2_Bonus} to neighbors)</Text>
+    </Row>
+    <Row Tag="LOC_DISO_TACK_HOUSING">
+      <Text>+{1_Amount} Housing</Text>
+    </Row>
+    <Row Tag="LOC_DISO_TACK_AMENITIES">
+      <Text>+{1_Amount} {1_Amount : plural 1?Amenity; other?Amenities;}</Text>
     </Row>
     <Row Tag="LOC_DISO_STATUS_NO_CITIES">
       <Text>Found a city first, or mark a spot with a City Center tack.</Text>
