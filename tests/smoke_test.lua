@@ -649,7 +649,7 @@ ImprovementBuilder = nil
 local function PlaceTacks(...)
 	local plan = {}
 	for _, index in ipairs({ ... }) do
-		table.insert(plan, { city = city, type = "DISTRICT_TEST", position = index, bonus = 1, support = 0 })
+		table.insert(plan, { city = city, type = "DISTRICT_TEST", position = index, bonus = 1, support = 0, housing = 0, amenities = 0 })
 	end
 	DISO_Tacks.Replace(0, plan)
 end
@@ -682,6 +682,28 @@ assert(onCattle == 0 and cattle.Icon.alpha < 1 and cattle.Button.tooltip:find("L
 	"a district was planned on a resource to keep")
 Controls.ResetButton.clicks[Mouse.eLClick]()
 assert(Describe():find("ICON_CAMPUS", 1, true) and toggles.CATTLE.Icon.alpha == 1, "reset kept a resource")
+-- Housing and amenities from the spot follow the adjacency on the tack, also after renaming the city.
+local getDistricts = DISO_Rules.GetDistricts
+DISO_Rules.GetDistricts = function(...)
+	local districts = getDistricts(...)
+	for _, district in ipairs(districts) do
+		if district.info.DistrictType == "LAVRA" then
+			for grants, amount in pairs({ housing = 2, amenities = 1 }) do
+				table.insert(district.comforts, { yield = DISO_Rules.COMFORT, grants = grants, amount = amount, tilesRequired = 1, source = "river" })
+			end
+		end
+	end
+	return districts
+end
+clicks[Mouse.eLClick]()
+local function LavraName() return (FindPin(function(pin) return pin.icon == "ICON_LAVRA" and pin.name:find("^DO: ") end)).name end
+local COMFORTS = " %+%d+, LOC_DISO_TACK_HOUSING 2, LOC_DISO_TACK_AMENITIES 1$"
+assert(LavraName():find("^DO: City" .. COMFORTS), "comforts are missing from the tack: " .. LavraName())
+city.GetName = Returns("Kiev")
+newCities[1] = city
+handlers.CityNameChanged(0, 1)
+assert(LavraName():find("^DO: Kiev" .. COMFORTS), "renaming lost the comforts: " .. LavraName())
+DISO_Rules.GetDistricts = getDistricts
 print = realPrint
 
 print("OK: smoke test passed")
