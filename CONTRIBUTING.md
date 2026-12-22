@@ -20,6 +20,7 @@ You need Windows, Civilization VI with Gathering Storm, and a Lua interpreter on
 | `tools\deploy.ps1` | Run the checks, then mirror `mod` into the game's Mods folder |
 | `tools\audit.ps1` | Check every playable leader against the game's own rules database |
 | `tools\export_gamedata.ps1` | Export that database for the audit, which runs it for you |
+| `tools\make_release.ps1 1.3.1` | Run the checks, then tag the current commit as `v1.3.1`. The number must match `VERSION` in `diso_main.lua` |
 
 Run them from PowerShell, for example:
 
