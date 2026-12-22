@@ -12,7 +12,7 @@ It plans all your cities **together**, so neighboring cities help each other ins
 - **Knows your civilization:** its unique districts, your leader's abilities, and beliefs and buildings that change the bonuses.
 - **Plans ahead.** It includes districts you have not unlocked yet, and even cities you have not founded yet.
 - **Places helpful neighbors too,** such as Aqueducts, Dams, Canals and the Government Plaza, where they boost the districts around them.
-- **Finds homes for Preserves,** among tiles with good Appeal, and keeps districts that would spoil it away.
+- **Finds homes for Preserves,** among tiles with good Appeal, with every other district planned around them. Off until you turn it on.
 - **Suggests unique improvements,** such as Nubia's Pyramids or Spain's Missions, around the planned districts.
 - **Follows your priorities,** if you care more about Science than Faith, for example, leaves out types you never build, and keeps the resources you want to keep.
 - **Never spoils the map.** It only uses tiles and resources you have discovered.
@@ -113,13 +113,13 @@ Below the yields is an icon for each type of district and unique improvement you
 
 **Housing & Amenities** counts when they depend on where a district stands. With the River Goddess pantheon, for example, a Holy Site next to a river gives its city both. Each point counts half as much as a point of a yield, so River Goddess is worth +2 on **Normal**. The tack lists them after the adjacency bonus.
 
-**Preserves & Appeal** sets how much Preserves matter, as explained below.
-
 ### Preserves and Appeal
+
+Preserves suit a different way of playing, so they are left out until you ask for them: right-click the button and click the Preserve's icon. From then on, **Appeal comes first**. Every district goes where it helps the Preserves most or harms them least, and adjacency only decides between spots that are equally good for them.
 
 A Preserve earns nothing itself. Its Grove and Sanctuary add yields to the unimproved tiles around it instead, and the better a tile's Appeal, the more it gets. The mod looks for the spot with the most to gain, and works out how the rest of the plan changes the Appeal there: Holy Sites, Theater Squares, Entertainment Complexes, Dams and Canals raise it, Industrial Zones and Encampments lower it, and so does clearing Woods.
 
-Those yields take two buildings and a citizen on every tile, so each counts a tenth as much as a point of adjacency. If you build your game around Preserves, set **Preserves & Appeal** to **High**, and other districts make more room for them. If you never build them, click the Preserve's icon to leave them out.
+The mod still plans districts that lower Appeal, just out of the way. If you don't want them, click their icons to leave them out. To give only some of your cities Preserves, turn them on, select a city and press **Ctrl+K**: your other cities keep their tacks. Preserves you have already built are always protected, even with the icon off.
 
 The number on the tack counts tiles that you can work and are likely to leave alone. Tiles with an improvement, a district, or a luxury or strategic resource do not count, and neither do mountains or another player's land. So leave the tiles around a Preserve unimproved.
 
