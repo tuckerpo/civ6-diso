@@ -589,7 +589,7 @@ local actual = table.concat(names, " ")
 assert(actual == "CAMPUS:Canal+Carnival+Copacabana+Dam+Mountain+Plaza LAVRA:PATH+STAVE CARNIVAL: COPACABANA: PLAZA: DAM: CANAL: PRESERVE:", actual)
 assert(output:find("CHECK turn 1 City: 8 districts", 1, true), output)
 assert(output:find("PLACEMENT City IMPROVEMENT_PYRAMID: %d+ ours, the engine cannot be asked"), "improvements were not diagnosed")
-assert(output:find("APPEAL City: ", 1, true) and output:find("odd %(%d,%d%) %S+: appeal 0, %+0 beyond nothing"), "odd appeal was not listed")
+assert(output:find("APPEAL City: ", 1, true) and output:find("odd %(%d,%d%) GRASS%S+: appeal 0, %+0 beyond nothing"), "odd appeal was not listed")
 assert(output:find("UNIQUE OTHER_CIV: ", 1, true) and not output:find("UNIQUE LAVRA", 1, true), output)
 
 for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
@@ -771,6 +771,23 @@ assert(preserve.name:find(LEVELS, 1, true) and preserve.name:find("Pskov", 1, tr
 
 Controls.ResetButton.clicks[Mouse.eLClick]()
 assert(not FindPreserve() and toggles.PRESERVE.Icon.alpha < 1, "reset left Preserves on")
+
+-- An unfinished district already counts for the appeal around it, except on mountains and water, which never change.
+do
+	local purchaseCity, center = Cities.GetPlotPurchaseCity, plots[4 * SIZE + 4]
+	local function AppealBeside(complete, x)
+		plots[4 * SIZE + 4] = setmetatable({ GetOwner = Returns(0), GetDistrictType = Returns(GameInfo.Districts.PRESERVE.Index) }, { __index = center })
+		Cities.GetPlotPurchaseCity = function() return { GetDistricts = Returns({ IsComplete = Returns(complete), IsPillaged = Returns(false) }) } end
+		local tile = DISO_Map.CreateView(player):GetTile(plots[4 * SIZE + x])
+		plots[4 * SIZE + 4], Cities.GetPlotPurchaseCity = center, purchaseCity
+		return tile.appeal - plots[4 * SIZE + x]:GetAppeal()
+	end
+	assert(AppealBeside(false, 5) == 1 and AppealBeside(true, 5) == 0, "an unfinished district was not counted once")
+	local ground = plots[4 * SIZE + 5]
+	plots[4 * SIZE + 5] = setmetatable({ IsWater = Returns(true) }, { __index = ground })
+	assert(AppealBeside(false, 5) == 0, "water changed its appeal")
+	plots[4 * SIZE + 5] = ground
+end
 
 -- Clearing a feature and founding a city change the appeal around them.
 GameInfo.Features.JUNGLE.Appeal = -1

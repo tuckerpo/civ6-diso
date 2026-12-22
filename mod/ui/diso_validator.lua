@@ -19,20 +19,10 @@ local function DescribeTile(tile)
 	}, "/")
 end
 
--- Returns whether the plot's district is complete and whether it is pillaged; nil without a district.
-local function GetDistrictStatus(plot)
-	local districtType = plot:GetDistrictType()
-	local owner = districtType >= 0 and Cities.GetPlotPurchaseCity(plot)
-	if not owner then return end
-
-	local districts, index = owner:GetDistricts(), plot:GetIndex()
-	return districts:IsComplete(districtType, index), districts:IsPillaged(districtType, index)
-end
-
 -- The engine ignores unfinished districts and anything pillaged; the plan assumes all of it will be finished and repaired.
 local function IsInactive(plot)
 	if plot:IsImprovementPillaged() then return true end
-	local complete, pillaged = GetDistrictStatus(plot)
+	local complete, pillaged = DISO_Map.GetDistrictStatus(plot)
 	return complete == false or pillaged == true
 end
 
@@ -57,7 +47,7 @@ end
 -- Includes the districts of other players.
 local function LogDistricts(city, view)
 	for _, plot in ipairs(view:GetCityPlots(city)) do
-		local complete, pillaged = GetDistrictStatus(plot)
+		local complete, pillaged = DISO_Map.GetDistrictStatus(plot)
 		if complete ~= nil then
 			print(string.format("DISTRICT near %s: %s at (%d,%d), owner %d, complete %s, pillaged %s", Locale.Lookup(city:GetName()),
 				GameInfo.Districts[plot:GetDistrictType()].DistrictType, plot:GetX(), plot:GetY(),
@@ -159,8 +149,8 @@ local function CheckAppeal(city, view)
 	local counts, order, odd = {}, {}, {}
 	for _, plot in ipairs(view:GetCityPlots(city)) do
 		local neighbors, hidden = view:GetNeighborTiles(plot)
-		if hidden == 0 then
-			local tile, given = view:GetTile(plot), 0
+		local tile, given = view:GetTile(plot), 0
+		if hidden == 0 and not tile.fixedAppeal then
 			for _, neighbor in ipairs(neighbors) do given = given + neighbor.appealGiven end
 			local key = string.format("%+d%s", tile.appeal - given, tile.river and " by a river" or "")
 			if not counts[key] then table.insert(order, key) end

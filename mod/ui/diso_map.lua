@@ -51,6 +51,27 @@ local function ReadAppealGiven(plot, changes)
 	return land, cleared, land + cleared + AppealOf("Improvements", plot:GetImprovementType()) + AppealOf("Districts", plot:GetDistrictType())
 end
 
+-- Returns whether the plot's district is complete and whether it is pillaged; nil without a district.
+function DISO_Map.GetDistrictStatus(plot)
+	local districtType = plot:GetDistrictType()
+	local owner = districtType >= 0 and Cities.GetPlotPurchaseCity(plot)
+	if not owner then return end
+
+	local districts, index = owner:GetDistricts(), plot:GetIndex()
+	return districts:IsComplete(districtType, index), districts:IsPillaged(districtType, index)
+end
+
+-- What the player's unfinished districts next to the plot will add to its appeal. The game waits until they stand.
+local function ReadPendingAppeal(plot, playerID)
+	local pending = 0
+	for _, neighbor in ipairs(GetNeighborPlots(plot)) do
+		if neighbor:GetOwner() == playerID and DISO_Map.GetDistrictStatus(neighbor) == false then
+			pending = pending + AppealOf("Districts", neighbor:GetDistrictType())
+		end
+	end
+	return pending
+end
+
 -- Resources that are always improved sooner or later, so their tiles do not stay wild.
 local MUST_IMPROVE = { RESOURCECLASS_LUXURY = true, RESOURCECLASS_STRATEGIC = true }
 
@@ -63,6 +84,7 @@ local function ReadTile(plot, playerID, resources, continent, appealChanges)
 	local countsAsResource = hasResource and resource.ResourceClassType ~= "RESOURCECLASS_ARTIFACT" -- Antiquity sites and shipwrecks do not.
 	local district, owner = plot:GetDistrictType(), plot:GetOwner()
 	local landAppeal, featureAppeal, appealGiven = ReadAppealGiven(plot, appealChanges)
+	local fixedAppeal = plot:IsWater() or plot:IsMountain() -- Always 0 and 4, whatever is next to them.
 
 	return {
 		terrain       = plot:GetTerrainType(),
@@ -79,7 +101,8 @@ local function ReadTile(plot, playerID, resources, continent, appealChanges)
 		water         = plot:IsWater(),
 		lake          = plot:IsLake(),
 		mountain      = plot:IsMountain(),
-		appeal        = plot:GetAppeal(),
+		appeal        = plot:GetAppeal() + (fixedAppeal and 0 or ReadPendingAppeal(plot, playerID)),
+		fixedAppeal   = fixedAppeal,
 		landAppeal    = landAppeal,
 		featureAppeal = featureAppeal,
 		appealGiven   = appealGiven,
@@ -190,7 +213,7 @@ function DISO_Map.CreateView(player)
 		tile.appealGiven = appeal
 		for _, neighbor in ipairs(change ~= 0 and GetNeighborPlots(plot) or {}) do
 			local around = view:GetTile(neighbor)
-			around.appeal = around.appeal + change
+			if not around.fixedAppeal then around.appeal = around.appeal + change end
 		end
 	end
 
