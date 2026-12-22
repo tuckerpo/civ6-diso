@@ -70,6 +70,7 @@ GameInfo = {
 		{ DistrictType = "DAM", Name = "Dam", Coast = false, RequiresPlacement = true, OnePerCity = false },
 		{ DistrictType = "CANAL", Name = "Canal", Coast = false, RequiresPlacement = true, OnePerCity = false },
 		{ DistrictType = "DISTRICT_WONDER", RequiresPlacement = false },
+		{ DistrictType = "PRESERVE", Name = "Preserve", Coast = false, RequiresPlacement = true, OnePerCity = true, Appeal = 1 },
 	}),
 	Districts_XP2 = Table("DistrictType", {
 		{ DistrictType = "DAM", OnePerRiver = true, Canal = false }, { DistrictType = "CANAL", OnePerRiver = false, Canal = true },
@@ -97,6 +98,11 @@ GameInfo = {
 		{ DistrictType = "CAMPUS", YieldChangeId = "Canal" },
 		{ DistrictType = "CAMPUS", YieldChangeId = "Excluded" },
 	}),
+	Adjacent_AppealYieldChanges = Table(nil, {
+		{ DistrictType = "PRESERVE", BuildingType = "GROVE", MinimumValue = 2, MaximumValue = 3, YieldType = "YIELD_FAITH", YieldChange = 1, Unimproved = true },
+		{ DistrictType = "PRESERVE", BuildingType = "SANCTUARY", MinimumValue = 2, MaximumValue = 3, YieldType = "YIELD_SCIENCE", YieldChange = 1, Unimproved = true },
+	}),
+	AppealHousingChanges = Table(nil, { { DistrictType = "PRESERVE", MinimumValue = 2, AppealChange = 1 }, { DistrictType = "PRESERVE", MinimumValue = -1, AppealChange = 0 } }),
 	ExcludedAdjacencies = Table(nil, { { TraitType = "T_LAVRA", YieldChangeId = "Excluded" } }),
 	DynamicModifiers = Table("ModifierType", {
 		{ ModifierType = "M_ALL", CollectionType = "COLLECTION_ALL_CITIES", EffectType = "EFFECT_FEATURE_ADJACENCY" },
@@ -333,7 +339,7 @@ for _, pin in pairs(pins) do
 	assert(pin == mine or pin:GetHexX() ~= mine:GetHexX() or pin:GetHexY() ~= mine:GetHexY(), "planned onto a player tack")
 end
 clicks[Mouse.eRClick]()
-assert(not panel.hidden and #rows == 2 and rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL", "priority panel did not open")
+assert(not panel.hidden and #rows == 3 and rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL", "priority panel did not open")
 rows[1].Button.clicks[Mouse.eLClick]()
 assert(rows[1].Level.text == "LOC_DISO_PRIORITY_HIGH" and stored.DISO_PRIORITY_YIELD_SCIENCE == 4, "priority was not raised")
 rows[1].Button.clicks[Mouse.eLClick]()
@@ -344,6 +350,9 @@ rows[2].Button.clicks[Mouse.eLClick]()
 assert(stored.DISO_PRIORITY_COMFORT == 4 and rows[2].Button.tooltip == "LOC_DISO_COMFORT_TOOLTIP", "comfort has no priority")
 Controls.ResetButton.clicks[Mouse.eLClick]()
 assert(stored.DISO_PRIORITY_COMFORT == 3, "reset left comfort raised")
+rows[3].Button.clicks[Mouse.eLClick]()
+assert(stored.DISO_PRIORITY_APPEAL == 4 and rows[3].Button.tooltip == "LOC_DISO_APPEAL_TOOLTIP", "appeal has no priority")
+Controls.ResetButton.clicks[Mouse.eLClick]()
 
 -- A district type turned off is not planned, and Reset turns it back on.
 local campus = toggles.CAMPUS
@@ -579,8 +588,8 @@ for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
 	table.insert(names, district.info.DistrictType .. ":" .. table.concat(ids, "+"))
 end
 local actual = table.concat(names, " ")
-assert(actual == "CAMPUS:Canal+Carnival+Copacabana+Dam+Mountain+Plaza LAVRA:PATH+STAVE CARNIVAL: COPACABANA: PLAZA: DAM: CANAL:", actual)
-assert(output:find("CHECK turn 1 City: 7 districts", 1, true), output)
+assert(actual == "CAMPUS:Canal+Carnival+Copacabana+Dam+Mountain+Plaza LAVRA:PATH+STAVE CARNIVAL: COPACABANA: PLAZA: DAM: CANAL: PRESERVE:", actual)
+assert(output:find("CHECK turn 1 City: 8 districts", 1, true), output)
 assert(output:find("PLACEMENT City IMPROVEMENT_PYRAMID: %d+ ours, the engine cannot be asked"), "improvements were not diagnosed")
 assert(output:find("UNIQUE OTHER_CIV: ", 1, true) and not output:find("UNIQUE LAVRA", 1, true), output)
 
@@ -674,7 +683,7 @@ ImprovementBuilder = nil
 local function PlaceTacks(...)
 	local plan = {}
 	for _, index in ipairs({ ... }) do
-		table.insert(plan, { city = city, type = "DISTRICT_TEST", position = index, bonus = 1, support = 0, housing = 0, amenities = 0 })
+		table.insert(plan, { city = city, type = "DISTRICT_TEST", position = index, bonus = 1, support = 0, housing = 0, amenities = 0, tileYields = 0 })
 	end
 	DISO_Tacks.Replace(0, plan)
 end
@@ -729,6 +738,25 @@ newCities[1] = city
 handlers.CityNameChanged(0, 1)
 assert(LavraName():find("^DO: Kiev" .. COMFORTS), "renaming lost the comforts: " .. LavraName())
 DISO_Rules.GetDistricts = getDistricts
+
+-- A Preserve goes where the appeal is, its tack counts the yields of the tiles around it, and both survive renaming.
+for _, plot in pairs(plots) do rawset(plot, "GetAppeal", Returns(plot:GetX() < 4 and 1 or -5)) end
+clicks[Mouse.eLClick]()
+local preserve = FindPin(function(pin) return pin.icon == "ICON_PRESERVE" end)
+assert(preserve and preserve:GetHexX() < 5, "no Preserve was planned by the good appeal")
+local TILE_YIELDS = "^DO: %u%l+, LOC_DISO_TACK_TILE_YIELDS %d+"
+assert(preserve.name:find(TILE_YIELDS), "tile yields are missing from the tack: " .. preserve.name)
+city.GetName = Returns("Pskov")
+handlers.CityNameChanged(0, 1)
+assert(preserve.name:find(TILE_YIELDS) and preserve.name:find("Pskov", 1, true), "renaming lost the tile yields: " .. preserve.name)
+
+-- Clearing a feature and founding a city change the appeal around them.
+GameInfo.Features.JUNGLE.Appeal = -1
+local appealView = DISO_Map.CreateView(player)
+local jungle, beside = plots[SIZE + 2], plots[SIZE + 1]
+assert(appealView:GetTile(jungle).featureAppeal == -1, "a removable feature was taken for land")
+appealView:FoundCity(jungle, GameInfo.Districts.DISTRICT_CITY_CENTER.Index)
+assert(appealView:GetTile(beside).appeal == beside:GetAppeal() + 1 and not appealView:GetTile(jungle).workable, "founding a city kept its rainforest")
 print = realPrint
 
 print("OK: smoke test passed")

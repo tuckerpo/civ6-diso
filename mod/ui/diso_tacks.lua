@@ -54,7 +54,8 @@ function DISO_Tacks.GetCitySites(playerID)
 end
 
 -- The city center each of our tacks serves, and its bonuses, so labels can follow the city's name.
--- Kept with the game: { ["x,y"] = { centerX, centerY, bonus, support, housing, amenities } }, the last two missing before 1.3
+-- Kept with the game: { ["x,y"] = { centerX, centerY, bonus, support, housing, amenities, tileYields } },
+-- where housing and amenities are missing before 1.3 and tile yields before 1.4
 local STORE_KEY = "DISO_TACK_CENTERS_"
 local m_centers = {}
 
@@ -67,7 +68,7 @@ local function LoadCenters(playerID)
 			local entry = {}
 			for value in values:gmatch("%-?%d+") do table.insert(entry, tonumber(value)) end
 			if #entry >= 4 then
-				entry[5], entry[6] = entry[5] or 0, entry[6] or 0
+				for i = 5, 7 do entry[i] = entry[i] or 0 end
 				centers[Key(x, y)] = entry
 			end
 		end
@@ -80,7 +81,7 @@ local function SaveCenters(playerID, centers)
 	m_centers[playerID] = centers
 	local entries = {}
 	for key, e in pairs(centers) do
-		table.insert(entries, string.format("%s,%d,%d,%d,%d,%d,%d", key, e[1], e[2], e[3], e[4], e[5], e[6]))
+		table.insert(entries, string.format("%s,%d,%d,%d,%d,%d,%d,%d", key, e[1], e[2], e[3], e[4], e[5], e[6], e[7]))
 	end
 	GameConfiguration.SetValue(STORE_KEY .. playerID, table.concat(entries, ";"))
 end
@@ -88,13 +89,14 @@ end
 -- The icon already shows the district or improvement.
 -- entry: as kept in the centers
 local function Label(cityName, entry)
-	local bonus, support, housing, amenities = entry[3], entry[4], entry[5], entry[6]
+	local bonus, support, housing, amenities, tileYields = entry[3], entry[4], entry[5], entry[6], entry[7]
 	local label = cityName
 	if bonus ~= 0 then
 		label = string.format("%s %+d", cityName, bonus)
 	elseif support ~= 0 then
 		label = Locale.Lookup("LOC_DISO_TACK_SUPPORT", cityName, support)
 	end
+	if tileYields > 0 then label = label .. ", " .. Locale.Lookup("LOC_DISO_TACK_TILE_YIELDS", tileYields) end
 	if housing > 0 then label = label .. ", " .. Locale.Lookup("LOC_DISO_TACK_HOUSING", housing) end
 	if amenities > 0 then label = label .. ", " .. Locale.Lookup("LOC_DISO_TACK_AMENITIES", amenities) end
 	return PREFIX .. label
@@ -274,7 +276,7 @@ function DISO_Tacks.Replace(playerID, plan, center)
 	for _, entry in ipairs(plan) do
 		local plot = Map.GetPlotByIndex(entry.position)
 		local pin = config:GetMapPin(plot:GetX(), plot:GetY()) -- Creates the tack when none exists.
-		local record = { entry.city:GetX(), entry.city:GetY(), entry.bonus, entry.support, entry.housing, entry.amenities }
+		local record = { entry.city:GetX(), entry.city:GetY(), entry.bonus, entry.support, entry.housing, entry.amenities, entry.tileYields }
 		pin:SetName(Label(Locale.Lookup(entry.city:GetName()), record))
 		pin:SetIconName("ICON_" .. entry.type)
 		pin:SetVisibility(playerID)
