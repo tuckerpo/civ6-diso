@@ -113,7 +113,7 @@ local function Occupants(problem)
 end
 
 math.randomseed(4)
-local TRIALS, optimal, worst = 30, 0, 0
+local TRIALS, optimal, worst = 60, 0, 0
 for _ = 1, TRIALS do
 	local problem = RandomProblem(5, { PRESERVE, HOLY_SITE, FACTORY })
 	local before = {}
