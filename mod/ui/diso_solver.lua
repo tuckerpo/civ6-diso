@@ -312,7 +312,7 @@ end
 -- Starts slots that look around on varied tiles: once other districts stand near one, no single move gets it away.
 local function Scatter(board, slots, seed)
 	for i, slot in ipairs(slots) do
-		local index = slot.looksAround and slot.candidates[(seed * 7 + i * 13) % math.max(#slot.candidates, 1) + 1]
+		local index = slot.looksAround and slot.candidates[(seed * 5 + i * 13) % math.max(#slot.candidates, 1) + 1]
 		if index and board.IsFree(slot, index) and not IsBlocked(slot) then board.Place(slot, index) end
 	end
 end
@@ -359,7 +359,7 @@ function DISO_Solver.Solve(problem)
 	for restart = 0, restarts - 1 do
 		local board = StartBoard()
 		local order = ShuffledOrder(movable, restart)
-		if restart % 2 == 1 then Scatter(board, movable, restart) end
+		if restart > 0 then Scatter(board, movable, restart) end
 		for _ = 1, MAX_SWEEPS do
 			if not Sweep(board, order) then break end
 		end
