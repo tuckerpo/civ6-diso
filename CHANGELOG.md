@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+
+- Plans Preserves where the tiles around them have the best Appeal. The tack shows how many yields those tiles gain once the Preserve has its Grove and Sanctuary.
+- Knows how the plan changes Appeal: districts that raise it, such as Holy Sites and Theater Squares, are drawn to Preserves, and those that lower it, such as Industrial Zones, are kept away. Clearing Woods or Rainforest counts too.
+- New "Preserves & Appeal" priority in the right-click panel. Set it to High to build your game around Preserves.
+- Australia's bonuses from Appeal now use the Appeal you will have after building, not the current one.
+
 ## 1.3.1
 
 - Fixed: a Dam could be suggested where two rivers meet, even though its own river touched only one side of the tile.

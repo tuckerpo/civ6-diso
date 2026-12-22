@@ -11,7 +11,7 @@ include("diso_validator")
 include("diso_settings")
 include("diso_panel")
 
-local VERSION = "1.3.1"
+local VERSION = "1.4.0"
 local PLAN_ACTION = Input.GetActionId("DISO_PlanDistricts")
 local DIAGNOSE_ACTION = Input.GetActionId("DISO_Diagnose")
 local TOGGLE_ACTION = Input.GetActionId("DISO_ToggleTacks")
@@ -84,8 +84,8 @@ local function PlanDistricts(only)
 	print("    priorities " .. DISO_Settings.Describe())
 	for _, entry in ipairs(plan) do
 		local plot = Map.GetPlotByIndex(entry.position)
-		print(string.format("    %s %s at (%d,%d) %+d, gives %+d, housing %+d, amenities %+d", Locale.Lookup(entry.city:GetName()),
-			entry.type, plot:GetX(), plot:GetY(), entry.bonus, entry.support, entry.housing, entry.amenities))
+		print(string.format("    %s %s at (%d,%d) %+d, gives %+d, housing %+d, amenities %+d, tile yields %+d", Locale.Lookup(entry.city:GetName()),
+			entry.type, plot:GetX(), plot:GetY(), entry.bonus, entry.support, entry.housing, entry.amenities, entry.tileYields))
 	end
 end
 
