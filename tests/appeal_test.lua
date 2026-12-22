@@ -147,6 +147,16 @@ local function PlanRow(preserveWeight)
 end
 assert(PlanRow(1) == 7, "a factory spoiled the preserve")
 
+-- With appeal first, a district gives up any adjacency rather than spoil a tile, and is left out if it has to.
+do
+	local _, problem = PlanRow(10)
+	local factory = problem.slots[2]
+	factory.rules, factory.candidates = { Rule(9, "terrain", MOUNTAIN), Rule(1, "self") }, { 1, 5 }
+	problem.tiles[1].appeal = 2
+	DISO_Solver.Solve(problem)
+	assert(factory.position == nil, "adjacency outweighed appeal")
+end
+
 -- An improvement on a tile next to the preserve would cost its yields.
 local _, row = PlanRow(1)
 local placed = DISO_Improver.Place(row, { { improvement = 9, rules = { Rule(1, "self") }, candidates = { 2, 4, 5 }, keeps = {}, limit = 3, appeal = 1 } })
