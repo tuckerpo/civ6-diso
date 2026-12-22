@@ -29,14 +29,14 @@ local function CreateSlots(problem, groups)
 		local rules = { SEED }
 		for _, rule in ipairs(group.rules) do table.insert(rules, rule) end
 		for _ = 1, group.limit do
-			table.insert(slots, { group = group, improvement = group.improvement, keeps = group.keeps, rules = rules,
+			table.insert(slots, { group = group, improvement = group.improvement, keeps = group.keeps, rules = rules, appeal = group.appeal,
 				candidates = group.candidates, apart = group.apart, line = group.line })
 		end
 	end
 	return slots
 end
 
--- groups: { { improvement, rules, candidates, keeps, limit, apart, line }, ... }, with slots as in DISO_Solver
+-- groups: { { improvement, rules, candidates, keeps, limit, apart, line, appeal }, ... }, with slots as in DISO_Solver
 -- Returns { { group, position, bonus, support }, ... }, best first.
 function DISO_Improver.Place(problem, groups)
 	local layout = { tiles = problem.developed, neighbors = problem.neighbors, weights = problem.weights,
@@ -50,6 +50,8 @@ function DISO_Improver.Place(problem, groups)
 			table.insert(placed, slot)
 		end
 	end
+
+	local function Develop(index, tile) DISO_Adjacency.Develop(tiles, problem.neighbors, index, tile) end
 
 	local function Score(index, weights)
 		local neighbors = {}
@@ -67,9 +69,9 @@ function DISO_Improver.Place(problem, groups)
 			return total
 		end
 		local tile, with = tiles[index], Around()
-		tiles[index] = problem.developed[index]
+		Develop(index, problem.developed[index])
 		local without = Around()
-		tiles[index] = tile
+		Develop(index, tile)
 		return with - without
 	end
 
@@ -80,7 +82,8 @@ function DISO_Improver.Place(problem, groups)
 		for i = #placed, 1, -1 do
 			local index = placed[i].position
 			if Score(index, problem.weights) + Support(index, problem.weights) <= EPSILON then
-				tiles[index], occupants[index] = problem.developed[index], nil
+				Develop(index, problem.developed[index])
+				occupants[index] = nil
 				table.remove(placed, i)
 				dropped = true
 			end
