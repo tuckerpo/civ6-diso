@@ -12,6 +12,7 @@ It plans all your cities **together**, so neighboring cities help each other ins
 - **Knows your civilization:** its unique districts, your leader's abilities, and beliefs and buildings that change the bonuses.
 - **Plans ahead.** It includes districts you have not unlocked yet, and even cities you have not founded yet.
 - **Places helpful neighbors too,** such as Aqueducts, Dams, Canals and the Government Plaza, where they boost the districts around them.
+- **Finds homes for Preserves,** among tiles with good Appeal, and keeps districts that would spoil it away.
 - **Suggests unique improvements,** such as Nubia's Pyramids or Spain's Missions, around the planned districts.
 - **Follows your priorities,** if you care more about Science than Faith, for example, leaves out types you never build, and keeps the resources you want to keep.
 - **Never spoils the map.** It only uses tiles and resources you have discovered.
@@ -59,6 +60,7 @@ You can change the keys in the game's options, under **Optimize Districts**, **O
 | `DO: Babylon +4` | The district shown by the icon, for Babylon, would earn a bonus of +4 here |
 | `DO: Babylon (+3 to neighbors)` | The district or improvement earns nothing itself, such as an Aqueduct, but adds 3 to the districts around it |
 | `DO: Babylon +3, +2 Housing, +2 Amenities` | The city also gets Housing and Amenities because the district stands here, as with the River Goddess pantheon |
+| `DO: Babylon, +24 on tiles, +2 Housing` | A Preserve here would add 24 yields in all to the tiles around it, once it has both of its buildings |
 | `DO: Babylon` | A district without a bonus, such as a unique one, placed where it does no harm |
 
 The numbers assume that you build everything the mod suggests.
@@ -111,6 +113,16 @@ Below the yields is an icon for each type of district and unique improvement you
 
 **Housing & Amenities** counts when they depend on where a district stands. With the River Goddess pantheon, for example, a Holy Site next to a river gives its city both. Each point counts half as much as a point of a yield, so River Goddess is worth +2 on **Normal**. The tack lists them after the adjacency bonus.
 
+**Preserves & Appeal** sets how much Preserves matter, as explained below.
+
+### Preserves and Appeal
+
+A Preserve earns nothing itself. Its Grove and Sanctuary add yields to the unimproved tiles around it instead, and the better a tile's Appeal, the more it gets. The mod looks for the spot with the most to gain, and works out how the rest of the plan changes the Appeal there: Holy Sites, Theater Squares, Entertainment Complexes, Dams and Canals raise it, Industrial Zones and Encampments lower it, and so does clearing Woods.
+
+Those yields take two buildings and a citizen on every tile, so each counts a tenth as much as a point of adjacency. If you build your game around Preserves, set **Preserves & Appeal** to **High**, and other districts make more room for them. If you never build them, click the Preserve's icon to leave them out.
+
+The number on the tack counts tiles that you can work and are likely to leave alone. Tiles with an improvement, a district, or a luxury or strategic resource do not count, and neither do mountains or another player's land. So leave the tiles around a Preserve unimproved.
+
 ### Keeping resources
 
 Districts can be built over bonus resources, such as Cattle or Stone, which removes them. If you would rather keep some, for example because your pantheon improves Pastures, click their icons under **Resources to build over**. No new district is suggested on a dimmed resource. Luxury and strategic resources you have discovered are always kept.
@@ -133,7 +145,7 @@ Some other mods change the buttons above the minimap, and ours may then be missi
 - Improvements count only the wonders, Farms, Pastures, Plantations and Fishing Boats you have already built.
 - The Great Wall follows your borders as they are now. Run the mod again when they grow.
 - It ignores Golden Age bonuses, because they end while the district stays. It also cannot see bonuses from Great People.
-- Australia earns bonuses from a tile's appeal. The mod uses the appeal as it is now, not as it would be after you build.
+- Appeal is worked out as it will be once you build everything suggested. Wonders, improvements and districts you add on your own can still change it.
 - The suggestions are very good, but a slightly better layout may occasionally exist.
 - It has not been tested in multiplayer or without Gathering Storm, and is available in English only.
 
