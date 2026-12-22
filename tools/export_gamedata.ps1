@@ -83,7 +83,8 @@ $writer.Write("return {`n")
 'CivilizationLeaders', 'Civilizations', 'District_ValidTerrains', 'District_RequiredFeatures',
 'RequirementSetRequirements', 'RequirementArguments',
 'Improvement_Adjacencies', 'Improvement_ValidTerrains', 'Improvement_ValidFeatures', 'Improvement_ValidAdjacentTerrains',
-'ImprovementModifiers', 'Requirements', 'RequirementSets', 'TypeTags' |
+'ImprovementModifiers', 'Requirements', 'RequirementSets', 'TypeTags',
+'Adjacent_AppealYieldChanges', 'AppealHousingChanges' |
     ForEach-Object { [GameDatabase]::Write($_, $writer) }
 $writer.Write("}`n")
 $writer.Close()
