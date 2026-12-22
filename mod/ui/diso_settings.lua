@@ -5,7 +5,10 @@ DISO_Settings = {}
 local KEY_PREFIX = "DISO_PRIORITY_"
 local OFF_PREFIX = "DISO_DISTRICT_OFF_"
 local DEFAULT_LEVEL = 3
-local COMFORT_VALUE = 0.5 -- Of a yield, for each point of housing or amenities.
+local EXTRAS = { -- Priorities besides the yields, and what a point is worth compared with one of adjacency.
+	{ type = DISO_Rules.COMFORT, value = 0.5 },
+	{ type = DISO_Rules.APPEAL, value = 0.1 }, -- Takes two buildings, and a citizen on every tile.
+}
 local LEVELS = {
 	{ weight = 0,   name = "LOC_DISO_PRIORITY_IGNORE" },
 	{ weight = 0.5, name = "LOC_DISO_PRIORITY_LOW" },
@@ -78,12 +81,13 @@ end
 
 function DISO_Settings.Reset()
 	for row in GameInfo.Yields() do SetLevel(row.YieldType, DEFAULT_LEVEL) end
-	SetLevel(DISO_Rules.COMFORT, DEFAULT_LEVEL)
+	for _, extra in ipairs(EXTRAS) do SetLevel(extra.type, DEFAULT_LEVEL) end
 	for typeName in pairs((DISO_Settings.GetOff())) do SetOn(typeName, true) end
 end
 
 function DISO_Settings.GetWeights()
-	local weights = { [DISO_Rules.COMFORT] = LEVELS[GetLevel(DISO_Rules.COMFORT)].weight * COMFORT_VALUE }
+	local weights = {}
+	for _, extra in ipairs(EXTRAS) do weights[extra.type] = LEVELS[GetLevel(extra.type)].weight * extra.value end
 	for row in GameInfo.Yields() do weights[row.Index] = LEVELS[GetLevel(row.YieldType)].weight end
 	return weights
 end
@@ -93,7 +97,7 @@ function DISO_Settings.Describe()
 	for row in GameInfo.Yields() do
 		table.insert(parts, row.YieldType .. "=" .. LEVELS[GetLevel(row.YieldType)].weight)
 	end
-	table.insert(parts, DISO_Rules.COMFORT .. "=" .. LEVELS[GetLevel(DISO_Rules.COMFORT)].weight * COMFORT_VALUE)
+	for _, extra in ipairs(EXTRAS) do table.insert(parts, extra.type .. "=" .. LEVELS[GetLevel(extra.type)].weight * extra.value) end
 	if #off > 0 then table.insert(parts, "off: " .. table.concat(off, " ")) end
 	return table.concat(parts, " ")
 end

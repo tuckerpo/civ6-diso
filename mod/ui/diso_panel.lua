@@ -76,6 +76,9 @@ function DISO_Panel.Initialize(yields, actions)
 		if yields[yield.Index] then AddRow(yield) end
 	end
 	AddRow({ YieldType = DISO_Rules.COMFORT, IconString = "[ICON_Amenities]", Name = "LOC_DISO_COMFORT", ToolTip = "LOC_DISO_COMFORT_TOOLTIP" })
+	if DISO_Rules.UsesAppeal() then
+		AddRow({ YieldType = DISO_Rules.APPEAL, IconString = "[ICON_Tourism]", Name = "LOC_DISO_APPEAL", ToolTip = "LOC_DISO_APPEAL_TOOLTIP" })
+	end
 	Controls.CloseButton:RegisterCallback(Mouse.eLClick, DISO_Panel.Toggle)
 	Controls.ResetButton:RegisterCallback(Mouse.eLClick, function()
 		DISO_Settings.Reset()
