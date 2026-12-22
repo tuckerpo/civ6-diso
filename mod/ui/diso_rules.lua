@@ -344,6 +344,29 @@ local function LoadAppealHousing()
 	return byType
 end
 
+-- The levels of appeal worth naming on a tack, by the name the game gives them.
+local APPEAL_LEVELS = { LOC_TOOLTIP_APPEAL_BREATHTAKING = "breathtaking", LOC_TOOLTIP_APPEAL_CHARMING = "charming" }
+
+-- { [district type] = { breathtaking = band, charming = band } } for wild tiles around it
+local function LoadAppealLevels()
+	local minimums, levels = {}, {}
+	for row in GameInfo.AppealHousingChanges() do
+		local level = APPEAL_LEVELS[row.Description]
+		if level then
+			minimums[row.DistrictType] = minimums[row.DistrictType] or {}
+			minimums[row.DistrictType][level] = row.MinimumValue
+		end
+	end
+	for districtType, minimum in pairs(minimums) do
+		local top = minimum.breathtaking or math.huge
+		levels[districtType] = {
+			breathtaking = { minimum = top, maximum = math.huge, unimproved = true },
+			charming = { minimum = minimum.charming or top, maximum = top - 1, unimproved = true },
+		}
+	end
+	return levels
+end
+
 local FEATURE_APPEAL_EFFECTS = { EFFECT_ADJUST_FEATURE_APPEAL_MODIFIER = "featureAppeal" }
 
 local function LoadSingleCityModifiers()
@@ -358,7 +381,7 @@ local function LoadSingleCityModifiers()
 end
 
 local m_improvementRules
-local m_appealRules, m_appealHousing, m_traitAppeal, m_buildingAppeal
+local m_appealRules, m_appealHousing, m_appealLevels, m_traitAppeal, m_buildingAppeal
 local m_tableRules, m_traitGrants, m_traitLimits, m_beliefGrants, m_buildingGrants, m_singleCity
 local m_traitCopies, m_beliefCopies
 local m_replaces, m_exclusions, m_excludedDistricts = {}, {}, {}
@@ -381,7 +404,7 @@ function DISO_Rules.Initialize()
 	m_singleCity = LoadSingleCityModifiers()
 
 	local featureAppeal = LoadModifiers(FEATURE_APPEAL_EFFECTS)
-	m_appealRules, m_appealHousing = LoadAppealRules(), LoadAppealHousing()
+	m_appealRules, m_appealHousing, m_appealLevels = LoadAppealRules(), LoadAppealHousing(), LoadAppealLevels()
 	m_traitAppeal = LoadGrants(GameInfo.TraitModifiers, "TraitType", "ModifierId", featureAppeal)
 	m_buildingAppeal = LoadGrants(GameInfo.BuildingModifiers, "BuildingType", "ModifierId", featureAppeal)
 
@@ -410,6 +433,11 @@ end
 -- Whether a district earns from the appeal around it, as the Preserve does.
 function DISO_Rules.SeeksAppeal(districtType)
 	return m_appealRules[districtType] ~= nil
+end
+
+-- The bands of appeal called breathtaking and charming around the district.
+function DISO_Rules.GetAppealLevels(districtType)
+	return m_appealLevels[districtType] or {}
 end
 
 local function GetTraits(playerID)
