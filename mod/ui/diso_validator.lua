@@ -138,6 +138,25 @@ local function CheckImprovements(player, city, view)
 	end
 end
 
+-- The plan starts from the game's appeal and adds up what neighbors give. Whatever they do not explain, such as
+-- rivers and wonders, should be the same before and after building: few distinct values mean the sums are right.
+local function CheckAppeal(city, view)
+	local counts, order = {}, {}
+	for _, plot in ipairs(view:GetCityPlots(city)) do
+		local neighbors, hidden = view:GetNeighborTiles(plot)
+		if hidden == 0 then
+			local tile, given = view:GetTile(plot), 0
+			for _, neighbor in ipairs(neighbors) do given = given + neighbor.appealGiven end
+			local key = string.format("%+d%s", tile.appeal - given, tile.river and " by a river" or "")
+			if not counts[key] then table.insert(order, key) end
+			counts[key] = (counts[key] or 0) + 1
+		end
+	end
+	table.sort(order)
+	for i, key in ipairs(order) do order[i] = key .. " on " .. counts[key] end
+	print(string.format("APPEAL %s: beyond what neighbors give, %s", Locale.Lookup(city:GetName()), table.concat(order, ", ")))
+end
+
 local function CheckCity(player, city, view)
 	local playerID, cityID = player:GetID(), city:GetID()
 	local stats = { compared = 0, nonzero = 0, mismatched = 0, placeable = 0, hidden = 0, inactive = 0, unexplained = 0 }
@@ -237,6 +256,7 @@ function DISO_Validator.Run(player, view)
 	for _, city in player:GetCities():Members() do
 		LogDistricts(city, view)
 		CheckCity(player, city, view)
+		CheckAppeal(city, view)
 		CheckPlacement(player, city, view)
 		CheckImprovements(player, city, view)
 	end
