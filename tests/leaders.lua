@@ -174,6 +174,35 @@ majority = 4
 Expect(Copies("LEADER_PEDRO", "DISTRICT_HOLY_SITE"), "", "holy site under another religion")
 majority = -1
 
+-- Only what holds whatever other mods change: the thresholds themselves come from the data.
+local function Wild(appeal) return Tile("TERRAIN_GRASS", nil, { appeal = appeal, workable = true }) end
+local function PreserveYields(...)
+	local total, neighbors = 0, { ... }
+	for _, rule in ipairs(Load("LEADER_PEDRO", leaders.LEADER_PEDRO).DISTRICT_PRESERVE.appeals) do
+		local count = DISO_Adjacency.Score({ { yield = 1, amount = 1, tilesRequired = 1, source = rule.source, target = rule.target } }, GRASS, neighbors)
+		for _, amount in pairs(rule.yields) do total = total + count * amount end
+	end
+	return total
+end
+Expect(PreserveYields(Wild(4)), 12, "Preserve by a breathtaking tile")
+Check(PreserveYields(Wild(2)) >= 4 and PreserveYields(Wild(2)) < 12, "Preserve by a charming tile got", PreserveYields(Wild(2)))
+Expect(PreserveYields(Tile("TERRAIN_GRASS", nil, { appeal = 4, workable = true, improvement = 0 })), 0, "Preserve by an improved tile")
+Expect(PreserveYields(Tile("TERRAIN_GRASS_MOUNTAIN", nil, { appeal = 4 })), 0, "Preserve by a mountain")
+local function PreserveHousing(appeal)
+	return (DISO_Adjacency.Score(Load("LEADER_PEDRO", leaders.LEADER_PEDRO).DISTRICT_PRESERVE.comforts, Wild(appeal), {}))
+end
+Expect(PreserveHousing(4), 2, "Preserve on a breathtaking tile")
+Expect(PreserveHousing(2), 1, "Preserve on a charming tile")
+Expect(PreserveHousing(0), 0, "Preserve on an average tile")
+Expect(PreserveHousing(-5), -1, "Preserve on a disgusting tile")
+
+local function FeatureAppeal(leader, feature)
+	Load(leader, leaders[leader])
+	return DISO_Rules.GetFeatureAppeal(player)[Index("Features", feature)]
+end
+Expect(FeatureAppeal("LEADER_PEDRO", "FEATURE_JUNGLE"), 2, "Brazil's rainforest")
+Expect(FeatureAppeal("LEADER_PETER_GREAT", "FEATURE_JUNGLE"), nil, "Russia's rainforest")
+
 local RIVERSIDE = Tile("TERRAIN_GRASS", nil, { river = true })
 local function Comfort(leader, name, tile, belief)
 	pantheon = belief and Index("Beliefs", belief) or -1
