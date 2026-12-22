@@ -55,7 +55,6 @@ local function ReadTile(plot, playerID, resources, continent)
 		wonder        = plot:GetWonderType() >= 0 and plot:IsWonderComplete(),
 		naturalWonder = plot:IsNaturalWonder(),
 		river         = plot:IsRiver(),
-		riverEdges    = plot:IsRiver() and #DISO_Map.GetRiverEdges(plot) or 0,
 		freshWater    = plot:IsRiver() or plot.IsFreshWater ~= nil and plot:IsFreshWater(),
 		homeContinent = continent == nil or plot:GetContinentType() == continent,
 		water         = plot:IsWater(),
@@ -67,6 +66,17 @@ local function ReadTile(plot, playerID, resources, continent)
 		resource      = hasResource and resource.ResourceType or nil,
 		resourceClass = hasResource and resource.ResourceClassType or nil,
 	}
+end
+
+-- The number of each river, keyed by the plots of its floodplain.
+local function ReadFloodplains()
+	local rivers = {}
+	if not (RiverManager and RiverManager.GetRiverByIndex) then return rivers end
+	for river = 0, RiverManager.GetNumRivers() - 1 do
+		local info = RiverManager.GetRiverByIndex(river, "floodplain")
+		for _, index in ipairs(info and info.Floodplain or {}) do rivers[index] = river end
+	end
+	return rivers
 end
 
 -- A view caches tiles; create a new one whenever the map may have changed.
@@ -128,6 +138,25 @@ function DISO_Map.CreateView(player)
 			if self:IsRevealed(other) and other:GetDistrictType() == districtIndex then return river, true end
 		end
 		return river, false
+	end
+
+	-- How many sides of the plot its floodplain's river runs along. Other rivers that meet it there do not count.
+	function view:CountFloodplainRiverSides(plot)
+		self.floodplains = self.floodplains or ReadFloodplains()
+		local index = plot:GetIndex()
+		local river = self.floodplains[index]
+		if not river then return 0 end
+
+		local count, seen = 0, {}
+		local info = RiverManager.GetRiverByIndex(river, "edges")
+		for _, edge in ipairs(info and info.Edges or {}) do -- An edge is the two plots it separates.
+			local across = edge[1] == index and edge[2] or edge[2] == index and edge[1]
+			if across and not seen[across] then
+				seen[across] = true
+				count = count + 1
+			end
+		end
+		return count
 	end
 
 	-- Shows a city center on the plot, as if a city had been founded there.
