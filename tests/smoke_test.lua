@@ -589,6 +589,7 @@ local actual = table.concat(names, " ")
 assert(actual == "CAMPUS:Canal+Carnival+Copacabana+Dam+Mountain+Plaza LAVRA:PATH+STAVE CARNIVAL: COPACABANA: PLAZA: DAM: CANAL: PRESERVE:", actual)
 assert(output:find("CHECK turn 1 City: 8 districts", 1, true), output)
 assert(output:find("PLACEMENT City IMPROVEMENT_PYRAMID: %d+ ours, the engine cannot be asked"), "improvements were not diagnosed")
+assert(output:find("APPEAL City: ", 1, true) and output:find("odd %(%d,%d%) %S+: appeal 0, %+0 beyond nothing"), "odd appeal was not listed")
 assert(output:find("UNIQUE OTHER_CIV: ", 1, true) and not output:find("UNIQUE LAVRA", 1, true), output)
 
 for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do

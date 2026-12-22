@@ -138,10 +138,25 @@ local function CheckImprovements(player, city, view)
 	end
 end
 
+-- Which neighbors should give a tile its appeal, to find the one that does not.
+local function LogAppeal(view, plot, beyond)
+	local givers = {}
+	for _, neighbor in ipairs((view:GetRevealedNeighbors(plot))) do
+		local tile = view:GetTile(neighbor)
+		if tile.appealGiven ~= 0 then
+			table.insert(givers, string.format("(%d,%d) %s%s %+d", neighbor:GetX(), neighbor:GetY(), DescribeTile(tile),
+				IsInactive(neighbor) and " inactive" or "", tile.appealGiven))
+		end
+	end
+	local tile = view:GetTile(plot)
+	print(string.format("    odd (%d,%d) %s: appeal %d, %+d beyond %s", plot:GetX(), plot:GetY(), DescribeTile(tile), tile.appeal, beyond,
+		#givers > 0 and table.concat(givers, ", ") or "nothing"))
+end
+
 -- The plan starts from the game's appeal and adds up what neighbors give. Whatever they do not explain, such as
 -- rivers and wonders, should be the same before and after building: few distinct values mean the sums are right.
 local function CheckAppeal(city, view)
-	local counts, order = {}, {}
+	local counts, order, odd = {}, {}, {}
 	for _, plot in ipairs(view:GetCityPlots(city)) do
 		local neighbors, hidden = view:GetNeighborTiles(plot)
 		if hidden == 0 then
@@ -150,11 +165,13 @@ local function CheckAppeal(city, view)
 			local key = string.format("%+d%s", tile.appeal - given, tile.river and " by a river" or "")
 			if not counts[key] then table.insert(order, key) end
 			counts[key] = (counts[key] or 0) + 1
+			if tile.appeal - given ~= (tile.river and 1 or 0) then table.insert(odd, { plot = plot, beyond = tile.appeal - given }) end
 		end
 	end
 	table.sort(order)
 	for i, key in ipairs(order) do order[i] = key .. " on " .. counts[key] end
 	print(string.format("APPEAL %s: beyond what neighbors give, %s", Locale.Lookup(city:GetName()), table.concat(order, ", ")))
+	for _, entry in ipairs(odd) do LogAppeal(view, entry.plot, entry.beyond) end
 end
 
 local function CheckCity(player, city, view)

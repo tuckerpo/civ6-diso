@@ -121,7 +121,7 @@ Press **Ctrl+L** to plan and also compare our numbers with the game's. The resul
 | `DISTRICT` | Who owns each district near our cities, and whether it is finished or pillaged |
 | `CHECK` | How many adjacency values were compared, how many differ, and how many of those are unexplained |
 | `MISMATCH` | A value that differs, with the rules and neighbors involved |
-| `APPEAL` | What is left of each tile's appeal after subtracting what its neighbors give, and on how many tiles. Rivers, wonders and city-wide bonuses explain a few values; many different ones mean our sums are wrong |
+| `APPEAL` | What is left of each tile's appeal after subtracting what its neighbors give, and on how many tiles. Rivers, wonders and city-wide bonuses explain a few values; many different ones mean our sums are wrong. Each `odd` tile, other than 0 or +1 by a river, is listed with what its neighbors should give |
 | `PLACEMENT` | On how many tiles we and the game agree that a district or improvement fits, with up to three examples of each kind of difference. If the game does not let interface scripts ask about improvements, only our own count is shown |
 | `UNIQUE` | The same comparison for other civilizations' unique districts, using only their basic rules |
 | `RULES` | The adjacency rules seen so far |
