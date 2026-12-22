@@ -42,7 +42,8 @@ local function RandomProblem(size, districts)
 		end
 	end
 	for index, tile in pairs(problem.tiles) do
-		for _, neighbor in ipairs(problem.neighbors[index]) do tile.appeal = tile.appeal + problem.tiles[neighbor].appealGiven end
+		tile.fixedAppeal = tile.terrain == MOUNTAIN or math.random(10) == 1 -- Mountains and water.
+		for _, neighbor in ipairs(tile.fixedAppeal and {} or problem.neighbors[index]) do tile.appeal = tile.appeal + problem.tiles[neighbor].appealGiven end
 	end
 	for _, district in ipairs(districts) do
 		local slot = { district = district, rules = RULES[district], appeal = GIVES[district], candidates = {} }
@@ -57,6 +58,7 @@ end
 -- Appeal of a tile once the districts stand, counted anew.
 local function AppealOf(problem, occupants, index)
 	local appeal = problem.tiles[index].appeal
+	if problem.tiles[index].fixedAppeal then return appeal end
 	for _, neighbor in ipairs(problem.neighbors[index]) do
 		local tile, slot = problem.tiles[neighbor], occupants[neighbor]
 		if slot then appeal = appeal - tile.featureAppeal + slot.appeal end

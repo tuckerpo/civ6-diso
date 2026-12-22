@@ -34,13 +34,13 @@ local function DevelopedTile(tile, slot)
 			spoiled = tile.workable, terrain = tile.terrain, river = tile.river, appeal = tile.appeal,
 			freshWater = tile.freshWater, homeContinent = tile.homeContinent,
 			feature = keepsFeature and tile.feature or -1, improvement = slot.improvement,
-			district = -1, anyDistrict = false, appealGiven = appealGiven, workable = tile.workable,
+			district = -1, anyDistrict = false, appealGiven = appealGiven, fixedAppeal = tile.fixedAppeal, workable = tile.workable,
 		}
 	end
 	return {
 		spoiled = tile.workable, terrain = tile.terrain, river = tile.river, appeal = tile.appeal,
 		feature = keepsFeature and tile.feature or -1, improvement = -1,
-		district = slot.district, anyDistrict = true, appealGiven = appealGiven,
+		district = slot.district, anyDistrict = true, appealGiven = appealGiven, fixedAppeal = tile.fixedAppeal,
 	}
 end
 

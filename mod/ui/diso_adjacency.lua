@@ -78,7 +78,8 @@ function DISO_Adjacency.Develop(tiles, neighbors, index, tile)
 	tiles[index], tile.appeal = tile, old.appeal
 	if change == 0 then return end
 	for _, neighbor in ipairs(neighbors[index]) do
-		tiles[neighbor].appeal = tiles[neighbor].appeal + change
+		local around = tiles[neighbor]
+		if not around.fixedAppeal then around.appeal = around.appeal + change end
 	end
 end
 
