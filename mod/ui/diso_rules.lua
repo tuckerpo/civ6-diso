@@ -1,5 +1,9 @@
 -- Builds adjacency rules from the game database for a given player and city.
-DISO_Rules = { COMFORT = "COMFORT" } -- Housing and amenities, weighed like a yield but never reported as adjacency.
+-- Weighed like yields but never reported as adjacency:
+DISO_Rules = {
+	COMFORT = "COMFORT", -- housing and amenities
+	APPEAL = "APPEAL", -- what a Preserve adds to the tiles around it
+}
 
 local BOOLEAN_SOURCES = {
 	Self                  = "self",
@@ -299,6 +303,49 @@ local function AddImprovementBonuses(byType, sets)
 	end
 end
 
+-- { [district type] = rules } for yields a district adds to the tiles around it, by their appeal.
+-- Each rule stands for a band of appeal, with yields = { [yield] = amount per tile } from all of the district's buildings.
+local function LoadAppealRules()
+	local byType, byBand = {}, {}
+	for row in GameInfo.Adjacent_AppealYieldChanges() do
+		local id = table.concat({ row.DistrictType, "APPEAL", row.MinimumValue, row.MaximumValue, tostring(row.Unimproved) }, "_")
+		if not byBand[id] then
+			byBand[id] = {
+				id = id, yields = {}, tilesRequired = 1, source = "surroundingAppeal",
+				target = { minimum = row.MinimumValue, maximum = row.MaximumValue, unimproved = row.Unimproved },
+			}
+			Append(byType, row.DistrictType, byBand[id])
+		end
+		local yields, yield = byBand[id].yields, GameInfo.Yields[row.YieldType].Index
+		yields[yield] = (yields[yield] or 0) + row.YieldChange
+	end
+	return byType
+end
+
+-- { [district type] = rules } for housing that depends on the appeal of the district's own tile.
+-- The game takes the highest band the tile reaches.
+local function LoadAppealHousing()
+	local rows, byType = {}, {}
+	for row in GameInfo.AppealHousingChanges() do Append(rows, row.DistrictType, row) end
+	for districtType, bands in pairs(rows) do
+		table.sort(bands, function(a, b) return a.MinimumValue > b.MinimumValue end)
+		local maximum = math.huge
+		for _, row in ipairs(bands) do
+			if row.AppealChange ~= 0 then
+				Append(byType, districtType, {
+					id = districtType .. "_HOUSING_" .. row.MinimumValue, yield = DISO_Rules.COMFORT, grants = "housing",
+					amount = row.AppealChange, tilesRequired = 1, source = "appealBand",
+					target = { minimum = row.MinimumValue, maximum = maximum },
+				})
+			end
+			maximum = row.MinimumValue - 1
+		end
+	end
+	return byType
+end
+
+local FEATURE_APPEAL_EFFECTS = { EFFECT_ADJUST_FEATURE_APPEAL_MODIFIER = "featureAppeal" }
+
 local function LoadSingleCityModifiers()
 	local ownerOnly, singleCity = {}, {}
 	for row in GameInfo.DynamicModifiers() do
@@ -311,6 +358,7 @@ local function LoadSingleCityModifiers()
 end
 
 local m_improvementRules
+local m_appealRules, m_appealHousing, m_traitAppeal, m_buildingAppeal
 local m_tableRules, m_traitGrants, m_traitLimits, m_beliefGrants, m_buildingGrants, m_singleCity
 local m_traitCopies, m_beliefCopies
 local m_replaces, m_exclusions, m_excludedDistricts = {}, {}, {}
@@ -332,6 +380,11 @@ function DISO_Rules.Initialize()
 	m_beliefCopies = LoadGrants(GameInfo.BeliefModifiers, "BeliefType", "ModifierID", copies)
 	m_singleCity = LoadSingleCityModifiers()
 
+	local featureAppeal = LoadModifiers(FEATURE_APPEAL_EFFECTS)
+	m_appealRules, m_appealHousing = LoadAppealRules(), LoadAppealHousing()
+	m_traitAppeal = LoadGrants(GameInfo.TraitModifiers, "TraitType", "ModifierId", featureAppeal)
+	m_buildingAppeal = LoadGrants(GameInfo.BuildingModifiers, "BuildingType", "ModifierId", featureAppeal)
+
 	for row in GameInfo.DistrictReplaces() do
 		m_replaces[row.CivUniqueDistrictType] = row.ReplacesDistrictType
 	end
@@ -352,6 +405,11 @@ function DISO_Rules.GetEarnedYields()
 		end
 	end
 	return yields
+end
+
+-- Whether any district earns from the appeal around it, as the Preserve does.
+function DISO_Rules.UsesAppeal()
+	return next(m_appealRules) ~= nil
 end
 
 local function GetTraits(playerID)
@@ -376,6 +434,29 @@ local function IsUnlocked(player, rule)
 	return HasPrereqs(player, rule.prereqTech, rule.prereqCivic)
 		and not (rule.obsoleteTech and HasPrereqs(player, rule.obsoleteTech))
 		and not (rule.obsoleteCivic and HasPrereqs(player, nil, rule.obsoleteCivic))
+end
+
+local function OwnsBuilding(player, buildingType)
+	for _, city in player:GetCities():Members() do
+		if city:GetBuildings():HasBuilding(GameInfo.Buildings[buildingType].Index) then return true end
+	end
+	return false
+end
+
+-- How the player's abilities and buildings change the appeal of features, such as Brazil's rainforests: { [feature index] = amount }
+function DISO_Rules.GetFeatureAppeal(player)
+	local changes = {}
+	local function Add(list)
+		for _, change in ipairs(list or {}) do
+			local feature = GameInfo.Features[change.FeatureType]
+			if feature then changes[feature.Index] = (changes[feature.Index] or 0) + tonumber(change.Amount) end
+		end
+	end
+	for trait in pairs(GetTraits(player:GetID())) do Add(m_traitAppeal[trait]) end
+	for buildingType, list in pairs(m_buildingAppeal) do
+		if OwnsBuilding(player, buildingType) then Add(list) end
+	end
+	return changes
 end
 
 local function CollectGrants(player, city, traits)
@@ -457,23 +538,28 @@ local function GetLimits(info, traits)
 	return limits
 end
 
--- Districts that earn adjacency themselves, boost a neighbor by type, or are unique to the player.
+-- Districts that earn adjacency themselves, boost a neighbor by type or a Preserve by their appeal, or are unique to the player.
 local function SelectRelevant(available)
-	local boosters, relevant = {}, {}
+	local boosters, relevant, seeksAppeal = {}, {}, false
 	for _, district in ipairs(available) do
+		seeksAppeal = seeksAppeal or #district.appeals > 0
 		for _, rule in ipairs(district.rules) do
 			if rule.source == "district" then boosters[rule.target] = true end
 		end
 	end
 	for _, district in ipairs(available) do
 		local info = district.info
-		if #district.rules > 0 or #district.comforts > 0 or boosters[info.Index] or info.TraitType then table.insert(relevant, district) end
+		if #district.rules > 0 or #district.comforts > 0 or #district.appeals > 0 or boosters[info.Index] or info.TraitType
+			or seeksAppeal and (info.Appeal or 0) > 0 then
+			table.insert(relevant, district)
+		end
 	end
 	return relevant
 end
 
--- Districts worth planning for this player, built or not: { { info, rules, comforts, limits, copies }, ... }
+-- Districts worth planning for this player, built or not: { { info, rules, comforts, appeals, limits, copies }, ... }
 -- comforts: rules for housing and amenities, as named by rule.grants, apart from the adjacency in rules
+-- appeals: rules for yields on the tiles around it, see LoadAppealRules
 -- copies: { { from, to }, ... }, yields that the district's adjacency is also granted as
 function DISO_Rules.GetDistricts(player, city)
 	local traits = GetTraits(player:GetID())
@@ -503,8 +589,12 @@ function DISO_Rules.GetDistricts(player, city)
 					table.insert(rule.yield == DISO_Rules.COMFORT and comforts or rules, rule)
 				end
 			end
+			local appeals = m_appealRules[info.DistrictType] or {}
+			if #appeals > 0 then
+				for _, rule in ipairs(m_appealHousing[info.DistrictType] or {}) do table.insert(comforts, rule) end
+			end
 			table.insert(districts, {
-				info = info, rules = rules, comforts = comforts,
+				info = info, rules = rules, comforts = comforts, appeals = appeals,
 				limits = GetLimits(info, traits), copies = FilterCopies(copies, info),
 			})
 		end
