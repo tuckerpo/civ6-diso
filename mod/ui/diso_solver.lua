@@ -11,6 +11,7 @@
 -- slot.apart, slot.line    improvements of the kind cannot touch, or only as a line that never branches or bunches up
 -- slot.wanted              place it on a harmless tile even when it earns nothing
 -- slot.keepsFeature        building it leaves the woods, rainforest or marsh in place
+-- slot.appeal              what it adds to the appeal of the tiles around it
 -- slot.kept               a fixed district not built yet, such as one planned earlier
 -- Sets slot.position (nil when the district adds nothing), slot.bonus (its own adjacency)
 -- and slot.support (adjacency it gives to neighbors),
@@ -21,28 +22,89 @@ local MIN_RESTARTS, MAX_RESTARTS = 2, 24
 local RESTART_BUDGET = 240 -- Slots times restarts, so small empires search harder.
 local MAX_SWEEPS = 12
 local EPSILON = 1e-6
+local NONE = {}
 local ROUNDING_WEIGHT = 0.01 -- Breaks ties in favor of nearly completed half bonuses.
 
+-- spoiled: a tile that could have been left wild for a Preserve
 local function DevelopedTile(tile, slot)
+	local keepsFeature = slot.keepsFeature or slot.keeps and slot.keeps[tile.feature]
+	local appealGiven = (slot.appeal or 0) + (tile.landAppeal or 0) + (keepsFeature and tile.featureAppeal or 0)
 	if slot.improvement then
 		return {
-			terrain = tile.terrain, river = tile.river, appeal = tile.appeal,
+			spoiled = tile.workable, terrain = tile.terrain, river = tile.river, appeal = tile.appeal,
 			freshWater = tile.freshWater, homeContinent = tile.homeContinent,
-			feature = slot.keeps[tile.feature] and tile.feature or -1, improvement = slot.improvement,
-			district = -1, anyDistrict = false,
+			feature = keepsFeature and tile.feature or -1, improvement = slot.improvement,
+			district = -1, anyDistrict = false, appealGiven = appealGiven, fixedAppeal = tile.fixedAppeal, workable = tile.workable,
 		}
 	end
 	return {
-		terrain = tile.terrain, river = tile.river, appeal = tile.appeal,
-		feature = slot.keepsFeature and tile.feature or -1, improvement = -1,
-		district = slot.district, anyDistrict = true,
+		spoiled = tile.workable, terrain = tile.terrain, river = tile.river, appeal = tile.appeal,
+		feature = keepsFeature and tile.feature or -1, improvement = -1,
+		district = slot.district, anyDistrict = true, appealGiven = appealGiven, fixedAppeal = tile.fixedAppeal,
 	}
 end
 
-local function CreateBoard(problem)
-	local tiles, neighbors = {}, problem.neighbors
+local APPEAL_SOURCES = { appeal = true, appealPercent = true, appealBand = true, surroundingAppeal = true }
+
+-- Notes which slots depend on appeal: that of their own tile, or that of the tiles around them.
+-- Returns whether any does, and whether any looks at the tiles around it.
+local function FindAppealSeekers(slots)
+	local any, around = false, false
+	for _, slot in ipairs(slots) do
+		slot.looksAround = false
+		for _, rule in ipairs(slot.rules) do
+			any = any or APPEAL_SOURCES[rule.source] == true
+			slot.looksAround = slot.looksAround or rule.source == "surroundingAppeal"
+		end
+		around = around or slot.looksAround
+	end
+	return any, around
+end
+
+-- { [index] = the tiles two steps away }, as a district there changes the appeal of the tiles between.
+local function FindSecondRing(neighbors)
+	local touching, ring = {}, {}
+	for index, list in pairs(neighbors) do
+		for _, neighbor in ipairs(list) do
+			touching[neighbor] = touching[neighbor] or {}
+			table.insert(touching[neighbor], index)
+		end
+	end
+	for index, list in pairs(neighbors) do
+		local seen = { [index] = true }
+		ring[index] = {}
+		for _, neighbor in ipairs(list) do seen[neighbor] = true end
+		for _, neighbor in ipairs(list) do
+			for _, far in ipairs(touching[neighbor]) do
+				if not seen[far] then
+					seen[far] = true
+					table.insert(ring[index], far)
+				end
+			end
+		end
+	end
+	return ring
+end
+
+local function CopyTile(tile)
+	local copy = {}
+	for key, value in pairs(tile) do copy[key] = value end
+	return copy
+end
+
+-- tracksAppeal: whether placing a district has to update the appeal around it
+-- secondRing: set when a slot looks at the appeal of the tiles around it
+local function CreateBoard(problem, tracksAppeal, secondRing)
+	local tiles, original, neighbors = {}, {}, problem.neighbors
 	local board = { tiles = tiles, occupants = {}, claims = {} }
-	for index, tile in pairs(problem.tiles) do tiles[index] = tile end
+	for index, tile in pairs(problem.tiles) do
+		original[index] = tracksAppeal and CopyTile(tile) or tile
+		tiles[index] = original[index]
+	end
+
+	local function Develop(index, tile)
+		if tracksAppeal then DISO_Adjacency.Develop(tiles, neighbors, index, tile) else tiles[index] = tile end
+	end
 
 	local adjacent = {} -- Reused: scoring is the hot path.
 	local function Score(index, weighted)
@@ -61,6 +123,13 @@ local function CreateBoard(problem)
 			if board.occupants[neighbor] then
 				local neighborTotal, neighborUnrounded = Score(neighbor, true)
 				total, unrounded = total + neighborTotal, unrounded + neighborUnrounded
+			end
+		end
+		for _, far in ipairs(secondRing and secondRing[index] or NONE) do
+			local occupant = board.occupants[far]
+			if occupant and occupant.looksAround then
+				local farTotal, farUnrounded = Score(far, true)
+				total, unrounded = total + farTotal, unrounded + farUnrounded
 			end
 		end
 		return total + ROUNDING_WEIGHT * unrounded, total
@@ -111,7 +180,7 @@ local function CreateBoard(problem)
 		slot.position, board.occupants[index] = index, slot
 		local group = GroupOf(slot, index)
 		if group then board.claims[group] = slot end
-		if not slot.fixed or slot.kept then tiles[index] = DevelopedTile(problem.tiles[index], slot) end
+		if not slot.fixed or slot.kept then Develop(index, DevelopedTile(original[index], slot)) end
 		local after, afterTotal = AreaValue(index)
 		return after - before, afterTotal - beforeTotal
 	end
@@ -120,9 +189,11 @@ local function CreateBoard(problem)
 	function board.Try(slot, index)
 		local before = AreaValue(index)
 		local tile = tiles[index]
-		board.occupants[index], tiles[index] = slot, DevelopedTile(tile, slot)
+		board.occupants[index] = slot
+		Develop(index, DevelopedTile(tile, slot))
 		local after = AreaValue(index)
-		board.occupants[index], tiles[index] = nil, tile
+		board.occupants[index] = nil
+		Develop(index, tile)
 		return after - before
 	end
 
@@ -132,7 +203,7 @@ local function CreateBoard(problem)
 		slot.position, board.occupants[index] = nil, nil
 		local group = GroupOf(slot, index)
 		if group then board.claims[group] = nil end
-		tiles[index] = problem.tiles[index]
+		Develop(index, original[index])
 		local after, afterTotal = AreaValue(index)
 		return before - after, beforeTotal - afterTotal
 	end
@@ -238,6 +309,14 @@ local function ShuffledOrder(slots, seed)
 	return order
 end
 
+-- Starts slots that look around on varied tiles: once other districts stand near one, no single move gets it away.
+local function Scatter(board, slots, seed)
+	for i, slot in ipairs(slots) do
+		local index = slot.looksAround and slot.candidates[(seed * 5 + i * 13) % math.max(#slot.candidates, 1) + 1]
+		if index and board.IsFree(slot, index) and not IsBlocked(slot) then board.Place(slot, index) end
+	end
+end
+
 -- Drops districts that earn nothing for themselves or their neighbors.
 local function Prune(board, slots)
 	for _, slot in ipairs(slots) do
@@ -263,8 +342,11 @@ function DISO_Solver.Solve(problem)
 		if not slot.fixed then table.insert(movable, slot) end
 	end
 
+	local tracksAppeal, looksAround = FindAppealSeekers(problem.slots)
+	local secondRing = looksAround and FindSecondRing(problem.neighbors) or nil
+
 	local function StartBoard()
-		local board = CreateBoard(problem)
+		local board = CreateBoard(problem, tracksAppeal, secondRing)
 		for _, slot in ipairs(problem.slots) do
 			slot.position = nil
 			if slot.fixed then board.Place(slot, slot.fixed) end
@@ -277,6 +359,7 @@ function DISO_Solver.Solve(problem)
 	for restart = 0, restarts - 1 do
 		local board = StartBoard()
 		local order = ShuffledOrder(movable, restart)
+		if restart > 0 then Scatter(board, movable, restart) end
 		for _ = 1, MAX_SWEEPS do
 			if not Sweep(board, order) then break end
 		end

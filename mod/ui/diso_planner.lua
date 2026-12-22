@@ -88,12 +88,37 @@ local function AddCopies(weights, copies)
 	return combined
 end
 
-local function Concat(a, b)
+local function Concat(...)
 	local all = {}
-	for _, list in ipairs({ a, b }) do
+	for _, list in ipairs({ ... }) do
 		for _, item in ipairs(list) do table.insert(all, item) end
 	end
 	return all
+end
+
+-- Turns the yields of each rule into a single amount per tile; without weights, their plain sum.
+local function SumYields(rules, weights)
+	local summed = {}
+	for i, rule in ipairs(rules) do
+		local amount = 0
+		for yield, change in pairs(rule.yields) do amount = amount + change * (weights and weights[yield] or 1) end
+		summed[i] = { id = rule.id, yield = DISO_Rules.APPEAL, amount = amount, tilesRequired = rule.tilesRequired,
+			source = rule.source, target = rule.target }
+	end
+	return summed
+end
+
+local SPOILED_TILES = 3 -- What building next to a Preserve costs, in tiles of the best appeal: more than it could ever make up for.
+
+-- What the solver weighs for a district that earns from the appeal around it. Those tiles have to stay wild.
+local function WeighAppeal(rules, weights)
+	local weighed, best = SumYields(rules, weights), 0
+	for _, rule in ipairs(weighed) do best = math.max(best, rule.amount) end
+	if best > 0 then
+		table.insert(weighed, { id = "SPOILED", yield = DISO_Rules.APPEAL, amount = -SPOILED_TILES * best, tilesRequired = 1,
+			source = "spoiled", target = true })
+	end
+	return weighed
 end
 
 local function IsIgnored(rules, weights)
@@ -111,8 +136,8 @@ local function AddCity(problem, view, player, city, reserved, claimed, kept)
 
 	for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
 		local slot = { city = city, info = district.info, type = district.info.DistrictType,
-			district = district.info.Index, rules = Concat(district.rules, district.comforts),
-			comforts = district.comforts }
+			district = district.info.Index, appeal = district.info.Appeal, comforts = district.comforts, appeals = district.appeals,
+			rules = Concat(district.rules, district.comforts, WeighAppeal(district.appeals, problem.weights)) }
 		slot.keepsFeature = district.limits.features ~= nil
 		local onePerRiver = DISO_Placement.IsOnePerRiver(district.info)
 		local built = FindBuilt(city, plots, slot.district)
@@ -150,7 +175,7 @@ local function CreateGroup(view, city, improvement, reserved)
 	local limit = improvement.likesOwnKind and MAX_PARTNERS or MAX_IMPROVEMENTS
 	local group = {
 		city = city, type = info.ImprovementType, improvement = info.Index, rules = improvement.rules,
-		candidates = {}, keeps = {}, limit = info.OnePerCity and 1 or limit,
+		appeal = info.Appeal, candidates = {}, keeps = {}, limit = info.OnePerCity and 1 or limit,
 		apart = not info.SameAdjacentValid, line = info.BuildInLine,
 	}
 	for _, plot in ipairs(view:GetCityPlots(city)) do
@@ -176,15 +201,21 @@ local function PlanImprovements(problem, view, player, cities, off, reserved)
 	return DISO_Improver.Place(problem, groups)
 end
 
--- The housing and amenities the city gets because of where the district stands.
-local function CountComforts(problem, slot)
-	local totals, neighbors = { housing = 0, amenities = 0 }, {}
+-- The housing and amenities the city gets because of where the district stands. For one that seeks appeal, also
+-- how many breathtaking and charming tiles around it stay wild, and the yields it adds to them.
+local function CountExtras(problem, slot)
+	local totals, neighbors = { housing = 0, amenities = 0, breathtaking = 0, charming = 0 }, {}
 	for i, index in ipairs(problem.neighbors[slot.position]) do neighbors[i] = problem.developed[index] end
 	for _, rule in ipairs(slot.comforts) do
 		local amount = DISO_Adjacency.Score({ rule }, problem.developed[slot.position], neighbors)
 		totals[rule.grants] = totals[rule.grants] + amount
 	end
-	return totals.housing, totals.amenities
+	totals.tileYields = DISO_Adjacency.Score(SumYields(slot.appeals), problem.developed[slot.position], neighbors)
+	for level, band in pairs(#slot.appeals > 0 and DISO_Rules.GetAppealLevels(slot.type) or {}) do
+		local rule = { amount = 1, tilesRequired = 1, source = "surroundingAppeal", target = band }
+		totals[level] = DISO_Adjacency.Score({ rule }, problem.developed[slot.position], neighbors)
+	end
+	return totals
 end
 
 local function CenterOf(city) return city:GetX() .. "," .. city:GetY() end
@@ -196,7 +227,7 @@ local function CenterOf(city) return city:GetX() .. "," .. city:GetY() end
 -- and of resources not to build districts on
 -- options.focus: optional { center = "x,y", kept = { ["x,y"] = { [district index] = plot index } },
 -- improvements = { [plot index] = improvement index } } plans only the city with that center, keeping the tacks of the others.
--- Returns { { city, type, position, bonus, support, housing, amenities }, ... } for unbuilt districts and improvements,
+-- Returns { { city, type, position, bonus, support, housing, amenities, breathtaking, charming, tileYields }, ... } for unbuilt districts and improvements,
 -- and their total bonus.
 function DISO_Planner.Plan(player, view, cities, options)
 	local problem, focus, off = CreateProblem(view), options.focus, options.off or {}
@@ -205,12 +236,13 @@ function DISO_Planner.Plan(player, view, cities, options)
 	local reserved, planned = {}, {}
 	for index in pairs(options.reserved) do reserved[index] = true end
 	for index, improvement in pairs(focus and focus.improvements or {}) do
+		local plot, typeName = Map.GetPlotByIndex(index), GameInfo.Improvements[improvement].ImprovementType
 		reserved[index] = true
-		view:GetTile(Map.GetPlotByIndex(index)).improvement = improvement
+		view:Improve(plot, improvement, DISO_Placement.ImprovementKeeps(typeName, view:GetTile(plot).feature))
 	end
 
 	problem.weights, problem.off = options.weights, off
-	problem.reported = { [DISO_Rules.COMFORT] = 0 }
+	problem.reported = { [DISO_Rules.COMFORT] = 0, [DISO_Rules.APPEAL] = 0 }
 	for _, city in ipairs(cities) do
 		local center = CenterOf(city)
 		local kept = focus and center ~= focus.center and (focus.kept[center] or {})
@@ -220,17 +252,19 @@ function DISO_Planner.Plan(player, view, cities, options)
 	problem.slots = ApplyConflicts(problem.slots)
 	DISO_Solver.Solve(problem)
 
+	local improvements = PlanImprovements(problem, view, player, planned, off, reserved) -- They change the appeal around them.
 	local plan, total = {}, 0
 	for _, slot in ipairs(problem.slots) do
 		if slot.position and not slot.fixed then
-			slot.housing, slot.amenities = CountComforts(problem, slot)
+			for name, amount in pairs(CountExtras(problem, slot)) do slot[name] = amount end
 			table.insert(plan, slot)
 			total = total + slot.bonus
 		end
 	end
-	for _, entry in ipairs(PlanImprovements(problem, view, player, planned, off, reserved)) do
+	for _, entry in ipairs(improvements) do
 		table.insert(plan, { city = entry.group.city, type = entry.group.type, position = entry.position,
-			bonus = entry.bonus, support = entry.support, housing = 0, amenities = 0 })
+			bonus = entry.bonus, support = entry.support, housing = 0, amenities = 0,
+			breathtaking = 0, charming = 0, tileYields = 0 })
 		total = total + entry.bonus
 	end
 	return plan, total

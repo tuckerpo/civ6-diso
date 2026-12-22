@@ -19,20 +19,10 @@ local function DescribeTile(tile)
 	}, "/")
 end
 
--- Returns whether the plot's district is complete and whether it is pillaged; nil without a district.
-local function GetDistrictStatus(plot)
-	local districtType = plot:GetDistrictType()
-	local owner = districtType >= 0 and Cities.GetPlotPurchaseCity(plot)
-	if not owner then return end
-
-	local districts, index = owner:GetDistricts(), plot:GetIndex()
-	return districts:IsComplete(districtType, index), districts:IsPillaged(districtType, index)
-end
-
 -- The engine ignores unfinished districts and anything pillaged; the plan assumes all of it will be finished and repaired.
 local function IsInactive(plot)
 	if plot:IsImprovementPillaged() then return true end
-	local complete, pillaged = GetDistrictStatus(plot)
+	local complete, pillaged = DISO_Map.GetDistrictStatus(plot)
 	return complete == false or pillaged == true
 end
 
@@ -57,7 +47,7 @@ end
 -- Includes the districts of other players.
 local function LogDistricts(city, view)
 	for _, plot in ipairs(view:GetCityPlots(city)) do
-		local complete, pillaged = GetDistrictStatus(plot)
+		local complete, pillaged = DISO_Map.GetDistrictStatus(plot)
 		if complete ~= nil then
 			print(string.format("DISTRICT near %s: %s at (%d,%d), owner %d, complete %s, pillaged %s", Locale.Lookup(city:GetName()),
 				GameInfo.Districts[plot:GetDistrictType()].DistrictType, plot:GetX(), plot:GetY(),
@@ -136,6 +126,42 @@ local function CheckImprovements(player, city, view)
 			LogExamples("ours", tiles, view)
 		end
 	end
+end
+
+-- Which neighbors should give a tile its appeal, to find the one that does not.
+local function LogAppeal(view, plot, beyond)
+	local givers = {}
+	for _, neighbor in ipairs((view:GetRevealedNeighbors(plot))) do
+		local tile = view:GetTile(neighbor)
+		if tile.appealGiven ~= 0 then
+			table.insert(givers, string.format("(%d,%d) %s%s %+d", neighbor:GetX(), neighbor:GetY(), DescribeTile(tile),
+				IsInactive(neighbor) and " inactive" or "", tile.appealGiven))
+		end
+	end
+	local tile = view:GetTile(plot)
+	print(string.format("    odd (%d,%d) %s: appeal %d, %+d beyond %s", plot:GetX(), plot:GetY(), DescribeTile(tile), tile.appeal, beyond,
+		#givers > 0 and table.concat(givers, ", ") or "nothing"))
+end
+
+-- The plan starts from the game's appeal and adds up what neighbors give. Whatever they do not explain, such as
+-- rivers and wonders, should be the same before and after building: few distinct values mean the sums are right.
+local function CheckAppeal(city, view)
+	local counts, order, odd = {}, {}, {}
+	for _, plot in ipairs(view:GetCityPlots(city)) do
+		local neighbors, hidden = view:GetNeighborTiles(plot)
+		local tile, given = view:GetTile(plot), 0
+		if hidden == 0 and not tile.fixedAppeal then
+			for _, neighbor in ipairs(neighbors) do given = given + neighbor.appealGiven end
+			local key = string.format("%+d%s", tile.appeal - given, tile.river and " by a river" or "")
+			if not counts[key] then table.insert(order, key) end
+			counts[key] = (counts[key] or 0) + 1
+			if tile.appeal - given ~= (tile.river and 1 or 0) then table.insert(odd, { plot = plot, beyond = tile.appeal - given }) end
+		end
+	end
+	table.sort(order)
+	for i, key in ipairs(order) do order[i] = key .. " on " .. counts[key] end
+	print(string.format("APPEAL %s: beyond what neighbors give, %s", Locale.Lookup(city:GetName()), table.concat(order, ", ")))
+	for _, entry in ipairs(odd) do LogAppeal(view, entry.plot, entry.beyond) end
 end
 
 local function CheckCity(player, city, view)
@@ -237,6 +263,7 @@ function DISO_Validator.Run(player, view)
 	for _, city in player:GetCities():Members() do
 		LogDistricts(city, view)
 		CheckCity(player, city, view)
+		CheckAppeal(city, view)
 		CheckPlacement(player, city, view)
 		CheckImprovements(player, city, view)
 	end

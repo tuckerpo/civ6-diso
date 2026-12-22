@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0
+
+- For Preserve and culture games: click the Preserve's icon in the right-click panel to plan them. They are off by default.
+- Preserves go where the tiles around them have the best Appeal. The tack shows how many of those tiles are Breathtaking and Charming.
+- With Preserves on, Appeal comes first and adjacency second. Districts that raise Appeal, such as Holy Sites and Theater Squares, go where they lift the tiles around Preserves, and those that lower it, such as Industrial Zones, are kept away. Clearing Woods or Rainforest counts too.
+- The tiles next to a Preserve are kept free of new districts and improvements, since only unimproved tiles earn its yields.
+- Australia's bonuses from Appeal now use the Appeal you will have after building, not the current one.
+
 ## 1.3.1
 
 - Fixed: a Dam could be suggested where two rivers meet, even though its own river touched only one side of the tile.

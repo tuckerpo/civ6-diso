@@ -11,7 +11,7 @@ include("diso_validator")
 include("diso_settings")
 include("diso_panel")
 
-local VERSION = "1.3.1"
+local VERSION = "1.4.0"
 local PLAN_ACTION = Input.GetActionId("DISO_PlanDistricts")
 local DIAGNOSE_ACTION = Input.GetActionId("DISO_Diagnose")
 local TOGGLE_ACTION = Input.GetActionId("DISO_ToggleTacks")
@@ -84,8 +84,9 @@ local function PlanDistricts(only)
 	print("    priorities " .. DISO_Settings.Describe())
 	for _, entry in ipairs(plan) do
 		local plot = Map.GetPlotByIndex(entry.position)
-		print(string.format("    %s %s at (%d,%d) %+d, gives %+d, housing %+d, amenities %+d", Locale.Lookup(entry.city:GetName()),
-			entry.type, plot:GetX(), plot:GetY(), entry.bonus, entry.support, entry.housing, entry.amenities))
+		print(string.format("    %s %s at (%d,%d) %+d, gives %+d, housing %+d, amenities %+d, %d breathtaking, %d charming, tile yields %+d", Locale.Lookup(entry.city:GetName()),
+			entry.type, plot:GetX(), plot:GetY(), entry.bonus, entry.support, entry.housing, entry.amenities,
+			entry.breathtaking, entry.charming, entry.tileYields))
 	end
 end
 
@@ -115,7 +116,8 @@ local function ListTypes()
 	if not player then return types end
 	for _, city in player:GetCities():Members() do
 		for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
-			table.insert(types, { type = district.info.DistrictType, name = district.info.Name, kind = "district" })
+			table.insert(types, { type = district.info.DistrictType, name = district.info.Name, kind = "district",
+				hint = #district.appeals > 0 and "LOC_DISO_APPEAL_HINT" or nil })
 		end
 		break
 	end

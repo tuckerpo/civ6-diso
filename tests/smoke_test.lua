@@ -70,6 +70,7 @@ GameInfo = {
 		{ DistrictType = "DAM", Name = "Dam", Coast = false, RequiresPlacement = true, OnePerCity = false },
 		{ DistrictType = "CANAL", Name = "Canal", Coast = false, RequiresPlacement = true, OnePerCity = false },
 		{ DistrictType = "DISTRICT_WONDER", RequiresPlacement = false },
+		{ DistrictType = "PRESERVE", Name = "Preserve", Coast = false, RequiresPlacement = true, OnePerCity = true, Appeal = 1 },
 	}),
 	Districts_XP2 = Table("DistrictType", {
 		{ DistrictType = "DAM", OnePerRiver = true, Canal = false }, { DistrictType = "CANAL", OnePerRiver = false, Canal = true },
@@ -97,6 +98,12 @@ GameInfo = {
 		{ DistrictType = "CAMPUS", YieldChangeId = "Canal" },
 		{ DistrictType = "CAMPUS", YieldChangeId = "Excluded" },
 	}),
+	Adjacent_AppealYieldChanges = Table(nil, {
+		{ DistrictType = "PRESERVE", BuildingType = "GROVE", MinimumValue = 2, MaximumValue = 3, YieldType = "YIELD_FAITH", YieldChange = 1, Unimproved = true },
+		{ DistrictType = "PRESERVE", BuildingType = "SANCTUARY", MinimumValue = 2, MaximumValue = 3, YieldType = "YIELD_SCIENCE", YieldChange = 1, Unimproved = true },
+	}),
+	AppealHousingChanges = Table(nil, { { DistrictType = "PRESERVE", MinimumValue = 4, AppealChange = 2, Description = "LOC_TOOLTIP_APPEAL_BREATHTAKING" },
+		{ DistrictType = "PRESERVE", MinimumValue = 2, AppealChange = 1, Description = "LOC_TOOLTIP_APPEAL_CHARMING" }, { DistrictType = "PRESERVE", MinimumValue = -1, AppealChange = 0 } }),
 	ExcludedAdjacencies = Table(nil, { { TraitType = "T_LAVRA", YieldChangeId = "Excluded" } }),
 	DynamicModifiers = Table("ModifierType", {
 		{ ModifierType = "M_ALL", CollectionType = "COLLECTION_ALL_CITIES", EffectType = "EFFECT_FEATURE_ADJACENCY" },
@@ -579,9 +586,10 @@ for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
 	table.insert(names, district.info.DistrictType .. ":" .. table.concat(ids, "+"))
 end
 local actual = table.concat(names, " ")
-assert(actual == "CAMPUS:Canal+Carnival+Copacabana+Dam+Mountain+Plaza LAVRA:PATH+STAVE CARNIVAL: COPACABANA: PLAZA: DAM: CANAL:", actual)
-assert(output:find("CHECK turn 1 City: 7 districts", 1, true), output)
+assert(actual == "CAMPUS:Canal+Carnival+Copacabana+Dam+Mountain+Plaza LAVRA:PATH+STAVE CARNIVAL: COPACABANA: PLAZA: DAM: CANAL: PRESERVE:", actual)
+assert(output:find("CHECK turn 1 City: 8 districts", 1, true), output)
 assert(output:find("PLACEMENT City IMPROVEMENT_PYRAMID: %d+ ours, the engine cannot be asked"), "improvements were not diagnosed")
+assert(output:find("APPEAL City: ", 1, true) and output:find("odd %(%d,%d%) GRASS%S+: appeal 0, %+0 beyond nothing"), "odd appeal was not listed")
 assert(output:find("UNIQUE OTHER_CIV: ", 1, true) and not output:find("UNIQUE LAVRA", 1, true), output)
 
 for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
@@ -674,7 +682,7 @@ ImprovementBuilder = nil
 local function PlaceTacks(...)
 	local plan = {}
 	for _, index in ipairs({ ... }) do
-		table.insert(plan, { city = city, type = "DISTRICT_TEST", position = index, bonus = 1, support = 0, housing = 0, amenities = 0 })
+		table.insert(plan, { city = city, type = "DISTRICT_TEST", position = index, bonus = 1, support = 0, housing = 0, amenities = 0, breathtaking = 0, charming = 0 })
 	end
 	DISO_Tacks.Replace(0, plan)
 end
@@ -729,6 +737,65 @@ newCities[1] = city
 handlers.CityNameChanged(0, 1)
 assert(LavraName():find("^DO: Kiev" .. COMFORTS), "renaming lost the comforts: " .. LavraName())
 DISO_Rules.GetDistricts = getDistricts
+
+-- A Preserve goes where the appeal is, its tack counts the tiles around it by appeal, and both survive renaming.
+for _, plot in pairs(plots) do rawset(plot, "GetAppeal", Returns(plot:GetX() < 4 and (plot:GetX() < 2 and 4 or 2) or -5)) end
+local function FindPreserve() return (FindPin(function(pin) return pin.icon == "ICON_PRESERVE" end)) end
+clicks[Mouse.eLClick]()
+assert(not FindPreserve() and toggles.PRESERVE.Icon.alpha < 1 and toggles.PRESERVE.Button.tooltip:find("LOC_DISO_APPEAL_HINT", 1, true),
+	"a Preserve was planned without asking")
+toggles.PRESERVE.Button.clicks[Mouse.eLClick]()
+local preserve = FindPreserve()
+assert(preserve and preserve:GetHexX() < 5, "no Preserve was planned by the good appeal")
+for d = 0, 5 do
+	local beside = Map.GetAdjacentPlot(preserve:GetHexX(), preserve:GetHexY(), d)
+	assert(not (beside and FindPin(function(pin)
+		return pin.name:find("^DO: ") and pin:GetHexX() == beside:GetX() and pin:GetHexY() == beside:GetY()
+	end)), "something was planned next to the Preserve")
+end
+local function Around(least, most)
+	local count = 0
+	for d = 0, 5 do
+		local beside = Map.GetAdjacentPlot(preserve:GetHexX(), preserve:GetHexY(), d)
+		local appeal = beside and not beside:IsMountain() and beside:GetResourceType() ~= 0 and beside:GetAppeal() or -5
+		if appeal >= least and appeal <= most then count = count + 1 end
+	end
+	return count
+end
+local function Named(level, count) return count > 0 and ", LOC_DISO_TACK_" .. level .. " " .. count or "" end
+local LEVELS = Named("BREATHTAKING", Around(4, 100)) .. Named("CHARMING", Around(2, 3))
+assert(LEVELS ~= "" and preserve.name:find(LEVELS, 1, true) and not preserve.name:find("+", 1, true), "tiles by appeal are missing from the tack: " .. preserve.name)
+city.GetName = Returns("Pskov")
+handlers.CityNameChanged(0, 1)
+assert(preserve.name:find(LEVELS, 1, true) and preserve.name:find("Pskov", 1, true), "renaming lost the tiles by appeal: " .. preserve.name)
+
+Controls.ResetButton.clicks[Mouse.eLClick]()
+assert(not FindPreserve() and toggles.PRESERVE.Icon.alpha < 1, "reset left Preserves on")
+
+-- An unfinished district already counts for the appeal around it, except on mountains and water, which never change.
+do
+	local purchaseCity, center = Cities.GetPlotPurchaseCity, plots[4 * SIZE + 4]
+	local function AppealBeside(complete, x)
+		plots[4 * SIZE + 4] = setmetatable({ GetOwner = Returns(0), GetDistrictType = Returns(GameInfo.Districts.PRESERVE.Index) }, { __index = center })
+		Cities.GetPlotPurchaseCity = function() return { GetDistricts = Returns({ IsComplete = Returns(complete), IsPillaged = Returns(false) }) } end
+		local tile = DISO_Map.CreateView(player):GetTile(plots[4 * SIZE + x])
+		plots[4 * SIZE + 4], Cities.GetPlotPurchaseCity = center, purchaseCity
+		return tile.appeal - plots[4 * SIZE + x]:GetAppeal()
+	end
+	assert(AppealBeside(false, 5) == 1 and AppealBeside(true, 5) == 0, "an unfinished district was not counted once")
+	local ground = plots[4 * SIZE + 5]
+	plots[4 * SIZE + 5] = setmetatable({ IsWater = Returns(true) }, { __index = ground })
+	assert(AppealBeside(false, 5) == 0, "water changed its appeal")
+	plots[4 * SIZE + 5] = ground
+end
+
+-- Clearing a feature and founding a city change the appeal around them.
+GameInfo.Features.JUNGLE.Appeal = -1
+local appealView = DISO_Map.CreateView(player)
+local jungle, beside = plots[SIZE + 2], plots[SIZE + 1]
+assert(appealView:GetTile(jungle).featureAppeal == -1, "a removable feature was taken for land")
+appealView:FoundCity(jungle, GameInfo.Districts.DISTRICT_CITY_CENTER.Index)
+assert(appealView:GetTile(beside).appeal == beside:GetAppeal() + 1 and not appealView:GetTile(jungle).workable, "founding a city kept its rainforest")
 print = realPrint
 
 print("OK: smoke test passed")

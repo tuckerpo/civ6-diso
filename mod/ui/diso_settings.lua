@@ -6,6 +6,7 @@ local KEY_PREFIX = "DISO_PRIORITY_"
 local OFF_PREFIX = "DISO_DISTRICT_OFF_"
 local DEFAULT_LEVEL = 3
 local COMFORT_VALUE = 0.5 -- Of a yield, for each point of housing or amenities.
+local APPEAL_VALUE = 10 -- Those who plan Preserves want appeal first: adjacency only settles what is left.
 local LEVELS = {
 	{ weight = 0,   name = "LOC_DISO_PRIORITY_IGNORE" },
 	{ weight = 0.5, name = "LOC_DISO_PRIORITY_LOW" },
@@ -35,10 +36,14 @@ function DISO_Settings.Cycle(yieldType, step)
 	SetLevel(yieldType, (GetLevel(yieldType) - 1 + step) % #LEVELS + 1)
 end
 
+-- Preserves change how everything else is planned, so the player has to ask for them.
+local function IsOnByDefault(typeName) return not DISO_Rules.SeeksAppeal(typeName) end
+
 function DISO_Settings.IsOn(typeName)
 	local off = m_off[typeName]
 	if off == nil then
 		local stored = GameConfiguration.GetValue(OFF_PREFIX .. typeName)
+		if stored == nil then return IsOnByDefault(typeName) end
 		off = tonumber(stored) == 1
 	end
 	return not off
@@ -62,28 +67,37 @@ function DISO_Settings.GetReplaceable()
 	return resources
 end
 
+local function ListSwitches()
+	local names = {}
+	for row in GameInfo.Districts() do table.insert(names, row.DistrictType) end
+	for row in GameInfo.Improvements() do table.insert(names, row.ImprovementType) end
+	for _, row in ipairs(DISO_Settings.GetReplaceable()) do table.insert(names, row.ResourceType) end
+	return names
+end
+
 -- The types not to plan and the resources to keep, as a set and in order.
 function DISO_Settings.GetOff()
 	local off, names = {}, {}
-	local function Collect(typeName)
-		if DISO_Settings.IsOn(typeName) then return end
-		off[typeName] = true
-		table.insert(names, typeName)
+	for _, typeName in ipairs(ListSwitches()) do
+		if not DISO_Settings.IsOn(typeName) then
+			off[typeName] = true
+			table.insert(names, typeName)
+		end
 	end
-	for row in GameInfo.Districts() do Collect(row.DistrictType) end
-	for row in GameInfo.Improvements() do Collect(row.ImprovementType) end
-	for _, row in ipairs(DISO_Settings.GetReplaceable()) do Collect(row.ResourceType) end
 	return off, names
 end
 
 function DISO_Settings.Reset()
 	for row in GameInfo.Yields() do SetLevel(row.YieldType, DEFAULT_LEVEL) end
 	SetLevel(DISO_Rules.COMFORT, DEFAULT_LEVEL)
-	for typeName in pairs((DISO_Settings.GetOff())) do SetOn(typeName, true) end
+	for _, typeName in ipairs(ListSwitches()) do
+		local on = IsOnByDefault(typeName)
+		if DISO_Settings.IsOn(typeName) ~= on then SetOn(typeName, on) end
+	end
 end
 
 function DISO_Settings.GetWeights()
-	local weights = { [DISO_Rules.COMFORT] = LEVELS[GetLevel(DISO_Rules.COMFORT)].weight * COMFORT_VALUE }
+	local weights = { [DISO_Rules.COMFORT] = LEVELS[GetLevel(DISO_Rules.COMFORT)].weight * COMFORT_VALUE, [DISO_Rules.APPEAL] = APPEAL_VALUE }
 	for row in GameInfo.Yields() do weights[row.Index] = LEVELS[GetLevel(row.YieldType)].weight end
 	return weights
 end

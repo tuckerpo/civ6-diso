@@ -37,13 +37,54 @@ function DISO_Map.GetRiverEdges(plot)
 	return edges
 end
 
+local function AppealOf(tableName, index)
+	local info = index >= 0 and GameInfo[tableName][index]
+	return info and info.Appeal or 0
+end
+
+-- What the plot adds to the appeal of its neighbors: for good, through a feature that can be cleared, and in all.
+-- changes: { [feature index] = amount } from the player's abilities
+local function ReadAppealGiven(plot, changes)
+	local feature = plot:GetFeatureType()
+	local land, cleared = AppealOf("Terrains", plot:GetTerrainType()), AppealOf("Features", feature) + (changes[feature] or 0)
+	if feature >= 0 and not GameInfo.Features[feature].Removable then land, cleared = land + cleared, 0 end
+	return land, cleared, land + cleared + AppealOf("Improvements", plot:GetImprovementType()) + AppealOf("Districts", plot:GetDistrictType())
+end
+
+-- Returns whether the plot's district is complete and whether it is pillaged; nil without a district.
+function DISO_Map.GetDistrictStatus(plot)
+	local districtType = plot:GetDistrictType()
+	local owner = districtType >= 0 and Cities.GetPlotPurchaseCity(plot)
+	if not owner then return end
+
+	local districts, index = owner:GetDistricts(), plot:GetIndex()
+	return districts:IsComplete(districtType, index), districts:IsPillaged(districtType, index)
+end
+
+-- What the player's unfinished districts next to the plot will add to its appeal. The game waits until they stand.
+local function ReadPendingAppeal(plot, playerID)
+	local pending = 0
+	for _, neighbor in ipairs(GetNeighborPlots(plot)) do
+		if neighbor:GetOwner() == playerID and DISO_Map.GetDistrictStatus(neighbor) == false then
+			pending = pending + AppealOf("Districts", neighbor:GetDistrictType())
+		end
+	end
+	return pending
+end
+
+-- Resources that are always improved sooner or later, so their tiles do not stay wild.
+local MUST_IMPROVE = { RESOURCECLASS_LUXURY = true, RESOURCECLASS_STRATEGIC = true }
+
 -- continent: the one of the player's capital, or nil without a capital
-local function ReadTile(plot, playerID, resources, continent)
+-- appealChanges: see ReadAppealGiven
+local function ReadTile(plot, playerID, resources, continent, appealChanges)
 	local resourceType = plot:GetResourceType()
 	local resource = resourceType >= 0 and GameInfo.Resources[resourceType] or nil
 	local hasResource = resource ~= nil and resources:IsResourceVisible(resource.Hash)
 	local countsAsResource = hasResource and resource.ResourceClassType ~= "RESOURCECLASS_ARTIFACT" -- Antiquity sites and shipwrecks do not.
-	local district = plot:GetDistrictType()
+	local district, owner = plot:GetDistrictType(), plot:GetOwner()
+	local landAppeal, featureAppeal, appealGiven = ReadAppealGiven(plot, appealChanges)
+	local fixedAppeal = plot:IsWater() or plot:IsMountain() -- Always 0 and 4, whatever is next to them.
 
 	return {
 		terrain       = plot:GetTerrainType(),
@@ -51,7 +92,7 @@ local function ReadTile(plot, playerID, resources, continent)
 		improvement   = plot:GetImprovementType(),
 		district      = district,
 		occupied      = district >= 0,
-		anyDistrict   = district >= 0 and district ~= WONDER and plot:GetOwner() == playerID, -- Wonders and foreign districts do not count.
+		anyDistrict   = district >= 0 and district ~= WONDER and owner == playerID, -- Wonders and foreign districts do not count.
 		wonder        = plot:GetWonderType() >= 0 and plot:IsWonderComplete(),
 		naturalWonder = plot:IsNaturalWonder(),
 		river         = plot:IsRiver(),
@@ -60,7 +101,13 @@ local function ReadTile(plot, playerID, resources, continent)
 		water         = plot:IsWater(),
 		lake          = plot:IsLake(),
 		mountain      = plot:IsMountain(),
-		appeal        = plot:GetAppeal(),
+		appeal        = plot:GetAppeal() + (fixedAppeal and 0 or ReadPendingAppeal(plot, playerID)),
+		fixedAppeal   = fixedAppeal,
+		landAppeal    = landAppeal,
+		featureAppeal = featureAppeal,
+		appealGiven   = appealGiven,
+		workable      = district < 0 and not plot:IsMountain() and not plot:IsImpassable() and (owner == -1 or owner == playerID)
+			and not (hasResource and MUST_IMPROVE[resource.ResourceClassType]),
 		anyResource   = countsAsResource,
 		seaResource   = countsAsResource and plot:IsWater(),
 		resource      = hasResource and resource.ResourceType or nil,
@@ -85,6 +132,7 @@ function DISO_Map.CreateView(player)
 	local resources = player:GetResources()
 	local visibility = PlayersVisibility[player:GetID()]
 	local capital = player:GetCities():GetCapitalCity()
+	local appealChanges = DISO_Rules.GetFeatureAppeal(player)
 	local continent = capital and Map.GetPlot(capital:GetX(), capital:GetY()):GetContinentType()
 
 	function view:IsRevealed(plot)
@@ -93,7 +141,7 @@ function DISO_Map.CreateView(player)
 
 	function view:GetTile(plot)
 		local index = plot:GetIndex()
-		self.tiles[index] = self.tiles[index] or ReadTile(plot, player:GetID(), resources, continent)
+		self.tiles[index] = self.tiles[index] or ReadTile(plot, player:GetID(), resources, continent, appealChanges)
 		return self.tiles[index]
 	end
 
@@ -159,9 +207,28 @@ function DISO_Map.CreateView(player)
 		return count
 	end
 
+	local function GiveAppeal(plot, appeal)
+		local tile = view:GetTile(plot)
+		local change = appeal - tile.appealGiven
+		tile.appealGiven = appeal
+		for _, neighbor in ipairs(change ~= 0 and GetNeighborPlots(plot) or {}) do
+			local around = view:GetTile(neighbor)
+			if not around.fixedAppeal then around.appeal = around.appeal + change end
+		end
+	end
+
+	-- Shows an improvement on the plot, as if it had been built.
+	function view:Improve(plot, improvement, keepsFeature)
+		local tile = self:GetTile(plot)
+		GiveAppeal(plot, tile.landAppeal + (keepsFeature and tile.featureAppeal or 0) + AppealOf("Improvements", improvement))
+		tile.improvement = improvement
+	end
+
 	-- Shows a city center on the plot, as if a city had been founded there.
 	function view:FoundCity(plot, districtIndex)
 		local tile = self:GetTile(plot)
+		GiveAppeal(plot, tile.landAppeal + AppealOf("Districts", districtIndex))
+		tile.workable = false
 		tile.district, tile.occupied, tile.anyDistrict = districtIndex, true, true
 		tile.feature, tile.improvement = -1, -1
 	end
