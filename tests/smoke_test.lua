@@ -102,7 +102,8 @@ GameInfo = {
 		{ DistrictType = "PRESERVE", BuildingType = "GROVE", MinimumValue = 2, MaximumValue = 3, YieldType = "YIELD_FAITH", YieldChange = 1, Unimproved = true },
 		{ DistrictType = "PRESERVE", BuildingType = "SANCTUARY", MinimumValue = 2, MaximumValue = 3, YieldType = "YIELD_SCIENCE", YieldChange = 1, Unimproved = true },
 	}),
-	AppealHousingChanges = Table(nil, { { DistrictType = "PRESERVE", MinimumValue = 2, AppealChange = 1 }, { DistrictType = "PRESERVE", MinimumValue = -1, AppealChange = 0 } }),
+	AppealHousingChanges = Table(nil, { { DistrictType = "PRESERVE", MinimumValue = 4, AppealChange = 2, Description = "LOC_TOOLTIP_APPEAL_BREATHTAKING" },
+		{ DistrictType = "PRESERVE", MinimumValue = 2, AppealChange = 1, Description = "LOC_TOOLTIP_APPEAL_CHARMING" }, { DistrictType = "PRESERVE", MinimumValue = -1, AppealChange = 0 } }),
 	ExcludedAdjacencies = Table(nil, { { TraitType = "T_LAVRA", YieldChangeId = "Excluded" } }),
 	DynamicModifiers = Table("ModifierType", {
 		{ ModifierType = "M_ALL", CollectionType = "COLLECTION_ALL_CITIES", EffectType = "EFFECT_FEATURE_ADJACENCY" },
@@ -680,7 +681,7 @@ ImprovementBuilder = nil
 local function PlaceTacks(...)
 	local plan = {}
 	for _, index in ipairs({ ... }) do
-		table.insert(plan, { city = city, type = "DISTRICT_TEST", position = index, bonus = 1, support = 0, housing = 0, amenities = 0, tileYields = 0 })
+		table.insert(plan, { city = city, type = "DISTRICT_TEST", position = index, bonus = 1, support = 0, housing = 0, amenities = 0, breathtaking = 0, charming = 0 })
 	end
 	DISO_Tacks.Replace(0, plan)
 end
@@ -736,8 +737,8 @@ handlers.CityNameChanged(0, 1)
 assert(LavraName():find("^DO: Kiev" .. COMFORTS), "renaming lost the comforts: " .. LavraName())
 DISO_Rules.GetDistricts = getDistricts
 
--- A Preserve goes where the appeal is, its tack counts the yields of the tiles around it, and both survive renaming.
-for _, plot in pairs(plots) do rawset(plot, "GetAppeal", Returns(plot:GetX() < 4 and 1 or -5)) end
+-- A Preserve goes where the appeal is, its tack counts the tiles around it by appeal, and both survive renaming.
+for _, plot in pairs(plots) do rawset(plot, "GetAppeal", Returns(plot:GetX() < 4 and (plot:GetX() < 2 and 4 or 2) or -5)) end
 local function FindPreserve() return (FindPin(function(pin) return pin.icon == "ICON_PRESERVE" end)) end
 clicks[Mouse.eLClick]()
 assert(not FindPreserve() and toggles.PRESERVE.Icon.alpha < 1 and toggles.PRESERVE.Button.tooltip:find("LOC_DISO_APPEAL_HINT", 1, true),
@@ -751,11 +752,21 @@ for d = 0, 5 do
 		return pin.name:find("^DO: ") and pin:GetHexX() == beside:GetX() and pin:GetHexY() == beside:GetY()
 	end)), "something was planned next to the Preserve")
 end
-local TILE_YIELDS = "^DO: %u%l+, LOC_DISO_TACK_TILE_YIELDS %d+"
-assert(preserve.name:find(TILE_YIELDS), "tile yields are missing from the tack: " .. preserve.name)
+local function Around(least, most)
+	local count = 0
+	for d = 0, 5 do
+		local beside = Map.GetAdjacentPlot(preserve:GetHexX(), preserve:GetHexY(), d)
+		local appeal = beside and not beside:IsMountain() and beside:GetResourceType() ~= 0 and beside:GetAppeal() or -5
+		if appeal >= least and appeal <= most then count = count + 1 end
+	end
+	return count
+end
+local function Named(level, count) return count > 0 and ", LOC_DISO_TACK_" .. level .. " " .. count or "" end
+local LEVELS = Named("BREATHTAKING", Around(4, 100)) .. Named("CHARMING", Around(2, 3))
+assert(LEVELS ~= "" and preserve.name:find(LEVELS, 1, true) and not preserve.name:find("+", 1, true), "tiles by appeal are missing from the tack: " .. preserve.name)
 city.GetName = Returns("Pskov")
 handlers.CityNameChanged(0, 1)
-assert(preserve.name:find(TILE_YIELDS) and preserve.name:find("Pskov", 1, true), "renaming lost the tile yields: " .. preserve.name)
+assert(preserve.name:find(LEVELS, 1, true) and preserve.name:find("Pskov", 1, true), "renaming lost the tiles by appeal: " .. preserve.name)
 
 Controls.ResetButton.clicks[Mouse.eLClick]()
 assert(not FindPreserve() and toggles.PRESERVE.Icon.alpha < 1, "reset left Preserves on")

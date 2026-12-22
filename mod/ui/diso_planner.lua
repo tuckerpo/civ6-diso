@@ -201,16 +201,21 @@ local function PlanImprovements(problem, view, player, cities, off, reserved)
 	return DISO_Improver.Place(problem, groups)
 end
 
--- The housing and amenities the city gets because of where the district stands, and the yields it adds to the tiles around it.
+-- The housing and amenities the city gets because of where the district stands. For one that seeks appeal, also
+-- how many breathtaking and charming tiles around it stay wild, and the yields it adds to them.
 local function CountExtras(problem, slot)
-	local totals, neighbors = { housing = 0, amenities = 0 }, {}
+	local totals, neighbors = { housing = 0, amenities = 0, breathtaking = 0, charming = 0 }, {}
 	for i, index in ipairs(problem.neighbors[slot.position]) do neighbors[i] = problem.developed[index] end
 	for _, rule in ipairs(slot.comforts) do
 		local amount = DISO_Adjacency.Score({ rule }, problem.developed[slot.position], neighbors)
 		totals[rule.grants] = totals[rule.grants] + amount
 	end
-	local tileYields = DISO_Adjacency.Score(SumYields(slot.appeals), problem.developed[slot.position], neighbors)
-	return totals.housing, totals.amenities, tileYields
+	totals.tileYields = DISO_Adjacency.Score(SumYields(slot.appeals), problem.developed[slot.position], neighbors)
+	for level, band in pairs(#slot.appeals > 0 and DISO_Rules.GetAppealLevels(slot.type) or {}) do
+		local rule = { amount = 1, tilesRequired = 1, source = "surroundingAppeal", target = band }
+		totals[level] = DISO_Adjacency.Score({ rule }, problem.developed[slot.position], neighbors)
+	end
+	return totals
 end
 
 local function CenterOf(city) return city:GetX() .. "," .. city:GetY() end
@@ -222,7 +227,7 @@ local function CenterOf(city) return city:GetX() .. "," .. city:GetY() end
 -- and of resources not to build districts on
 -- options.focus: optional { center = "x,y", kept = { ["x,y"] = { [district index] = plot index } },
 -- improvements = { [plot index] = improvement index } } plans only the city with that center, keeping the tacks of the others.
--- Returns { { city, type, position, bonus, support, housing, amenities, tileYields }, ... } for unbuilt districts and improvements,
+-- Returns { { city, type, position, bonus, support, housing, amenities, breathtaking, charming, tileYields }, ... } for unbuilt districts and improvements,
 -- and their total bonus.
 function DISO_Planner.Plan(player, view, cities, options)
 	local problem, focus, off = CreateProblem(view), options.focus, options.off or {}
@@ -251,14 +256,15 @@ function DISO_Planner.Plan(player, view, cities, options)
 	local plan, total = {}, 0
 	for _, slot in ipairs(problem.slots) do
 		if slot.position and not slot.fixed then
-			slot.housing, slot.amenities, slot.tileYields = CountExtras(problem, slot)
+			for name, amount in pairs(CountExtras(problem, slot)) do slot[name] = amount end
 			table.insert(plan, slot)
 			total = total + slot.bonus
 		end
 	end
 	for _, entry in ipairs(improvements) do
 		table.insert(plan, { city = entry.group.city, type = entry.group.type, position = entry.position,
-			bonus = entry.bonus, support = entry.support, housing = 0, amenities = 0, tileYields = 0 })
+			bonus = entry.bonus, support = entry.support, housing = 0, amenities = 0,
+			breathtaking = 0, charming = 0, tileYields = 0 })
 		total = total + entry.bonus
 	end
 	return plan, total

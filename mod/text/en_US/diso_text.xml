@@ -91,8 +91,11 @@
     <Row Tag="LOC_DISO_TACK_SUPPORT">
       <Text>{1_City} (+{2_Bonus} to neighbors)</Text>
     </Row>
-    <Row Tag="LOC_DISO_TACK_TILE_YIELDS">
-      <Text>+{1_Amount} on tiles</Text>
+    <Row Tag="LOC_DISO_TACK_BREATHTAKING">
+      <Text>{1_Tiles} Breathtaking</Text>
+    </Row>
+    <Row Tag="LOC_DISO_TACK_CHARMING">
+      <Text>{1_Tiles} Charming</Text>
     </Row>
     <Row Tag="LOC_DISO_TACK_HOUSING">
       <Text>+{1_Amount} Housing</Text>

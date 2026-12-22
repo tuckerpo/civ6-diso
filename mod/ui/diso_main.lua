@@ -84,8 +84,9 @@ local function PlanDistricts(only)
 	print("    priorities " .. DISO_Settings.Describe())
 	for _, entry in ipairs(plan) do
 		local plot = Map.GetPlotByIndex(entry.position)
-		print(string.format("    %s %s at (%d,%d) %+d, gives %+d, housing %+d, amenities %+d, tile yields %+d", Locale.Lookup(entry.city:GetName()),
-			entry.type, plot:GetX(), plot:GetY(), entry.bonus, entry.support, entry.housing, entry.amenities, entry.tileYields))
+		print(string.format("    %s %s at (%d,%d) %+d, gives %+d, housing %+d, amenities %+d, %d breathtaking, %d charming, tile yields %+d", Locale.Lookup(entry.city:GetName()),
+			entry.type, plot:GetX(), plot:GetY(), entry.bonus, entry.support, entry.housing, entry.amenities,
+			entry.breathtaking, entry.charming, entry.tileYields))
 	end
 end
 
