@@ -60,7 +60,7 @@ You can change the keys in the game's options, under **Optimize Districts**, **O
 | `DO: Babylon +4` | The district shown by the icon, for Babylon, would earn a bonus of +4 here |
 | `DO: Babylon (+3 to neighbors)` | The district or improvement earns nothing itself, such as an Aqueduct, but adds 3 to the districts around it |
 | `DO: Babylon +3, +2 Housing, +2 Amenities` | The city also gets Housing and Amenities because the district stands here, as with the River Goddess pantheon |
-| `DO: Babylon, +24 on tiles, +2 Housing` | A Preserve here would add 24 yields in all to the tiles around it, once it has both of its buildings |
+| `DO: Babylon, 4 Breathtaking, 2 Charming, +2 Housing` | A Preserve here would have 4 Breathtaking and 2 Charming tiles around it to add yields to |
 | `DO: Babylon` | A district without a bonus, such as a unique one, placed where it does no harm |
 
 The numbers assume that you build everything the mod suggests.
@@ -123,7 +123,7 @@ A Preserve earns nothing itself. Its Grove and Sanctuary add yields to the unimp
 
 The mod still plans districts that lower Appeal, just out of the way. If you don't want them, click their icons to leave them out. To give only some of your cities Preserves, turn them on, select a city and press **Ctrl+K**: your other cities keep their tacks. Preserves you have already built are always protected, even with the icon off.
 
-The number on the tack counts tiles that you can work and are likely to leave alone. Tiles with an improvement, a district, or a luxury or strategic resource do not count, and neither do mountains or another player's land. So leave the tiles around a Preserve unimproved.
+The tack counts the Breathtaking (Appeal 4 or more) and Charming (2 or 3) tiles around the Preserve, once everything suggested is built. It counts only tiles that you can work and are likely to leave alone. Tiles with an improvement, a district, or a luxury or strategic resource do not count, and neither do mountains or another player's land. So leave the tiles around a Preserve unimproved.
 
 ### Keeping resources
 
