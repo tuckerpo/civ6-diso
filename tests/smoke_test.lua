@@ -745,6 +745,12 @@ assert(not FindPreserve() and toggles.PRESERVE.Icon.alpha < 1 and toggles.PRESER
 toggles.PRESERVE.Button.clicks[Mouse.eLClick]()
 local preserve = FindPreserve()
 assert(preserve and preserve:GetHexX() < 5, "no Preserve was planned by the good appeal")
+for d = 0, 5 do
+	local beside = Map.GetAdjacentPlot(preserve:GetHexX(), preserve:GetHexY(), d)
+	assert(not (beside and FindPin(function(pin)
+		return pin.name:find("^DO: ") and pin:GetHexX() == beside:GetX() and pin:GetHexY() == beside:GetY()
+	end)), "something was planned next to the Preserve")
+end
 local TILE_YIELDS = "^DO: %u%l+, LOC_DISO_TACK_TILE_YIELDS %d+"
 assert(preserve.name:find(TILE_YIELDS), "tile yields are missing from the tack: " .. preserve.name)
 city.GetName = Returns("Pskov")

@@ -25,19 +25,20 @@ local EPSILON = 1e-6
 local NONE = {}
 local ROUNDING_WEIGHT = 0.01 -- Breaks ties in favor of nearly completed half bonuses.
 
+-- spoiled: a tile that could have been left wild for a Preserve
 local function DevelopedTile(tile, slot)
 	local keepsFeature = slot.keepsFeature or slot.keeps and slot.keeps[tile.feature]
 	local appealGiven = (slot.appeal or 0) + (tile.landAppeal or 0) + (keepsFeature and tile.featureAppeal or 0)
 	if slot.improvement then
 		return {
-			terrain = tile.terrain, river = tile.river, appeal = tile.appeal,
+			spoiled = tile.workable, terrain = tile.terrain, river = tile.river, appeal = tile.appeal,
 			freshWater = tile.freshWater, homeContinent = tile.homeContinent,
 			feature = keepsFeature and tile.feature or -1, improvement = slot.improvement,
 			district = -1, anyDistrict = false, appealGiven = appealGiven, workable = tile.workable,
 		}
 	end
 	return {
-		terrain = tile.terrain, river = tile.river, appeal = tile.appeal,
+		spoiled = tile.workable, terrain = tile.terrain, river = tile.river, appeal = tile.appeal,
 		feature = keepsFeature and tile.feature or -1, improvement = -1,
 		district = slot.district, anyDistrict = true, appealGiven = appealGiven,
 	}

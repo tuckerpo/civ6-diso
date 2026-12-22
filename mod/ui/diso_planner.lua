@@ -108,6 +108,19 @@ local function SumYields(rules, weights)
 	return summed
 end
 
+local SPOILED_TILES = 3 -- What building next to a Preserve costs, in tiles of the best appeal: more than it could ever make up for.
+
+-- What the solver weighs for a district that earns from the appeal around it. Those tiles have to stay wild.
+local function WeighAppeal(rules, weights)
+	local weighed, best = SumYields(rules, weights), 0
+	for _, rule in ipairs(weighed) do best = math.max(best, rule.amount) end
+	if best > 0 then
+		table.insert(weighed, { id = "SPOILED", yield = DISO_Rules.APPEAL, amount = -SPOILED_TILES * best, tilesRequired = 1,
+			source = "spoiled", target = true })
+	end
+	return weighed
+end
+
 local function IsIgnored(rules, weights)
 	for _, rule in ipairs(rules) do
 		if weights[rule.yield] > 0 then return false end
@@ -124,7 +137,7 @@ local function AddCity(problem, view, player, city, reserved, claimed, kept)
 	for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
 		local slot = { city = city, info = district.info, type = district.info.DistrictType,
 			district = district.info.Index, appeal = district.info.Appeal, comforts = district.comforts, appeals = district.appeals,
-			rules = Concat(district.rules, district.comforts, SumYields(district.appeals, problem.weights)) }
+			rules = Concat(district.rules, district.comforts, WeighAppeal(district.appeals, problem.weights)) }
 		slot.keepsFeature = district.limits.features ~= nil
 		local onePerRiver = DISO_Placement.IsOnePerRiver(district.info)
 		local built = FindBuilt(city, plots, slot.district)
