@@ -190,7 +190,20 @@ PlayerConfigurations = { [0] = {
 		return pins[nextPin]
 	end,
 } }
-RiverManager = { GetRiverForFloodplain = Returns(3), GetFloodplainPlots = Returns({ 1, 2 }) }
+-- One river along every east edge, with the whole map as its floodplain.
+local rivers = { [0] = { Floodplain = {}, Edges = {} } }
+for index = 0, SIZE * SIZE - 1 do
+	table.insert(rivers[0].Floodplain, index)
+	if index % SIZE < SIZE - 1 then table.insert(rivers[0].Edges, { index, index + 1 }) end
+end
+RiverManager = {
+	GetRiverForFloodplain = Returns(3), GetFloodplainPlots = Returns({ 1, 2 }),
+	GetNumRivers = function() return #rivers + 1 end,
+	GetRiverByIndex = function(index, part)
+		local river = rivers[index]
+		return { Edges = part == "edges" and river.Edges or nil, Floodplain = part == "floodplain" and river.Floodplain or nil }
+	end,
+}
 GlobalParameters = { CITY_MIN_RANGE = 1 }
 Automation = { GetTime = os.clock }
 Network = { BroadcastPlayerInfo = function() broadcasts = broadcasts + 1 end }
@@ -593,6 +606,18 @@ end
 assert(not AqueductFits(false, false), "an Aqueduct took its water from the river beside its City Center")
 assert(AqueductFits(true, false), "an Aqueduct ignored a river on another edge")
 assert(AqueductFits(false, true), "an Aqueduct ignored a mountain")
+
+-- Two rivers meet at plot 40, on the floodplain of the second: only that river's sides count for a dam.
+local function DamSides(floodplainEdges, otherEdges)
+	local original = rivers
+	rivers = { [0] = { Edges = otherEdges }, { Floodplain = { 39, 40 }, Edges = floodplainEdges } }
+	local sides = DISO_Map.CreateView(player):CountFloodplainRiverSides(plots[40])
+	rivers = original
+	return sides
+end
+assert(DamSides({ { 39, 40 }, { 39, 48 } }, { { 40, 41 }, { 40, 49 } }) == 1, "a dam counted the sides of another river")
+assert(DamSides({ { 39, 40 }, { 41, 40 } }, {}) == 2, "a dam missed a side of its river")
+assert(DamSides({ { 39, 40 }, { 40, 39 } }, {}) == 1, "a dam counted one side twice")
 
 local wonder = setmetatable({ GetDistrictType = Returns(GameInfo.Districts.DISTRICT_WONDER.Index) }, { __index = plots[0] })
 local wonderTile = DISO_Map.CreateView(player):GetTile(wonder)

@@ -118,6 +118,7 @@ local function Places(leader, name, tile, neighbors)
 	local view = {
 		GetTile = Returns(tile), GetNeighborTiles = Returns(neighbors), GetRing = Returns(neighbors),
 		GetFloodplainRiver = function() return tile.riverID, tile.dammed end,
+		CountFloodplainRiverSides = Returns(tile.riverSides),
 	}
 	return DISO_Placement.CanPlace(view, district, plot, city)
 end
@@ -208,13 +209,13 @@ Check((Others("LEADER_PEDRO").DISTRICT_HANSA or 0) > 0, "Brazil cannot compare t
 Check(not Others("LEADER_BARBAROSSA").DISTRICT_HANSA, "Germany compares its own Hansa as foreign")
 
 local PEDRO, DAM, CANAL = "LEADER_PEDRO", "DISTRICT_DAM", "DISTRICT_CANAL"
-local function Floodplain(edges, river, dammed)
-	return Tile("TERRAIN_DESERT", "FEATURE_FLOODPLAINS", { river = true, riverEdges = edges, riverID = river, dammed = dammed })
+local function Floodplain(sides, river, dammed)
+	return Tile("TERRAIN_DESERT", "FEATURE_FLOODPLAINS", { river = true, riverSides = sides, riverID = river, dammed = dammed })
 end
 local WATER = Tile("TERRAIN_COAST")
 local G, W, C = GRASS, WATER, CENTER
-Expect(Places(PEDRO, DAM, Floodplain(2, 3, false), Surround()), true, "dam on two river edges")
-Expect(Places(PEDRO, DAM, Floodplain(1, 3, false), Surround()), false, "dam on one river edge")
+Expect(Places(PEDRO, DAM, Floodplain(2, 3, false), Surround()), true, "dam on two sides of its river")
+Expect(Places(PEDRO, DAM, Floodplain(1, 3, false), Surround()), false, "dam on one side of its river")
 Expect(Places(PEDRO, DAM, Floodplain(3, 3, true), Surround()), false, "dam on a dammed river")
 Expect(Places(PEDRO, DAM, GRASS, Surround()), false, "dam off the floodplain")
 Expect(Places(PEDRO, CANAL, GRASS, { W, G, G, W, G, G }), true, "straight canal")
