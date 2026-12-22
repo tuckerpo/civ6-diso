@@ -37,7 +37,8 @@ local function ShowType(entry)
 	local on, kind = DISO_Settings.IsOn(entry.type), KINDS[entry.kind]
 	entry.Icon:SetAlpha(on and 1 or OFF_ALPHA)
 	entry.Button:SetToolTipString(Locale.Lookup(entry.name) .. "[NEWLINE]"
-		.. Locale.Lookup(on and kind.on or kind.off))
+		.. Locale.Lookup(on and kind.on or kind.off)
+		.. (entry.hint and "[NEWLINE]" .. Locale.Lookup(entry.hint) or ""))
 end
 
 -- Rebuilt on opening, as new districts become worth planning during the game.
@@ -67,7 +68,7 @@ function DISO_Panel.Toggle()
 end
 
 -- yields: set of yield indices to offer
--- actions: change runs after every change, types lists what to offer as { { type, name, kind }, ... },
+-- actions: change runs after every change, types lists what to offer as { { type, name, kind, hint }, ... },
 -- planCity plans the selected city alone, clear removes the tacks,
 -- toggle hides or shows them, and hidden tells whether they are hidden.
 function DISO_Panel.Initialize(yields, actions)
@@ -76,9 +77,6 @@ function DISO_Panel.Initialize(yields, actions)
 		if yields[yield.Index] then AddRow(yield) end
 	end
 	AddRow({ YieldType = DISO_Rules.COMFORT, IconString = "[ICON_Amenities]", Name = "LOC_DISO_COMFORT", ToolTip = "LOC_DISO_COMFORT_TOOLTIP" })
-	if DISO_Rules.UsesAppeal() then
-		AddRow({ YieldType = DISO_Rules.APPEAL, IconString = "[ICON_Tourism]", Name = "LOC_DISO_APPEAL", ToolTip = "LOC_DISO_APPEAL_TOOLTIP" })
-	end
 	Controls.CloseButton:RegisterCallback(Mouse.eLClick, DISO_Panel.Toggle)
 	Controls.ResetButton:RegisterCallback(Mouse.eLClick, function()
 		DISO_Settings.Reset()

@@ -339,7 +339,7 @@ for _, pin in pairs(pins) do
 	assert(pin == mine or pin:GetHexX() ~= mine:GetHexX() or pin:GetHexY() ~= mine:GetHexY(), "planned onto a player tack")
 end
 clicks[Mouse.eRClick]()
-assert(not panel.hidden and #rows == 3 and rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL", "priority panel did not open")
+assert(not panel.hidden and #rows == 2 and rows[1].Level.text == "LOC_DISO_PRIORITY_NORMAL", "priority panel did not open")
 rows[1].Button.clicks[Mouse.eLClick]()
 assert(rows[1].Level.text == "LOC_DISO_PRIORITY_HIGH" and stored.DISO_PRIORITY_YIELD_SCIENCE == 4, "priority was not raised")
 rows[1].Button.clicks[Mouse.eLClick]()
@@ -350,9 +350,6 @@ rows[2].Button.clicks[Mouse.eLClick]()
 assert(stored.DISO_PRIORITY_COMFORT == 4 and rows[2].Button.tooltip == "LOC_DISO_COMFORT_TOOLTIP", "comfort has no priority")
 Controls.ResetButton.clicks[Mouse.eLClick]()
 assert(stored.DISO_PRIORITY_COMFORT == 3, "reset left comfort raised")
-rows[3].Button.clicks[Mouse.eLClick]()
-assert(stored.DISO_PRIORITY_APPEAL == 4 and rows[3].Button.tooltip == "LOC_DISO_APPEAL_TOOLTIP", "appeal has no priority")
-Controls.ResetButton.clicks[Mouse.eLClick]()
 
 -- A district type turned off is not planned, and Reset turns it back on.
 local campus = toggles.CAMPUS
@@ -741,14 +738,21 @@ DISO_Rules.GetDistricts = getDistricts
 
 -- A Preserve goes where the appeal is, its tack counts the yields of the tiles around it, and both survive renaming.
 for _, plot in pairs(plots) do rawset(plot, "GetAppeal", Returns(plot:GetX() < 4 and 1 or -5)) end
+local function FindPreserve() return (FindPin(function(pin) return pin.icon == "ICON_PRESERVE" end)) end
 clicks[Mouse.eLClick]()
-local preserve = FindPin(function(pin) return pin.icon == "ICON_PRESERVE" end)
+assert(not FindPreserve() and toggles.PRESERVE.Icon.alpha < 1 and toggles.PRESERVE.Button.tooltip:find("LOC_DISO_APPEAL_HINT", 1, true),
+	"a Preserve was planned without asking")
+toggles.PRESERVE.Button.clicks[Mouse.eLClick]()
+local preserve = FindPreserve()
 assert(preserve and preserve:GetHexX() < 5, "no Preserve was planned by the good appeal")
 local TILE_YIELDS = "^DO: %u%l+, LOC_DISO_TACK_TILE_YIELDS %d+"
 assert(preserve.name:find(TILE_YIELDS), "tile yields are missing from the tack: " .. preserve.name)
 city.GetName = Returns("Pskov")
 handlers.CityNameChanged(0, 1)
 assert(preserve.name:find(TILE_YIELDS) and preserve.name:find("Pskov", 1, true), "renaming lost the tile yields: " .. preserve.name)
+
+Controls.ResetButton.clicks[Mouse.eLClick]()
+assert(not FindPreserve() and toggles.PRESERVE.Icon.alpha < 1, "reset left Preserves on")
 
 -- Clearing a feature and founding a city change the appeal around them.
 GameInfo.Features.JUNGLE.Appeal = -1

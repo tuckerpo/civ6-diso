@@ -52,17 +52,14 @@
     <Row Tag="LOC_DISO_COMFORT_TOOLTIP">
       <Text>Click to change how much Housing and Amenities matter when they depend on where a district stands, such as with the River Goddess pantheon. A point of either counts half as much as a point of a yield. The tacks update right away.</Text>
     </Row>
-    <Row Tag="LOC_DISO_APPEAL">
-      <Text>Preserves &amp; Appeal</Text>
-    </Row>
-    <Row Tag="LOC_DISO_APPEAL_TOOLTIP">
-      <Text>Click to change how much Preserves matter. They add yields to unimproved tiles around them with good Appeal. The higher this is, the more your other districts make way for them and keep their Appeal up. The tacks update right away.</Text>
+    <Row Tag="LOC_DISO_APPEAL_HINT">
+      <Text>When planned, the Appeal around it comes first and adjacency second. You may want to leave out districts that lower Appeal.</Text>
     </Row>
     <Row Tag="LOC_DISO_DISTRICT_ON">
       <Text>Planned. Click to leave it out.</Text>
     </Row>
     <Row Tag="LOC_DISO_DISTRICT_OFF">
-      <Text>Left out. Click to plan it again.</Text>
+      <Text>Left out. Click to plan it.</Text>
     </Row>
     <Row Tag="LOC_DISO_RESOURCES">
       <Text>Resources to build over</Text>

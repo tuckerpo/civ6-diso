@@ -407,9 +407,9 @@ function DISO_Rules.GetEarnedYields()
 	return yields
 end
 
--- Whether any district earns from the appeal around it, as the Preserve does.
-function DISO_Rules.UsesAppeal()
-	return next(m_appealRules) ~= nil
+-- Whether a district earns from the appeal around it, as the Preserve does.
+function DISO_Rules.SeeksAppeal(districtType)
+	return m_appealRules[districtType] ~= nil
 end
 
 local function GetTraits(playerID)

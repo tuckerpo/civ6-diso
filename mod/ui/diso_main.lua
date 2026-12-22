@@ -115,7 +115,8 @@ local function ListTypes()
 	if not player then return types end
 	for _, city in player:GetCities():Members() do
 		for _, district in ipairs(DISO_Rules.GetDistricts(player, city)) do
-			table.insert(types, { type = district.info.DistrictType, name = district.info.Name, kind = "district" })
+			table.insert(types, { type = district.info.DistrictType, name = district.info.Name, kind = "district",
+				hint = #district.appeals > 0 and "LOC_DISO_APPEAL_HINT" or nil })
 		end
 		break
 	end
