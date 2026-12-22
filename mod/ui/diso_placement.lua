@@ -5,7 +5,7 @@ local m_validTerrains, m_requiredFeatures, m_openFeatures, m_springs = {}, {}, {
 local m_improvementTerrains, m_improvementFeatures, m_adjacentTerrains = {}, {}, {}
 local m_coast, m_cityCenter
 
-local MIN_DAM_RIVER_EDGES = 2
+local MIN_DAM_RIVER_SIDES = 2
 
 local function AddToSet(sets, key, value)
 	sets[key] = sets[key] or {}
@@ -78,13 +78,13 @@ local function FitsCanal(ring)
 end
 
 -- Rules that only exist in Gathering Storm.
-local function SuitsExpansion(info, view, plot, tile)
+local function SuitsExpansion(info, view, plot)
 	local extra = GameInfo.Districts_XP2 and GameInfo.Districts_XP2[info.DistrictType]
 	if not extra then return true end
 	if extra.Canal then return FitsCanal(view:GetRing(plot)) end
 	if extra.OnePerRiver then
 		local river, taken = view:GetFloodplainRiver(plot, info.Index)
-		return river ~= nil and not taken and tile.riverEdges >= MIN_DAM_RIVER_EDGES
+		return river ~= nil and not taken and view:CountFloodplainRiverSides(plot) >= MIN_DAM_RIVER_SIDES
 	end
 	return true
 end
@@ -180,5 +180,5 @@ function DISO_Placement.CanPlace(view, district, plot, city)
 	local river = tile.river and (not district.info.Aqueduct or HasAqueductRiver(plot, city))
 	return IsTileAvailable(district, plot, tile, city)
 		and SuitsDistrict(district, tile, (view:GetNeighborTiles(plot)), river)
-		and SuitsExpansion(district.info, view, plot, tile)
+		and SuitsExpansion(district.info, view, plot)
 end

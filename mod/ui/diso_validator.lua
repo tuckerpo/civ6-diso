@@ -78,7 +78,7 @@ local function DescribeSides(view, plot)
 		if neighbor and view:GetTile(neighbor).district == m_cityCenter then table.insert(centers, DIRECTIONS[direction]) end
 	end
 	local function List(names) return #names > 0 and table.concat(names, " ") or "none" end
-	return string.format("rivers %s, city center %s", List(rivers), List(centers))
+	return string.format("rivers %s, floodplain river on %d sides, city center %s", List(rivers), view:CountFloodplainRiverSides(plot), List(centers))
 end
 
 local function DescribeSurroundings(view, plot)
