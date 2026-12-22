@@ -66,6 +66,8 @@ Most adjacency comes from the `Adjacency_YieldChanges` and `District_Adjacencies
 - `COMFORT_EFFECTS` lists effects that grant Housing or Amenities. Only those that ask for a district on a certain tile are used, such as River Goddess and the Khmer's Holy Sites by rivers. They become rules with the made-up yield `COMFORT`, which has its own priority. The solver weighs them, but leaves them out of the reported adjacency.
 - `COPY_EFFECTS` lists effects that grant adjacency again as another yield, such as Work Ethic. They raise a district's value to the solver, not its reported adjacency.
 
+- `FEATURE_APPEAL_EFFECTS` lists effects that change the appeal of a feature, such as Brazil's rainforests.
+
 A new leader using a known effect needs no code. For a new effect, add it to the right table and add an expectation to `tests/leaders.lua`.
 
 ## How the solver works
@@ -73,6 +75,12 @@ A new leader using a known effect needs no code. For a new effect, add it to the
 Trying every layout is not feasible, so the solver uses local search. It places each district greedily, then keeps moving and swapping districts while the weighted total improves. It repeats this from several starting orders and keeps the best result. Shuffling is deterministic, so the same map always gives the same plan.
 
 `tests/solver_test.lua` compares it with brute force on small maps and with a much longer search on a full-size city. It also prints the time for a 12-city empire. The game freezes while the solver runs, so watch that number. In the game, the `PLAN` log entry includes the time taken: about 0.4 seconds for 18 cities.
+
+## How appeal works
+
+The game tells us each tile's appeal as it is now, including rivers, wonders and city-wide bonuses. We only work out what the plan changes. Every tile gives its neighbors the sum of the `Appeal` columns of its terrain, feature, improvement and district. Building a district replaces the improvement and any removable feature, so the neighbors' appeal shifts by the difference. `DISO_Adjacency.Develop` does that, and the solver calls it for every move when a slot depends on appeal.
+
+`Adjacent_AppealYieldChanges` lists what a Preserve's buildings add to the tiles around it, and `AppealHousingChanges` its housing. The first become rules with the made-up yield `APPEAL`, which, like `COMFORT`, has its own priority and stays out of the reported adjacency. A district can change a Preserve's yields from two tiles away, so the solver also scores Preserves in the second ring around each move.
 
 ## How improvements are placed
 
@@ -92,6 +100,7 @@ No unique improvement feeds a district's adjacency, so `diso_improver` runs once
 | --- | --- |
 | `tests/adjacency_test.lua` | The adjacency calculation |
 | `tests/solver_test.lua` | Solver quality, constraints and speed |
+| `tests/appeal_test.lua` | Appeal after building, and placing Preserves, against an independent count |
 | `tests/improver_test.lua` | Picking tiles for improvements |
 | `tests/smoke_test.lua` | The whole mod running against a small fake game |
 | `tests/leaders.lua` | Every playable leader against real data, through `tools\audit.ps1` |
@@ -112,6 +121,7 @@ Press **Ctrl+L** to plan and also compare our numbers with the game's. The resul
 | `DISTRICT` | Who owns each district near our cities, and whether it is finished or pillaged |
 | `CHECK` | How many adjacency values were compared, how many differ, and how many of those are unexplained |
 | `MISMATCH` | A value that differs, with the rules and neighbors involved |
+| `APPEAL` | What is left of each tile's appeal after subtracting what its neighbors give, and on how many tiles. Rivers, wonders and city-wide bonuses explain a few values; many different ones mean our sums are wrong |
 | `PLACEMENT` | On how many tiles we and the game agree that a district or improvement fits, with up to three examples of each kind of difference. If the game does not let interface scripts ask about improvements, only our own count is shown |
 | `UNIQUE` | The same comparison for other civilizations' unique districts, using only their basic rules |
 | `RULES` | The adjacency rules seen so far |
