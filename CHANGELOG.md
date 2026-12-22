@@ -4,7 +4,8 @@
 
 - For Preserve and culture games: click the Preserve's icon in the right-click panel to plan them. They are off by default.
 - Preserves go where the tiles around them have the best Appeal. The tack shows how many yields those tiles gain once the Preserve has its Grove and Sanctuary.
-- With Preserves on, Appeal comes first and adjacency second. Districts that raise Appeal, such as Holy Sites and Theater Squares, are drawn to Preserves, and those that lower it, such as Industrial Zones, are kept away. Clearing Woods or Rainforest counts too.
+- With Preserves on, Appeal comes first and adjacency second. Districts that raise Appeal, such as Holy Sites and Theater Squares, go where they lift the tiles around Preserves, and those that lower it, such as Industrial Zones, are kept away. Clearing Woods or Rainforest counts too.
+- The tiles next to a Preserve are kept free of new districts and improvements, since only unimproved tiles earn its yields.
 - Australia's bonuses from Appeal now use the Appeal you will have after building, not the current one.
 
 ## 1.3.1

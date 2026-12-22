@@ -119,6 +119,8 @@ Preserves suit a different way of playing, so they are left out until you ask fo
 
 A Preserve earns nothing itself. Its Grove and Sanctuary add yields to the unimproved tiles around it instead, and the better a tile's Appeal, the more it gets. The mod looks for the spot with the most to gain, and works out how the rest of the plan changes the Appeal there: Holy Sites, Theater Squares, Entertainment Complexes, Dams and Canals raise it, Industrial Zones and Encampments lower it, and so does clearing Woods.
 
+**The tiles around a Preserve stay free.** No new district or unique improvement is suggested next to one unless there is no better way, because those tiles only earn while they are unimproved. Districts that raise Appeal go one step further out, where they still improve the same tiles.
+
 The mod still plans districts that lower Appeal, just out of the way. If you don't want them, click their icons to leave them out. To give only some of your cities Preserves, turn them on, select a city and press **Ctrl+K**: your other cities keep their tacks. Preserves you have already built are always protected, even with the icon off.
 
 The number on the tack counts tiles that you can work and are likely to leave alone. Tiles with an improvement, a district, or a luxury or strategic resource do not count, and neither do mountains or another player's land. So leave the tiles around a Preserve unimproved.
