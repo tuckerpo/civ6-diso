@@ -15,7 +15,7 @@ local RULES = {
 	[CAMPUS] = { Rule(1, "terrain", MOUNTAIN) },
 	[HOLY_SITE] = { Rule(1, "terrain", MOUNTAIN), Rule(1, "feature", FOREST) },
 	[FACTORY] = { Rule(1, "anyDistrict", true) },
-	[PRESERVE] = { Rule(1, "surroundingAppeal", CHARMING), Rule(3, "surroundingAppeal", BREATHTAKING), Rule(1, "appealBand", { minimum = 4, maximum = 100 }) },
+	[PRESERVE] = { Rule(1, "surroundingAppeal", CHARMING), Rule(3, "surroundingAppeal", BREATHTAKING), Rule(-9, "spoiled", true), Rule(1, "appealBand", { minimum = 4, maximum = 100 }) },
 }
 
 local function CreateTile(terrain, feature, appeal)
@@ -72,6 +72,7 @@ local function Evaluate(problem, occupants)
 			local tile, other = problem.tiles[neighbor], occupants[neighbor]
 			local appeal = AppealOf(problem, occupants, neighbor)
 			if slot.district == PRESERVE then
+				if other then total = total - 9 end
 				if not other and tile.terrain ~= MOUNTAIN then total = total + (appeal >= 4 and 3 or appeal >= 2 and 1 or 0) end
 			elseif slot.district == FACTORY then
 				if other then total = total + 1 end
@@ -155,6 +156,15 @@ do
 	problem.tiles[1].appeal = 2
 	DISO_Solver.Solve(problem)
 	assert(factory.position == nil, "adjacency outweighed appeal")
+end
+
+-- Even a plain tile next to a preserve stays wild, though a holy site there would earn more and raise the appeal.
+do
+	local _, problem = PlanRow(10)
+	problem.tiles[4].appeal, problem.tiles[1].terrain = -4, 0
+	problem.slots[2] = { district = HOLY_SITE, appeal = 1, rules = { Rule(9, "terrain", 0) }, candidates = { 4, 5 } }
+	DISO_Solver.Solve(problem)
+	assert(problem.slots[1].position == 3 and problem.slots[2].position == 5, "a district was built next to a preserve")
 end
 
 -- An improvement on a tile next to the preserve would cost its yields.
