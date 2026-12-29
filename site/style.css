@@ -67,6 +67,7 @@ a { color: var(--link); }
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	gap: 11px;
 	min-height: 54px;
 	padding: 10px 26px;
 	border-radius: 18px;
