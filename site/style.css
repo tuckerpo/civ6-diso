@@ -95,7 +95,7 @@ a { color: var(--link); }
 .actions { display: flex; flex-wrap: wrap; gap: 20px; margin: 34px 0 24px; }
 .note { font-size: .85rem; line-height: 1.5; color: var(--soft); }
 
-#map { display: block; width: 100%; overflow: visible; }
+#map { display: block; width: 100%; max-width: 490px; margin-inline: auto; overflow: visible; }
 #map .land { filter: drop-shadow(-3px -3px 4px var(--light)) drop-shadow(4px 5px 5px var(--shade)); fill: var(--raised); }
 #map .water { fill: var(--water); }
 #map .river { fill: none; stroke: var(--water); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
@@ -104,15 +104,27 @@ a { color: var(--link); }
 #map .city { fill: var(--ink); }
 #map .relief .shaft { fill: #142c2d; }
 #map .district { cursor: pointer; outline: none; transition: transform .55s cubic-bezier(.3, 1.3, .5, 1); }
+#map .tile { transition: transform .2s; }
+#map .district:hover .tile { transform: scale(1.12); }
+#map .district:active .tile { transform: scale(.97); }
+#map .pulse { fill: none; stroke: var(--ink); stroke-width: 3; opacity: 0; }
+#map.hinting .pulse { animation: pulse 2.4s ease-out 4; }
+@keyframes pulse {
+	0% { transform: scale(.95); opacity: .6; }
+	50%, 100% { transform: scale(1.35); opacity: 0; }
+}
 #map .district .icon { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 #map .district text { fill: #fff; font-size: 17px; font-weight: 650; text-anchor: middle; }
 #map .ring { fill: none; stroke: var(--ink); stroke-width: 3.5; opacity: 0; }
 #map .district.chosen .ring { opacity: 1; }
 #map .district:focus-visible .ring { opacity: 1; stroke: var(--link); stroke-width: 5; }
 
-#why { min-height: 3.2em; margin: 6px 0 14px; text-align: center; font-size: .95rem; }
+.try { text-align: center; color: var(--soft); }
+.try strong { color: var(--link); }
 
-#priorities { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+#why { min-height: 3.2em; margin: 4px 0 8px; text-align: center; font-size: .95rem; }
+
+#priorities { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-block: 14px 20px; }
 #priorities button {
 	display: grid;
 	justify-items: center;
@@ -129,6 +141,10 @@ a { color: var(--link); }
 	cursor: pointer;
 	transition: box-shadow .2s;
 }
+#priorities button:hover { box-shadow: var(--up); }
+#priorities button:active { box-shadow: var(--down); }
+#priorities .level { display: flex; align-items: center; gap: 4px; color: var(--link); font-weight: 550; }
+#priorities .level path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #priorities button[data-level="0"] { background: var(--sunken); box-shadow: var(--down); }
 #priorities b { font-size: 1.35rem; font-weight: 600; }
 #priorities .pips { display: flex; gap: 5px; margin-block: 3px; }
@@ -209,5 +225,6 @@ footer p { margin-top: 10px; font-size: .85rem; color: var(--soft); }
 
 @media (prefers-reduced-motion: reduce) {
 	html { scroll-behavior: auto; }
-	*, #map .district { transition: none; }
+	*, #map .district, #map .tile { transition: none; }
+	#map.hinting .pulse { animation: none; }
 }

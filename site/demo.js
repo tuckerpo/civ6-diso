@@ -201,18 +201,19 @@ function drawMap() {
 		<path class="river" d="${riverPath()}"/>
 		${tiles.map(t => RELIEF[t.type] ? `<g class="relief" transform="translate(${t.x} ${t.y})">${RELIEF[t.type]}</g>` : "").join("")}
 		${DISTRICTS.map((d, i) => `
-			<g class="district" data-district="${i}" role="button" tabindex="0">
+			<g class="district" data-district="${i}" role="button" tabindex="0"><g class="tile">
+				<path class="pulse" d="${hexagon(SIZE - 1)}" style="animation-delay:${i * 0.18}s"/>
 				<path d="${hexagon(SIZE - 5)}" fill="${d.color || COLORS[d.yield]}"/>
 				<path class="ring" d="${hexagon(SIZE - 1)}"/>
 				<path class="icon" d="${d.icon}" transform="translate(0 ${d.yield ? -9 : 0})"/>
 				<text y="23"></text>
-			</g>`).join("")}`;
+			</g></g>`).join("")}`;
 }
 
 function drawPriorities() {
 	priorities.innerHTML = Object.entries(COLORS).map(([name, color]) => `
 		<button type="button" id="priority-${name.toLowerCase()}" data-yield="${name}" style="--yield:light-dark(${color}, color-mix(in srgb, ${color} 55%, white))">
-			<span>${name}</span><b></b><span class="pips" aria-hidden="true"><i></i><i></i><i></i></span><span class="level"></span>
+			<span>${name}</span><b></b><span class="pips" aria-hidden="true"><i></i><i></i><i></i></span><span class="level"><span></span><svg viewBox="0 0 10 14" width="8" height="11" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3"/></svg></span>
 		</button>`).join("");
 }
 
@@ -239,16 +240,19 @@ function refresh() {
 		const level = levels[button.dataset.yield];
 		button.dataset.level = level;
 		button.querySelector("b").textContent = `+${total(DISTRICTS.findIndex(d => d.yield === button.dataset.yield), plan)}`;
-		button.querySelector(".level").textContent = LEVELS[level].name;
+		button.querySelector(".level span").textContent = LEVELS[level].name;
 		button.querySelectorAll("i").forEach((pip, i) => pip.classList.toggle("on", i < level));
 	});
 	why.textContent = explain();
 }
 
+const stopHinting = () => map.classList.remove("hinting");
+
 function choose(target) {
 	const group = target.closest(".district");
 	if (!group) return false;
 	chosen = Number(group.dataset.district);
+	stopHinting();
 	refresh();
 	return true;
 }
@@ -264,9 +268,11 @@ priorities.addEventListener("click", event => {
 	levels[name] = (levels[name] + 1) % LEVELS.length;
 	chosen = DISTRICTS.findIndex(d => d.yield === name);
 	plan = solve();
+	stopHinting();
 	refresh();
 });
 
+map.classList.add("hinting");
 drawMap();
 drawPriorities();
 plan = solve();
