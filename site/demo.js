@@ -218,7 +218,7 @@ function drawPriorities() {
 
 function explain() {
 	const { name, yield: earned } = DISTRICTS[chosen];
-	if (!earned) return `${name}: earns nothing here itself, but boosts the districts around it`;
+	if (!earned) return `${name}: no bonus of its own, but it boosts nearby districts`;
 	const found = bonuses(chosen, plan);
 	const parts = found.map(bonus => `+${bonus.amount} from ${bonus.label}`).join(", ");
 	return `${name}: +${total(chosen, plan)} ${earned}${parts && ` (${parts})`}`;
