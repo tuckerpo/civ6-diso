@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>District Optimizer for Civilization VI</title>
+<meta name="description" content="A free Civilization VI mod that finds the best spot for every district in your empire and marks it on the map.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#cddcda" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b2e30" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="District Optimizer for Civilization VI">
+<meta property="og:description" content="Finds the best spot for every district in your empire and marks it on the map.">
+<meta property="og:url" content="https://tuckerpo.github.io/civ6-diso/">
+<meta property="og:image" content="https://tuckerpo.github.io/civ6-diso/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tuckerpo.github.io/civ6-diso/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="demo.js" defer></script>
+</head>
+<body>
+
+<header class="band nav">
+	<a class="brand" href="#top"><img src="favicon.svg" alt="" width="36" height="36">District Optimizer</a>
+	<nav aria-label="Main">
+		<a href="#features">Features</a>
+		<a href="#controls">Controls</a>
+		<a href="#install">Install</a>
+		<a href="https://github.com/tuckerpo/civ6-diso">GitHub</a>
+	</nav>
+</header>
+
+<main id="top">
+
+<section class="band hero">
+	<div class="pitch">
+		<h1>The best spot for every district</h1>
+		<p class="lead">A free Civilization VI mod that works out adjacency bonuses across all your cities and puts a map tack where each district should go.</p>
+		<div class="actions">
+			<a class="button primary" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3857435836">Get it on Steam Workshop</a>
+			<a class="button" href="https://ko-fi.com/nergal_codes">Support on Ko-fi</a>
+			<a class="button" href="https://github.com/tuckerpo/civ6-diso"><svg viewBox="0 0 16 16" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>See the source code</a>
+		</div>
+		<p class="note">Requires Gathering Storm, on Windows.</p>
+	</div>
+
+	<div class="demo">
+		<p class="try"><strong>Try it:</strong> click a district to see its bonus</p>
+		<svg id="map" viewBox="-284 -258 568 516" role="group" aria-label="Example city with its planned districts"></svg>
+		<p id="why" aria-live="polite"></p>
+		<p class="try"><strong>Change a priority</strong> to replan the city</p>
+		<div id="priorities" role="group" aria-label="Yield priorities"></div>
+		<p class="note">This example is simplified: it has one city and only some of the adjacency rules.</p>
+		<noscript><p>Turn on JavaScript to try the example map.</p></noscript>
+	</div>
+</section>
+
+<section class="band" id="features">
+	<h2>What it does</h2>
+	<div class="features">
+		<article class="wide">
+			<h3>Plans all your cities together</h3>
+			<p>Neighboring cities share bonuses and don't fight over the same tile. It counts the districts you've already built, and adds Aqueducts, Dams, Canals and the Government Plaza where they boost other districts.</p>
+		</article>
+		<article>
+			<h3>Knows your civilization</h3>
+			<p>Counts unique districts, leader abilities, and any beliefs or buildings that change adjacency.</p>
+		</article>
+		<article>
+			<h3>Plans ahead</h3>
+			<p>Includes districts you haven't unlocked yet. Put down a City Center tack to plan a city before you settle it.</p>
+		</article>
+		<article>
+			<h3>Follows your priorities</h3>
+			<p>Set how much you care about each yield, turn off districts you never build, and pick bonus resources to keep.</p>
+		</article>
+		<article>
+			<h3>No map spoilers</h3>
+			<p>Only uses tiles and resources you've discovered. It never builds anything or touches tacks you placed yourself.</p>
+		</article>
+		<article class="wide">
+			<h3>Preserves and Appeal</h3>
+			<p>Preserves are off by default. Turn them on and the mod plans for Appeal first: Preserves go near high-Appeal tiles, the tiles next to them are kept free where possible, and Industrial Zones and Encampments go further away.</p>
+		</article>
+	</div>
+</section>
+
+<section class="band" id="controls">
+	<h2>Controls</h2>
+	<ul class="keys">
+		<li><span class="combo"><kbd>Ctrl</kbd><kbd class="hot">D</kbd></span><strong>Plan every city</strong><span>Run it again when you settle a city, explore more land or reveal a resource. It replaces the old suggestions.</span></li>
+		<li><span class="combo"><kbd>Ctrl</kbd><kbd class="hot">K</kbd></span><strong>Plan the selected city</strong><span>Leaves your other cities' tacks alone.</span></li>
+		<li><span class="combo"><kbd>Ctrl</kbd><kbd class="hot">H</kbd></span><strong>Hide or show the tacks</strong><span>Clears the map without losing the plan.</span></li>
+	</ul>
+	<p class="aside">There's also a Campus button above the minimap. Left-click it to plan every city, or right-click it for priorities and other settings.</p>
+</section>
+
+<section class="band" id="improvements">
+	<h2>Unique improvements</h2>
+	<p class="aside">If your civilization has one of these 19, the mod also suggests tiles for it. Districts get first pick.</p>
+	<ul class="chips">
+		<li>Château <span>France</span></li>
+		<li>Chemamull <span>Mapuche</span></li>
+		<li>Golf Course <span>Scotland</span></li>
+		<li>Great Wall <span>China</span></li>
+		<li>Hacienda <span>Gran Colombia</span></li>
+		<li>Ice Hockey Rink <span>Canada</span></li>
+		<li>Kampung <span>Indonesia</span></li>
+		<li>Kurgan <span>Scythia</span></li>
+		<li>Mekewap <span>Cree</span></li>
+		<li>Mission <span>Spain</span></li>
+		<li>Outback Station <span>Australia</span></li>
+		<li>Pairidaeza <span>Persia</span></li>
+		<li>Polder <span>Netherlands</span></li>
+		<li>Pyramid <span>Nubia</span></li>
+		<li>Rock-Hewn Church <span>Ethiopia</span></li>
+		<li>Sphinx <span>Egypt</span></li>
+		<li>Stepwell <span>India</span></li>
+		<li>Terrace Farm <span>Inca</span></li>
+		<li>Ziggurat <span>Sumeria</span></li>
+	</ul>
+</section>
+
+<section class="band split" id="install">
+	<div>
+		<h2>Installing</h2>
+		<ol>
+			<li>Open the Workshop page and click <strong>Subscribe</strong>.</li>
+			<li>Start the game and choose <strong>Additional Content</strong> in the main menu.</li>
+			<li>Make sure <strong>District Optimizer</strong> is enabled, then load a game and press <strong>Ctrl+D</strong>.</li>
+		</ol>
+		<a class="button primary" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3857435836">Open the Workshop page</a>
+	</div>
+	<div class="questions">
+		<details>
+			<summary>Does it work with other mods?</summary>
+			<p>I've tested it with Detailed Map Tacks and More Lenses. Mods that change the buttons above the minimap may hide this one's button, but Ctrl+D should still work.</p>
+		</details>
+		<details>
+			<summary>What does it leave out?</summary>
+			<p>Wonders, Neighborhoods and city-state improvements. It also suggests at most one new Dam and one new Canal per city per run.</p>
+		</details>
+		<details>
+			<summary>Does it work in multiplayer?</summary>
+			<p>I haven't tested it in multiplayer, or without Gathering Storm. It's English only for now.</p>
+		</details>
+		<details>
+			<summary>How do I report a bug?</summary>
+			<p><a href="https://github.com/tuckerpo/civ6-diso/issues">Open an issue on GitHub</a> and say which civilization and leader you're playing, what you expected and what happened. A screenshot of the tacks helps a lot.</p>
+		</details>
+	</div>
+</section>
+
+<section class="band">
+	<div class="support">
+		<div>
+			<h2>Support the mod</h2>
+			<p>It's free and always will be. If it saved you some counting, you can buy me a coffee.</p>
+		</div>
+		<a class="button" href="https://ko-fi.com/nergal_codes">Support on Ko-fi</a>
+	</div>
+</section>
+
+</main>
+
+<footer class="band">
+	<nav aria-label="Footer">
+		<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3857435836">Steam Workshop</a>
+		<a href="https://ko-fi.com/nergal_codes">Ko-fi</a>
+		<a href="https://github.com/tuckerpo/civ6-diso">Source code</a>
+		<a href="https://github.com/tuckerpo/civ6-diso/blob/main/CHANGELOG.md">Changelog</a>
+	</nav>
+	<p>A fan-made mod, not affiliated with or endorsed by Firaxis Games or 2K.</p>
+</footer>
+
+</body>
+</html>
